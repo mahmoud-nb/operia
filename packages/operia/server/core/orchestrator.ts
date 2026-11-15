@@ -239,7 +239,7 @@ async function executeMission(missionId: string): Promise<void> {
       return
     }
 
-    await db().task.update({ where: { id: task.id }, data: { status: 'done', output: result.output } })
+    await db().task.update({ where: { id: task.id }, data: { status: 'done', output: result.output, completedAt: new Date() } })
     outputs.push({ title: task.title, agent: task.agentSlug, output: result.output })
     saveDeliverable(business.code, mission, index, task.title, result.output)
     await emit('task.completed', { id: task.id, title: task.title, agent: task.agentSlug, missionId }, { businessId: business.id, actor: `agent:${task.agentSlug}` })

@@ -256,7 +256,8 @@ model Task {
   horizon     String   @default("") // now | next | later (roadmap)
   order       Int      @default(0)
   output      String   @default("")
-  dueDate     DateTime?
+  dueDate     DateTime? // échéance prévue
+  completedAt DateTime? // date de réalisation
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

@@ -149,7 +149,7 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
   <div v-if="data">
     <PageHeader title="Mémoire du business" subtitle="La connaissance commune à tous les agents. Chaque réponse, chaque source et chaque mission l'enrichit ; vous gardez la main sur tout son contenu.">
       <form class="flex gap-2" @submit.prevent="search">
-        <input v-model="query" class="input w-56" placeholder="Rechercher dans la mémoire…">
+        <input v-model="query" class="input w-56" placeholder="Rechercher dans la mémoire…" aria-label="Rechercher dans la mémoire">
         <button class="btn" aria-label="Rechercher"><Search class="size-4" /></button>
       </form>
     </PageHeader>
@@ -265,15 +265,21 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
     <template v-else-if="tab === 'sources'">
       <div class="card mb-5 p-4">
         <p class="mb-3 text-sm font-semibold">Ajouter une source</p>
-        <div class="flex flex-wrap gap-2">
-          <select v-model="newSource.type" class="input !w-44">
-            <option value="website">Site web</option>
-            <option value="folder">Dossier local</option>
-            <option value="github">Dépôt GitHub</option>
-            <option value="note">Note libre</option>
-          </select>
-          <textarea v-if="newSource.type === 'note'" v-model="newSource.content" class="input min-w-64 flex-1" rows="2" placeholder="Collez un texte : présentation, grille tarifaire, notes…" />
-          <input v-else v-model="newSource.uri" class="input min-w-64 flex-1" :placeholder="{ website: 'https://votre-site.com', folder: 'C:\\projets\\mon-produit', github: 'github.com/proprietaire/depot' }[newSource.type as 'website']">
+        <div class="flex flex-wrap items-end gap-2">
+          <div>
+            <label class="label" for="memory-source-type">Type de source</label>
+            <select id="memory-source-type" v-model="newSource.type" class="input !w-44">
+              <option value="website">Site web</option>
+              <option value="folder">Dossier local</option>
+              <option value="github">Dépôt GitHub</option>
+              <option value="note">Note libre</option>
+            </select>
+          </div>
+          <div class="min-w-64 flex-1">
+            <label class="label" for="memory-source-value">{{ { website: 'Adresse du site', folder: 'Chemin du dossier', github: 'Adresse du dépôt', note: 'Contenu de la note' }[newSource.type as 'website'] }}</label>
+            <textarea v-if="newSource.type === 'note'" id="memory-source-value" v-model="newSource.content" class="input" rows="2" placeholder="Collez un texte : présentation, grille tarifaire, notes…" />
+            <input v-else id="memory-source-value" v-model="newSource.uri" class="input" :placeholder="{ website: 'https://votre-site.com', folder: 'C:\\projets\\mon-produit', github: 'github.com/proprietaire/depot' }[newSource.type as 'website']">
+          </div>
           <button class="btn btn-primary" :disabled="scanning" @click="addSource">{{ scanning ? 'Analyse…' : 'Analyser' }}</button>
         </div>
         <p class="muted mt-2 text-xs">Les sources sont lues, jamais exécutées. Un dossier local donne accès aux README, à la documentation et aux fichiers <code>.claude</code>.</p>
@@ -306,7 +312,8 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
           <p class="mt-2 text-sm font-medium">{{ question.question }}</p>
           <p v-if="question.why" class="muted text-xs">{{ question.why }}</p>
           <template v-if="question.status === 'open'">
-            <textarea v-model="answers[question.id]" class="input mt-3" rows="2" placeholder="Votre réponse…" />
+            <label class="label mt-3" :for="`answer-${question.id}`">Votre réponse</label>
+            <textarea :id="`answer-${question.id}`" v-model="answers[question.id]" class="input" rows="2" />
             <div class="mt-2 flex gap-2">
               <button class="btn btn-primary" :disabled="answering === question.id || !answers[question.id]?.trim()" @click="answer(question)">{{ answering === question.id ? 'Intégration…' : 'Répondre' }}</button>
               <button class="btn btn-ghost" @click="answer(question, true)">Passer</button>

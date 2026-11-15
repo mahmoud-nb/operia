@@ -92,12 +92,16 @@ useLive(['hook.'], load, 800)
               <span v-if="hook.params?.workflow" class="badge">workflow · {{ hook.params.workflow }}</span>
               <span v-if="hook.params?.autoApprove" class="badge !bg-amber-500/15 !text-amber-700">lancement automatique</span>
               <template v-if="hook.event.startsWith('schedule.')">
-                <select v-if="hook.event === 'schedule.weekly'" class="input !w-auto !py-0.5 text-xs" :value="hook.params.day ?? 1" @change="schedule(hook, 'day', ($event.target as HTMLSelectElement).value)">
-                  <option v-for="n in 7" :key="n" :value="n">{{ DAYS[n] }}</option>
-                </select>
+                <label v-if="hook.event === 'schedule.weekly'" class="muted flex items-center gap-1">Jour
+                  <select class="input !w-auto !py-0.5 text-xs" :value="hook.params.day ?? 1" @change="schedule(hook, 'day', ($event.target as HTMLSelectElement).value)">
+                    <option v-for="n in 7" :key="n" :value="n">{{ DAYS[n] }}</option>
+                  </select>
+                </label>
+                <label class="muted flex items-center gap-1">Heure
                 <select class="input !w-auto !py-0.5 text-xs" :value="hook.params.hour ?? 8" @change="schedule(hook, 'hour', ($event.target as HTMLSelectElement).value)">
                   <option v-for="n in 24" :key="n" :value="n - 1">{{ n - 1 }} h</option>
                 </select>
+                </label>
               </template>
               <span class="muted ml-1">{{ hook.runs }} déclenchement(s)<template v-if="hook.lastRunAt"> · dernier {{ timeAgo(hook.lastRunAt) }}</template></span>
             </div>

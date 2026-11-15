@@ -24,10 +24,15 @@ const db = new DatabaseSync(temp)
 for (const migration of existing) db.exec(fs.readFileSync(path.join(dir, migration, 'migration.sql'), 'utf8'))
 db.close()
 
-const prisma = path.join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'prisma.cmd' : 'prisma')
+const prisma = path.join(root, 'node_modules', 'prisma', 'build', 'index.js')
 let sql = ''
 try {
-  sql = execFileSync(prisma, ['migrate', 'diff', '--from-url', `file:${temp}`, '--to-schema', 'prisma/schema.prisma', '--script'], { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' })
+  // prisma.config.ts lit DATABASE_URL : on le pointe sur la base temporaire.
+  sql = execFileSync(process.execPath, [prisma, 'migrate', 'diff', '--from-config-datasource', '--to-schema', 'prisma/schema.prisma', '--script'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, DATABASE_URL: `file:${temp.split('\\').join('/')}` },
+  })
 }
 finally {
   fs.rmSync(temp, { force: true })

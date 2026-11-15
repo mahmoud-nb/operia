@@ -3,6 +3,13 @@ import { emit } from '../bus'
 import { approveMission, cancelMission, postUserMessage, proposeFromWorkflow, runRoadmapTask, updateMissionPlan, workflowsFor } from '../orchestrator'
 import { h, type Router } from './helpers'
 
+/** Date saisie dans un formulaire (AAAA-MM-JJ) ; vide ou invalide = pas d'échéance. */
+function parseDate(value: unknown): Date | null {
+  if (typeof value !== 'string' || !value.trim()) return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
 export function registerWork(r: Router): void {
   // ───────────── Conversation avec l'orchestrateur ─────────────
 
@@ -58,7 +65,7 @@ export function registerWork(r: Router): void {
     const b = await business()
     if (!String(body.title ?? '').trim()) throw new Error('Une tâche exige un titre.')
     const task = await db().task.create({
-      data: { businessId: b.id, title: body.title.trim(), description: body.description ?? '', agentSlug: body.agentSlug ?? '', skillSlug: body.skillSlug ?? '', priority: Number(body.priority ?? 2), horizon: body.horizon ?? 'next' },
+      data: { businessId: b.id, title: body.title.trim(), description: body.description ?? '', agentSlug: body.agentSlug ?? '', skillSlug: body.skillSlug ?? '', priority: Number(body.priority ?? 2), horizon: body.horizon ?? 'next', dueDate: parseDate(body.dueDate) },
     })
     await emit('task.created', { id: task.id, title: task.title }, { businessId: b.id, actor: 'user' })
     return task
@@ -70,6 +77,10 @@ export function registerWork(r: Router): void {
     const data: Record<string, any> = {}
     for (const key of ['title', 'description', 'agentSlug', 'skillSlug', 'status', 'horizon'] as const) if (typeof body[key] === 'string') data[key] = body[key]
     if (body.priority != null) data.priority = Number(body.priority)
+    if (body.dueDate !== undefined) data.dueDate = parseDate(body.dueDate)
+    // La date de réalisation suit le statut.
+    if (data.status === 'done' && before.status !== 'done') data.completedAt = new Date()
+    if (data.status && data.status !== 'done') data.completedAt = null
     const task = await db().task.update({ where: { id: before.id }, data })
     if (data.status === 'done' && before.status !== 'done') await emit('task.completed', { id: task.id, title: task.title, agent: task.agentSlug }, { businessId: b.id, actor: 'user' })
     else await emit('task.updated', { id: task.id }, { businessId: b.id, actor: 'user' })

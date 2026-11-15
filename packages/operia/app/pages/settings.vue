@@ -144,8 +144,9 @@ watch(currentId, load)
       <div v-if="identity" class="card mt-5 max-w-3xl border-red-500/40 p-5">
         <h2 class="text-sm font-semibold text-red-600 dark:text-red-400">Supprimer ce business</h2>
         <p class="muted mt-1 text-sm">Supprime ses agents, tâches, missions et son journal. Les fichiers de mémoire et les livrables sont archivés dans le workspace, pas effacés. Pour confirmer, saisissez le code <code>{{ identity.code }}</code>.</p>
-        <div class="mt-3 flex gap-2">
-          <input v-model="confirmDelete" class="input max-w-xs" :placeholder="identity.code">
+        <label class="label mt-3" for="confirm-delete">Code du business à supprimer</label>
+        <div class="flex gap-2">
+          <input id="confirm-delete" v-model="confirmDelete" class="input max-w-xs">
           <button class="btn btn-danger" :disabled="confirmDelete !== identity.code" @click="deleteBusiness"><Trash2 class="size-4" /> Supprimer</button>
         </div>
       </div>
@@ -188,13 +189,19 @@ watch(currentId, load)
           </div>
           <p v-if="!form.models.length" class="muted rounded-lg border border-dashed p-3 text-sm" style="border-color: var(--border)">Aucun modèle. Enregistrez la clé puis cliquez sur « Tester » : les modèles du fournisseur seront découverts automatiquement.</p>
           <div v-else class="max-h-72 overflow-y-auto rounded-lg border" style="border-color: var(--border)">
-            <div v-for="(model, index) in form.models" :key="index" class="flex flex-wrap items-center gap-2 px-3 py-2 not-first:row-sep">
-              <input v-model="model.id" class="input !w-56 !py-1 font-mono text-xs" placeholder="identifiant" :readonly="selected.kind !== 'openai-compat'" @change="model.label ||= model.id">
-              <select v-model="model.tier" class="input !w-36 !py-1 text-xs">
+            <div class="muted sticky top-0 z-10 flex flex-wrap items-center gap-2 px-3 py-1.5 text-[11px] font-medium" style="background: var(--surface-2)">
+              <span class="w-56">Identifiant du modèle</span>
+              <span class="w-36">Niveau</span>
+              <span class="w-24">Tarif entrée ($)</span>
+              <span class="w-24">Tarif sortie ($)</span>
+            </div>
+            <div v-for="(model, index) in form.models" :key="index" class="row-sep flex flex-wrap items-center gap-2 px-3 py-2">
+              <input v-model="model.id" class="input !w-56 !py-1 font-mono text-xs" :aria-label="`Identifiant du modèle ${Number(index) + 1}`" :readonly="selected.kind !== 'openai-compat'" @change="model.label ||= model.id">
+              <select v-model="model.tier" class="input !w-36 !py-1 text-xs" :aria-label="`Niveau de ${model.id}`">
                 <option v-for="tier in data.tierOrder" :key="tier" :value="tier">{{ data.tiers[tier]?.label }}</option>
               </select>
-              <input v-model.number="model.in" type="number" step="0.01" min="0" class="input !w-24 !py-1 text-xs" placeholder="entrée" :aria-label="`Tarif en entrée de ${model.id}`">
-              <input v-model.number="model.out" type="number" step="0.01" min="0" class="input !w-24 !py-1 text-xs" placeholder="sortie" :aria-label="`Tarif en sortie de ${model.id}`">
+              <input v-model.number="model.in" type="number" step="0.01" min="0" class="input !w-24 !py-1 text-xs" :aria-label="`Tarif en entrée de ${model.id}`">
+              <input v-model.number="model.out" type="number" step="0.01" min="0" class="input !w-24 !py-1 text-xs" :aria-label="`Tarif en sortie de ${model.id}`">
               <button v-if="selected.kind === 'openai-compat'" class="btn btn-ghost ml-auto !p-1" aria-label="Retirer" @click="form.models.splice(index, 1)"><Trash2 class="size-3.5" /></button>
             </div>
           </div>

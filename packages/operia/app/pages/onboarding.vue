@@ -38,7 +38,14 @@ const plan = ref<any>(null)
 const agents = ref<any[]>([])
 
 const SOURCE_ICON: Record<string, any> = { website: Globe, folder: FolderOpen, github: Github, note: StickyNote }
+const SOURCE_LABEL: Record<string, string> = { website: 'Adresse du site', folder: 'Chemin du dossier', github: 'Adresse du dépôt', note: 'Contenu de la note' }
 const HORIZON: Record<string, string> = { now: 'Maintenant', next: 'Ensuite', later: 'Plus tard' }
+
+/** Échéance proposée d'après l'horizon : un mois, trois mois, ou aucune. */
+function defaultDue(horizon: string): string {
+  const days = ({ now: 30, next: 90 } as Record<string, number>)[horizon]
+  return days ? new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10) : ''
+}
 const openQuestions = computed(() => questions.value.filter(q => q.status === 'open'))
 const entitiesByType = computed(() => {
   const groups = new Map<string, any[]>()
@@ -182,7 +189,9 @@ async function configure() {
 
 // ── 6
 async function propose() {
-  plan.value = await run("L'orchestrateur prépare vos objectifs et votre roadmap…", () => api('/onboarding/propose', { method: 'POST' })) ?? null
+  const proposal = await run("L'orchestrateur prépare vos objectifs et votre roadmap…", () => api('/onboarding/propose', { method: 'POST' })) ?? null
+  if (proposal) for (const item of proposal.roadmap) item.dueDate ||= defaultDue(item.horizon)
+  plan.value = proposal
 }
 async function activate() {
   const done = await run('Activation…', () => api('/onboarding/activate', { method: 'POST', body: plan.value }))
@@ -262,15 +271,21 @@ watch(() => route.query.new, init)
       <div class="card p-6">
         <h2 class="text-base font-semibold">Où l'orchestrateur peut-il se renseigner ?</h2>
         <p class="muted mt-1 text-sm">Site web, dossier local (README, documentation, fichiers <code>.claude</code>), dépôt GitHub, ou une note collée. Les sources sont lues comme des documents : rien n'est exécuté.</p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <select v-model="newSource.type" class="input !w-44">
-            <option value="website">Site web</option>
-            <option value="folder">Dossier local</option>
-            <option value="github">Dépôt GitHub</option>
-            <option value="note">Note libre</option>
-          </select>
-          <textarea v-if="newSource.type === 'note'" v-model="newSource.content" class="input min-w-64 flex-1" rows="3" placeholder="Présentation, grille tarifaire, notes…" />
-          <input v-else v-model="newSource.uri" class="input min-w-64 flex-1" :placeholder="{ website: 'https://votre-site.com', folder: 'C:\\projets\\mon-produit', github: 'github.com/proprietaire/depot' }[newSource.type as 'website']" @keydown.enter="addSource">
+        <div class="mt-4 flex flex-wrap items-end gap-2">
+          <div>
+            <label class="label" for="source-type">Type de source</label>
+            <select id="source-type" v-model="newSource.type" class="input !w-44">
+              <option value="website">Site web</option>
+              <option value="folder">Dossier local</option>
+              <option value="github">Dépôt GitHub</option>
+              <option value="note">Note libre</option>
+            </select>
+          </div>
+          <div class="min-w-64 flex-1">
+            <label class="label" for="source-value">{{ SOURCE_LABEL[newSource.type] }}</label>
+            <textarea v-if="newSource.type === 'note'" id="source-value" v-model="newSource.content" class="input" rows="3" placeholder="Présentation, grille tarifaire, notes…" />
+            <input v-else id="source-value" v-model="newSource.uri" class="input" :placeholder="{ website: 'https://votre-site.com', folder: 'C:\\projets\\mon-produit', github: 'github.com/proprietaire/depot' }[newSource.type as 'website']" @keydown.enter="addSource">
+          </div>
           <button class="btn" :disabled="busy || (newSource.type === 'note' ? !newSource.content.trim() : !newSource.uri.trim())" @click="addSource"><Plus class="size-4" /> Ajouter</button>
         </div>
 
@@ -326,7 +341,8 @@ watch(() => route.query.new, init)
         <div v-for="question in openQuestions" :key="question.id" class="mt-4 rounded-lg border p-4" style="border-color: var(--border)">
           <p class="text-sm font-medium">{{ question.question }}</p>
           <p v-if="question.why" class="muted text-xs">{{ question.why }}</p>
-          <textarea v-model="answers[question.id]" class="input mt-2" rows="2" placeholder="Votre réponse…" />
+          <label class="label mt-2" :for="`answer-${question.id}`">Votre réponse</label>
+          <textarea :id="`answer-${question.id}`" v-model="answers[question.id]" class="input" rows="2" />
           <div class="mt-2 flex gap-2">
             <button class="btn btn-primary" :disabled="busy || !answers[question.id]?.trim()" @click="answer(question)">Répondre</button>
             <button class="btn btn-ghost" :disabled="busy" @click="answer(question, true)">Passer</button>
@@ -397,26 +413,36 @@ watch(() => route.query.new, init)
       <div v-if="plan" class="card p-6">
         <h2 class="text-base font-semibold">Objectifs proposés</h2>
         <p class="muted mt-1 text-sm">Ajustez, supprimez, complétez : c'est vous qui validez.</p>
-        <div v-for="(goal, index) in plan.goals" :key="index" class="mt-3 grid gap-2 sm:grid-cols-12">
-          <input v-model="goal.name" class="input sm:col-span-5" placeholder="Objectif">
-          <input v-model="goal.metric" class="input sm:col-span-3" placeholder="Indicateur">
-          <input v-model="goal.target" class="input sm:col-span-2" placeholder="Cible">
-          <input v-model="goal.deadline" class="input sm:col-span-1" placeholder="Échéance">
-          <button class="btn btn-ghost sm:col-span-1" aria-label="Retirer" @click="plan.goals.splice(index, 1)"><Trash2 class="size-4" /></button>
+        <div v-for="(goal, index) in plan.goals" :key="index" class="mt-3 rounded-lg border p-3" style="border-color: var(--border)">
+          <div class="grid items-end gap-2 sm:grid-cols-12">
+            <div class="sm:col-span-4"><label class="label" :for="`goal-name-${index}`">Objectif</label><input :id="`goal-name-${index}`" v-model="goal.name" class="input"></div>
+            <div class="sm:col-span-3"><label class="label" :for="`goal-metric-${index}`">Indicateur</label><input :id="`goal-metric-${index}`" v-model="goal.metric" class="input"></div>
+            <div class="sm:col-span-2"><label class="label" :for="`goal-target-${index}`">Cible</label><input :id="`goal-target-${index}`" v-model="goal.target" class="input"></div>
+            <div class="sm:col-span-2"><label class="label" :for="`goal-deadline-${index}`">Échéance</label><input :id="`goal-deadline-${index}`" v-model="goal.deadline" class="input"></div>
+            <button class="btn btn-ghost sm:col-span-1" :aria-label="`Retirer l'objectif ${Number(index) + 1}`" @click="plan.goals.splice(index, 1)"><Trash2 class="size-4" /></button>
+          </div>
         </div>
         <button class="btn mt-3" @click="plan.goals.push({ name: '', metric: '', target: '', deadline: '' })"><Plus class="size-4" /> Ajouter un objectif</button>
 
         <h2 class="mt-8 text-base font-semibold">Roadmap proposé</h2>
+        <p class="muted mt-1 text-sm">Les échéances sont proposées d'après l'horizon : un mois pour « Maintenant », trois mois pour « Ensuite ». Ajustez-les librement.</p>
         <div v-for="(item, index) in plan.roadmap" :key="index" class="mt-3 rounded-lg border p-3" style="border-color: var(--border)">
-          <div class="grid gap-2 sm:grid-cols-12">
-            <input v-model="item.title" class="input sm:col-span-6" placeholder="Chantier">
-            <select v-model="item.horizon" class="input sm:col-span-2"><option v-for="(label, id) in HORIZON" :key="id" :value="id">{{ label }}</option></select>
-            <select v-model="item.agent" class="input sm:col-span-3"><option value="">Vous</option><option v-for="agent in agents" :key="agent.slug" :value="agent.slug">{{ agent.name }}</option></select>
-            <button class="btn btn-ghost sm:col-span-1" aria-label="Retirer" @click="plan.roadmap.splice(index, 1)"><Trash2 class="size-4" /></button>
+          <div class="grid items-end gap-2 sm:grid-cols-12">
+            <div class="sm:col-span-4"><label class="label" :for="`item-title-${index}`">Chantier</label><input :id="`item-title-${index}`" v-model="item.title" class="input"></div>
+            <div class="sm:col-span-2">
+              <label class="label" :for="`item-horizon-${index}`">Horizon</label>
+              <select :id="`item-horizon-${index}`" v-model="item.horizon" class="input" @change="item.dueDate = defaultDue(item.horizon)"><option v-for="(label, id) in HORIZON" :key="id" :value="id">{{ label }}</option></select>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="label" :for="`item-agent-${index}`">Responsable</label>
+              <select :id="`item-agent-${index}`" v-model="item.agent" class="input"><option value="">Vous</option><option v-for="agent in agents" :key="agent.slug" :value="agent.slug">{{ agent.name }}</option></select>
+            </div>
+            <div class="sm:col-span-2"><label class="label" :for="`item-due-${index}`">Échéance</label><input :id="`item-due-${index}`" v-model="item.dueDate" type="date" class="input"></div>
+            <button class="btn btn-ghost sm:col-span-1" :aria-label="`Retirer le chantier ${Number(index) + 1}`" @click="plan.roadmap.splice(index, 1)"><Trash2 class="size-4" /></button>
           </div>
-          <input v-model="item.description" class="input mt-2" placeholder="Description">
+          <div class="mt-2"><label class="label" :for="`item-description-${index}`">Description</label><input :id="`item-description-${index}`" v-model="item.description" class="input"></div>
         </div>
-        <button class="btn mt-3" @click="plan.roadmap.push({ title: '', description: '', horizon: 'next', agent: '', priority: 2 })"><Plus class="size-4" /> Ajouter un chantier</button>
+        <button class="btn mt-3" @click="plan.roadmap.push({ title: '', description: '', horizon: 'next', agent: '', priority: 2, dueDate: defaultDue('next') })"><Plus class="size-4" /> Ajouter un chantier</button>
       </div>
       <EmptyState v-else-if="!busy" title="Proposition indisponible" text="La génération a échoué. Vous pouvez la relancer.">
         <button class="btn btn-primary" @click="propose">Relancer</button>

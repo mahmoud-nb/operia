@@ -17,6 +17,14 @@ export function formatDate(value: string | Date | null | undefined, withTime = t
     : { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+/** Jour et mois, avec l'année seulement si ce n'est pas l'année en cours : « 30 nov. ». */
+export function formatDay(value: string | Date | null | undefined): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  const sameYear = date.getFullYear() === new Date().getFullYear()
+  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+}
+
 export function timeAgo(value: string | Date | null | undefined): string {
   if (!value) return '—'
   const seconds = Math.round((Date.now() - new Date(value).getTime()) / 1000)

@@ -114,7 +114,17 @@ export async function configureAgents(businessId: string, enabledSlugs: string[]
 
 export interface ActivationPlan {
   goals: { name: string, metric: string, target: string, deadline: string }[]
-  roadmap: { title: string, description: string, horizon: 'now' | 'next' | 'later', agent: string, skill?: string, priority: number }[]
+  roadmap: { title: string, description: string, horizon: 'now' | 'next' | 'later', agent: string, skill?: string, priority: number, dueDate?: string }[]
+}
+
+/** Échéance proposée quand aucune n'est donnée : un mois pour « maintenant », trois pour « ensuite ». */
+function dueDateFor(horizon: string, given?: string): Date | null {
+  if (given?.trim()) {
+    const date = new Date(given)
+    if (!Number.isNaN(date.getTime())) return date
+  }
+  const days = ({ now: 30, next: 90 } as Record<string, number>)[horizon]
+  return days ? new Date(Date.now() + days * 86_400_000) : null
 }
 
 /** L'orchestrateur propose objectifs et roadmap ; l'utilisateur ajuste puis active. */
@@ -151,6 +161,7 @@ export async function proposeActivation(businessId: string): Promise<ActivationP
           agent: z.string().default(''),
           skill: z.string().optional(),
           priority: z.number().int().min(1).max(3).default(2),
+          dueDate: z.string().optional().describe('Échéance prévue, au format AAAA-MM-JJ'),
         })).min(1),
       }),
       async run(input) {
@@ -177,7 +188,7 @@ export async function activate(businessId: string, plan: ActivationPlan) {
   for (const [index, item] of plan.roadmap.entries()) {
     if (!item.title?.trim()) continue
     await db().task.create({
-      data: { businessId, title: item.title, description: item.description ?? '', horizon: item.horizon ?? 'next', agentSlug: item.agent ?? '', skillSlug: item.skill ?? '', priority: item.priority ?? 2, order: index },
+      data: { businessId, title: item.title, description: item.description ?? '', horizon: item.horizon ?? 'next', agentSlug: item.agent ?? '', skillSlug: item.skill ?? '', priority: item.priority ?? 2, order: index, dueDate: dueDateFor(item.horizon ?? 'next', item.dueDate) },
     })
   }
   const business = await db().business.update({ where: { id: businessId }, data: { status: 'active' } })

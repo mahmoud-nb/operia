@@ -160,10 +160,12 @@ export const TOOLS: ToolImpl[] = [
       assignee: z.string().default('user'),
       priority: z.number().int().min(1).max(3).default(2),
       horizon: z.enum(['now', 'next', 'later']).default('next'),
+      due_date: z.string().optional().describe('Échéance prévue, au format AAAA-MM-JJ'),
     }),
-    async run({ title, description, assignee, priority, horizon }, ctx) {
+    async run({ title, description, assignee, priority, horizon, due_date }, ctx) {
+      const due = due_date ? new Date(due_date) : null
       const task = await db().task.create({
-        data: { businessId: ctx.business.id, title, description, agentSlug: assignee === 'user' ? '' : assignee, priority, horizon },
+        data: { businessId: ctx.business.id, title, description, agentSlug: assignee === 'user' ? '' : assignee, priority, horizon, dueDate: due && !Number.isNaN(due.getTime()) ? due : null },
       })
       await emit('task.created', { id: task.id, title }, { businessId: ctx.business.id, actor: `agent:${ctx.agent.slug}` })
       ctx.effects.push({ type: 'task', id: task.id, label: `Tâche : ${title}` })

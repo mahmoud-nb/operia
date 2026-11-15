@@ -68,7 +68,12 @@ export function registerBusiness(r: Router): void {
       db().entity.findMany({ where: { businessId: b.id, type: 'kpi' } }),
       db().insight.findMany({ where: { businessId: b.id, status: 'new' }, orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }], take: 5 }),
       db().approval.findMany({ where: { businessId: b.id, status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 5 }),
-      db().task.findMany({ where: { businessId: b.id, missionId: null, status: { in: ['todo', 'in_progress'] } }, orderBy: [{ priority: 'asc' }, { order: 'asc' }], take: 8 }),
+      // Plan de travail : les tâches du roadmap, y compris celles qu'un agent exécute ou a terminées.
+      db().task.findMany({
+        where: { businessId: b.id, status: { not: 'cancelled' }, OR: [{ missionId: null }, { horizon: { not: '' } }] },
+        orderBy: [{ priority: 'asc' }, { order: 'asc' }, { createdAt: 'asc' }],
+        select: { id: true, title: true, status: true, horizon: true, priority: true, agentSlug: true, missionId: true, dueDate: true, completedAt: true },
+      }),
       db().mission.findMany({ where: { businessId: b.id }, orderBy: { createdAt: 'desc' }, take: 5, include: { tasks: { select: { status: true } } } }),
       db().run.findMany({ where: { businessId: b.id, startedAt: { gt: week } }, select: { cost: true, inputTokens: true, outputTokens: true, status: true } }),
       db().question.count({ where: { businessId: b.id, status: 'open' } }),
@@ -76,10 +81,23 @@ export function registerBusiness(r: Router): void {
     ])
     const counts = await Promise.all([
       db().approval.count({ where: { businessId: b.id, status: 'pending' } }),
-      db().task.count({ where: { businessId: b.id, status: { in: ['todo', 'in_progress'] }, missionId: null } }),
+      db().task.count({ where: { businessId: b.id, status: { in: ['todo', 'in_progress'] }, OR: [{ missionId: null }, { horizon: { not: '' } }] } }),
       db().agent.count({ where: { businessId: b.id, enabled: true } }),
       db().insight.count({ where: { businessId: b.id, status: 'new' } }),
     ])
+    const agents = await db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true } })
+
+    const rank: Record<string, number> = { now: 0, next: 1, later: 2 }
+    const open = tasks
+      .filter(t => t.status !== 'done')
+      .sort((a, b) => (rank[a.horizon || 'next'] ?? 1) - (rank[b.horizon || 'next'] ?? 1)
+        || (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity)
+        || a.priority - b.priority)
+    const done = tasks
+      .filter(t => t.status === 'done')
+      .sort((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0))
+    const plan = { open: open.slice(0, 12), done: done.slice(0, 4), openCount: open.length, doneCount: done.length }
+
     return {
       business: full,
       completeness: state,
@@ -87,7 +105,8 @@ export function registerBusiness(r: Router): void {
       kpis,
       insights,
       approvals: pendingApprovals,
-      tasks,
+      plan,
+      agents,
       missions,
       events,
       counts: { approvals: counts[0], tasks: counts[1], agents: counts[2], insights: counts[3], questions },

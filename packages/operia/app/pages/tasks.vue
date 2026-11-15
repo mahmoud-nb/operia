@@ -28,8 +28,15 @@ async function load() {
 }
 
 function create(horizon: string) {
-  editing.value = { id: null, title: '', description: '', agentSlug: '', priority: 2, horizon }
+  editing.value = { id: null, title: '', description: '', agentSlug: '', priority: 2, horizon, dueDate: '' }
 }
+
+function edit(task: any) {
+  // Le champ date attend « AAAA-MM-JJ ».
+  editing.value = { ...task, dueDate: task.dueDate ? String(task.dueDate).slice(0, 10) : '' }
+}
+
+const isLate = (task: any) => task.status !== 'done' && task.dueDate && new Date(task.dueDate).getTime() < Date.now() - 86_400_000
 
 async function save() {
   const task = editing.value
@@ -80,7 +87,7 @@ useLive(['task.', 'mission.', 'roadmap.', 'business.activated'], load, 400)
         <p v-if="!visible(horizon.id).length" class="muted px-1 py-4 text-center text-xs">Rien de prévu.</p>
         <div class="space-y-2">
           <div v-for="task in visible(horizon.id)" :key="task.id" class="card p-3" :class="task.status === 'done' ? 'opacity-60' : ''">
-            <button class="block w-full text-left" @click="editing = { ...task }">
+            <button class="block w-full text-left" @click="edit(task)">
               <p class="text-sm font-medium" :class="task.status === 'done' ? 'line-through' : ''">{{ task.title }}</p>
               <p v-if="task.description" class="muted mt-0.5 line-clamp-2 text-xs">{{ task.description }}</p>
             </button>
@@ -88,6 +95,8 @@ useLive(['task.', 'mission.', 'roadmap.', 'business.activated'], load, 400)
               <span class="badge">{{ task.agentSlug ? agentName(task.agentSlug) : 'Vous' }}</span>
               <span v-if="task.priority === 1" class="badge !bg-red-500/10 !text-red-600">Priorité haute</span>
               <StatusBadge v-if="task.status !== 'todo'" :status="task.status" />
+              <span v-if="task.status === 'done' && task.completedAt" class="badge">Faite le {{ formatDay(task.completedAt) }}</span>
+              <span v-else-if="task.dueDate && task.status !== 'done'" class="badge" :class="isLate(task) ? '!bg-red-500/10 !text-red-600' : ''">{{ isLate(task) ? 'En retard' : 'Échéance' }} · {{ formatDay(task.dueDate) }}</span>
               <span class="flex-1" />
               <button v-if="task.agentSlug && !task.missionId && task.status === 'todo'" class="btn !px-2 !py-1 text-xs" @click="run(task)"><Play class="size-3.5" /> Lancer</button>
               <button v-else-if="!task.agentSlug && task.status !== 'done'" class="btn !px-2 !py-1 text-xs" @click="setStatus(task, 'done')"><Check class="size-3.5" /> Fait</button>
@@ -101,7 +110,7 @@ useLive(['task.', 'mission.', 'roadmap.', 'business.activated'], load, 400)
       <div v-if="editing" class="space-y-3">
         <div><label class="label">Titre</label><input v-model="editing.title" class="input"></div>
         <div><label class="label">Description</label><textarea v-model="editing.description" class="input" rows="3" /></div>
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="label">Responsable</label>
             <select v-model="editing.agentSlug" class="input">
@@ -121,7 +130,12 @@ useLive(['task.', 'mission.', 'roadmap.', 'business.activated'], load, 400)
               <option v-for="(label, value) in PRIORITY" :key="value" :value="Number(value)">{{ label }}</option>
             </select>
           </div>
+          <div>
+            <label class="label" for="task-due">Échéance prévue</label>
+            <input id="task-due" v-model="editing.dueDate" type="date" class="input">
+          </div>
         </div>
+        <p v-if="editing.completedAt" class="muted text-xs">Réalisée le {{ formatDay(editing.completedAt) }}.</p>
         <div v-if="editing.output" class="rounded-lg p-3" style="background: var(--surface-2)">
           <p class="label">Livrable</p><Md :source="editing.output" />
         </div>

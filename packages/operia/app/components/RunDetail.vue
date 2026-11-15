@@ -81,7 +81,8 @@ async function rate() {
           <span v-if="run.autoScore"> Note de l'orchestrateur : {{ run.autoScore }}/5.</span>
         </p>
         <Stars v-model="rating" />
-        <textarea v-model="feedback" class="input mt-2" rows="2" placeholder="Ce qui était bien, ce qui manquait (facultatif)" />
+        <label class="label mt-2" for="run-feedback">Commentaire (facultatif) — ce qui était bien, ce qui manquait</label>
+        <textarea id="run-feedback" v-model="feedback" class="input" rows="2" />
         <button class="btn btn-primary mt-2" @click="rate">Enregistrer l'évaluation</button>
       </div>
     </div>

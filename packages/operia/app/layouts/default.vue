@@ -69,10 +69,26 @@ function choose(id: string) {
   navigateTo('/')
 }
 
+// Le sélecteur de business se referme au clic en dehors, à Échap et au changement de page.
+const switcherEl = ref<HTMLElement | null>(null)
+function closeOnOutside(event: MouseEvent) {
+  if (switcher.value && switcherEl.value && !switcherEl.value.contains(event.target as Node)) switcher.value = false
+}
+function closeOnEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape') switcher.value = false
+}
+watch(() => route.fullPath, () => { switcher.value = false })
+
 onMounted(() => {
   const stored = localStorage.getItem('operia.theme')
   applyTheme(stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches)
   loadCounts()
+  document.addEventListener('mousedown', closeOnOutside)
+  document.addEventListener('keydown', closeOnEscape)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('mousedown', closeOnOutside)
+  document.removeEventListener('keydown', closeOnEscape)
 })
 watch(currentId, loadCounts)
 useLive(['approval.', 'insights.', 'insight.'], loadCounts)
@@ -98,8 +114,8 @@ useLiveRaw((event) => {
         </div>
       </div>
 
-      <div class="relative px-3 pb-2">
-        <button class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm" style="border-color: var(--border)" @click="switcher = !switcher">
+      <div ref="switcherEl" class="relative px-3 pb-2">
+        <button class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm" style="border-color: var(--border)" aria-haspopup="menu" :aria-expanded="switcher" @click="switcher = !switcher">
           <span class="min-w-0">
             <span class="block truncate font-medium">{{ business?.name ?? 'Aucun business' }}</span>
             <span class="muted block truncate text-[11px]">{{ business ? STATUS_LABELS[business.status]?.label : 'Créer un business' }}</span>

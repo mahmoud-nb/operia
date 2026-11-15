@@ -1,8 +1,61 @@
 <script setup lang="ts">
-import { ArrowRight, MessageSquare } from 'lucide-vue-next'
+import { ArrowRight, Check, MessageSquare, Play } from 'lucide-vue-next'
 
-const { api, currentId } = useApp()
+const { api, currentId, toast } = useApp()
 const data = ref<any>(null)
+const busyTask = ref('')
+
+// ── Plan de travail ──
+const HORIZONS = [
+  { id: 'now', label: 'Maintenant' },
+  { id: 'next', label: 'Ensuite' },
+  { id: 'later', label: 'Plus tard' },
+]
+const agentName = (slug: string) => (slug ? data.value?.agents.find((a: any) => a.slug === slug)?.name ?? slug : 'Vous')
+const planProgress = computed(() => {
+  const total = (data.value?.plan.doneCount ?? 0) + (data.value?.plan.openCount ?? 0)
+  return total ? Math.round((data.value.plan.doneCount / total) * 100) : 0
+})
+const planGroups = computed(() => {
+  const plan = data.value?.plan
+  if (!plan) return []
+  const groups = HORIZONS
+    .map(h => ({ ...h, tasks: plan.open.filter((t: any) => (t.horizon || 'next') === h.id) }))
+    .filter(g => g.tasks.length)
+  if (plan.done.length) groups.push({ id: 'done', label: 'Terminées récemment', tasks: plan.done })
+  return groups
+})
+
+/** Date affichée : réalisation pour une tâche faite, sinon échéance prévue. */
+function dateOf(task: any): { text: string, late: boolean } {
+  if (task.status === 'done') return { text: task.completedAt ? `Faite le ${formatDay(task.completedAt)}` : 'Faite', late: false }
+  if (!task.dueDate) return { text: '—', late: false }
+  const late = new Date(task.dueDate).getTime() < Date.now() - 86_400_000
+  return { text: late ? `En retard · ${formatDay(task.dueDate)}` : formatDay(task.dueDate), late }
+}
+
+async function setDone(task: any, done: boolean) {
+  busyTask.value = task.id
+  try {
+    await api(`/tasks/${task.id}`, { method: 'PATCH', body: { status: done ? 'done' : 'todo' } })
+    await load()
+  }
+  finally {
+    busyTask.value = ''
+  }
+}
+
+async function run(task: any) {
+  busyTask.value = task.id
+  try {
+    await api(`/tasks/${task.id}/run`, { method: 'POST' })
+    toast(`${agentName(task.agentSlug)} démarre. Suivez l'avancement dans le centre d'activité.`, 'success')
+    await load()
+  }
+  finally {
+    busyTask.value = ''
+  }
+}
 
 async function load() {
   if (!currentId.value) return
@@ -55,6 +108,90 @@ const KIND: Record<string, string> = { gap: 'Information manquante', opportunity
 
     <div class="mt-5 grid gap-5 lg:grid-cols-3">
       <div class="space-y-5 lg:col-span-2">
+        <!-- Plan de travail : la liste des chantiers, avec statut, date et responsable -->
+        <section class="card">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+            <h2 class="text-sm font-semibold">Plan de travail</h2>
+            <NuxtLink to="/tasks" class="muted text-xs hover:underline">Ouvrir le roadmap</NuxtLink>
+          </div>
+          <div class="px-4 pt-2 pb-3">
+            <div class="h-1.5 overflow-hidden rounded-full" style="background: var(--surface-2)">
+              <div class="h-full rounded-full bg-emerald-500 transition-all" :style="{ width: `${planProgress}%` }" />
+            </div>
+            <p class="muted mt-1.5 text-xs">{{ data.plan.doneCount }} tâche(s) terminée(s) sur {{ data.plan.doneCount + data.plan.openCount }}</p>
+          </div>
+
+          <p v-if="!data.plan.openCount && !data.plan.doneCount" class="muted row-sep px-4 py-4 text-sm">
+            Aucune tâche planifiée. Demandez à l'orchestrateur : « Construis mon roadmap », ou ajoutez vos tâches dans le roadmap.
+          </p>
+
+          <div v-else class="row-sep hidden grid-cols-[1.5rem_minmax(0,1fr)_9.5rem_6rem_8.5rem] items-center gap-3 px-4 py-1.5 text-[11px] font-medium sm:grid" style="background: var(--surface-2); color: var(--muted)">
+            <span />
+            <span>Tâche</span>
+            <span>Responsable</span>
+            <span>Statut</span>
+            <span>Échéance</span>
+          </div>
+
+          <template v-for="group in planGroups" :key="group.id">
+            <p class="row-sep px-4 pt-2.5 pb-1 text-[11px] font-semibold tracking-wide uppercase" style="color: var(--muted)">{{ group.label }}</p>
+            <div
+              v-for="task in group.tasks"
+              :key="task.id"
+              class="grid grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-2 sm:grid-cols-[1.5rem_minmax(0,1fr)_9.5rem_6rem_8.5rem]"
+            >
+              <button
+                v-if="task.status === 'done'"
+                class="flex size-5 items-center justify-center rounded-full bg-emerald-500 text-white"
+                :disabled="Boolean(task.agentSlug)"
+                :title="task.agentSlug ? 'Terminée' : 'Rouvrir la tâche'"
+                :aria-label="`${task.title} : terminée`"
+                @click="setDone(task, false)"
+              >
+                <Check class="size-3.5" />
+              </button>
+              <span v-else-if="task.status === 'in_progress'" class="flex size-5 items-center justify-center" title="En cours">
+                <span class="size-2.5 animate-pulse rounded-full bg-blue-500" />
+              </span>
+              <button
+                v-else-if="task.agentSlug"
+                class="flex size-5 items-center justify-center rounded-full border text-brand-600 transition hover:bg-brand-500/10 dark:text-brand-300"
+                style="border-color: var(--border)"
+                :title="`Lancer : ${agentName(task.agentSlug)} s'en charge`"
+                :aria-label="`Lancer la tâche ${task.title}`"
+                :disabled="busyTask === task.id"
+                @click="run(task)"
+              >
+                <Play class="size-3" />
+              </button>
+              <button
+                v-else
+                class="size-5 rounded-full border-2 transition hover:border-emerald-500"
+                style="border-color: var(--border)"
+                title="Marquer comme faite"
+                :aria-label="`Marquer comme faite : ${task.title}`"
+                :disabled="busyTask === task.id"
+                @click="setDone(task, true)"
+              />
+
+              <span class="flex min-w-0 items-center gap-2">
+                <NuxtLink to="/tasks" class="min-w-0 truncate text-sm hover:underline" :class="task.status === 'done' ? 'muted line-through' : ''" :title="task.title">{{ task.title }}</NuxtLink>
+                <span v-if="task.priority === 1 && task.status !== 'done'" class="shrink-0 rounded-full bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-600 dark:text-red-400">prioritaire</span>
+              </span>
+
+              <span class="col-start-2 truncate text-xs sm:col-start-auto" :title="agentName(task.agentSlug)">
+                <span class="badge max-w-full truncate">{{ agentName(task.agentSlug) }}</span>
+              </span>
+              <span class="col-start-2 sm:col-start-auto"><StatusBadge :status="task.status" /></span>
+              <span class="col-start-2 text-xs whitespace-nowrap sm:col-start-auto" :class="dateOf(task).late ? 'font-medium text-red-500' : 'muted'">{{ dateOf(task).text }}</span>
+            </div>
+          </template>
+
+          <NuxtLink v-if="data.plan.openCount > data.plan.open.length" to="/tasks" class="muted row-sep block px-4 py-2.5 text-xs hover:underline">
+            … et {{ data.plan.openCount - data.plan.open.length }} autre(s) tâche(s) dans le roadmap
+          </NuxtLink>
+        </section>
+
         <section class="card">
           <div class="flex items-center justify-between px-4 py-3">
             <h2 class="text-sm font-semibold">Alertes et conseils</h2>
@@ -108,18 +245,6 @@ const KIND: Record<string, string> = { gap: 'Information manquante', opportunity
           <div v-for="goal in data.goals" :key="goal.id" class="row-sep px-4 py-3">
             <p class="text-sm font-medium">{{ goal.name }}</p>
             <p class="muted text-xs">{{ [goal.data?.metric, goal.data?.target].filter(Boolean).join(' : ') }}<span v-if="goal.data?.deadline"> · {{ goal.data.deadline }}</span></p>
-          </div>
-        </section>
-
-        <section class="card">
-          <div class="flex items-center justify-between px-4 py-3">
-            <h2 class="text-sm font-semibold">Prochaines tâches</h2>
-            <NuxtLink to="/tasks" class="muted text-xs hover:underline">Roadmap</NuxtLink>
-          </div>
-          <p v-if="!data.tasks.length" class="muted row-sep px-4 py-4 text-sm">Aucune tâche ouverte.</p>
-          <div v-for="task in data.tasks" :key="task.id" class="row-sep px-4 py-2.5">
-            <p class="text-sm">{{ task.title }}</p>
-            <p class="muted text-xs">{{ task.agentSlug || 'Vous' }}<span v-if="task.horizon"> · {{ { now: 'maintenant', next: 'ensuite', later: 'plus tard' }[task.horizon as 'now'] }}</span></p>
           </div>
         </section>
 
