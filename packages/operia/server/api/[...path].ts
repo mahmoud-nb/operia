@@ -1,0 +1,21 @@
+import { createError, createRouter, defineEventHandler, useBase } from 'h3'
+import { registerAgents } from '../core/api/agents'
+import { registerBusiness } from '../core/api/business'
+import { registerGovernance } from '../core/api/governance'
+import { registerMemory } from '../core/api/memory'
+import { registerSettings } from '../core/api/settings'
+import { registerWork } from '../core/api/work'
+
+// Toute l'API REST, regroupée par domaine dans server/core/api.
+const router = createRouter()
+registerBusiness(router)
+registerMemory(router)
+registerAgents(router)
+registerWork(router)
+registerGovernance(router)
+registerSettings(router)
+router.use('/**', defineEventHandler(() => {
+  throw createError({ statusCode: 404, statusMessage: 'Not Found', message: "Route d'API inconnue." })
+}))
+
+export default useBase('/api', router.handler)

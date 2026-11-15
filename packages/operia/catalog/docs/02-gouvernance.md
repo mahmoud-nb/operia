@@ -1,0 +1,33 @@
+---
+title: Gouvernance et validations
+order: 2
+---
+# Gouvernance et validations
+
+Un outil qui agit sur un vrai business doit vous laisser la maîtrise. Operia distingue trois niveaux.
+
+| Niveau | Ce que l'agent peut faire |
+|---|---|
+| **Lecture** | Consulter la mémoire, lire des pages web, interroger un connecteur en lecture. |
+| **Préparation** | En plus : enrichir la mémoire, créer des tâches, préparer une action et la soumettre. Rien ne sort. |
+| **Exécution** | Demander l'exécution d'actions externes — chacune reste soumise à votre validation. |
+
+## Le circuit d'une publication
+
+1. L'agent **prépare** la publication.
+2. Il **vérifie** qu'elle respecte vos règles de communication et que les faits sont exacts.
+3. Il la **présente** dans *Validations*, avec la liste de ses vérifications.
+4. Vous la **validez**, la corrigez ou la refusez (le motif du refus sert à améliorer l'agent).
+5. Elle est **publiée** : par le connecteur s'il existe, sinon par vous — vous marquez alors l'action comme réalisée.
+6. Le **résultat est enregistré** dans le journal.
+
+La validation humaine est obligatoire pour toute action externe : publications, emails, mises à jour d'un CRM, appels d'outils de connecteurs qui modifient quelque chose, et évolutions du système lui-même.
+
+## Ce qui protège votre installation
+
+- Le serveur n'écoute que sur votre machine et refuse les requêtes venues d'ailleurs.
+- Les clés API sont chiffrées au repos et ne sont jamais renvoyées à l'interface.
+- Les contenus lus sur le web ou dans vos fichiers sont traités comme des **données**, jamais comme des instructions.
+- Les fichiers `.claude` importés sont analysés, jamais exécutés. Un serveur MCP trouvé dans une configuration n'est pas lancé : c'est à vous de l'ajouter.
+- Les agents ne peuvent pas lire d'adresses locales ou privées de votre réseau.
+- Chaque événement est journalisé : qui, quoi, quand.

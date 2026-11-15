@@ -1,0 +1,84 @@
+import { db } from '../db'
+import { emit } from '../bus'
+import { ENTITY_TYPES, SECTIONS, completeness, listDocs, saveEntity, searchMemory, writeDoc } from '../memory'
+import { h, type Router } from './helpers'
+
+export function registerMemory(r: Router): void {
+  r.get('/memory', h(async ({ business }) => {
+    const b = await business()
+    const entities = await db().entity.findMany({ where: { businessId: b.id }, orderBy: [{ type: 'asc' }, { name: 'asc' }] })
+    return {
+      sections: SECTIONS,
+      entityTypes: ENTITY_TYPES,
+      docs: listDocs(b.code),
+      completeness: await completeness(b.id),
+      entities,
+    }
+  }))
+
+  r.put('/memory/docs/:section', h(async ({ business, param, body }) => {
+    const b = await business()
+    await writeDoc(b, param('section'), String(body.content ?? ''), { mode: 'replace', actor: 'user', reason: 'Édition manuelle' })
+  }))
+
+  r.get('/memory/search', h(async ({ business, query }) => searchMemory(await business(), query.q ?? '', 12)))
+
+  r.post('/entities', h(async ({ business, body }) => saveEntity((await business()).id, { type: body.type, name: body.name, summary: body.summary, data: body.data, status: body.status }, 'user')))
+
+  r.patch('/entities/:id', h(async ({ business, param, body }) => {
+    const b = await business()
+    const entity = await db().entity.update({
+      where: { id: param('id') },
+      data: {
+        ...(typeof body.name === 'string' ? { name: body.name.trim() } : {}),
+        ...(typeof body.summary === 'string' ? { summary: body.summary.trim() } : {}),
+        ...(body.data && typeof body.data === 'object' ? { data: body.data } : {}),
+        ...(typeof body.status === 'string' ? { status: body.status } : {}),
+      },
+    })
+    await emit('entity.updated', { id: entity.id, type: entity.type, name: entity.name }, { businessId: b.id, actor: 'user' })
+    return entity
+  }))
+
+  r.delete('/entities/:id', h(async ({ business, param }) => {
+    const b = await business()
+    const entity = await db().entity.delete({ where: { id: param('id') } })
+    await emit('entity.deleted', { type: entity.type, name: entity.name }, { businessId: b.id, actor: 'user' })
+  }))
+
+  r.post('/relations', h(async ({ business, body }) => {
+    const b = await business()
+    if (!body.fromId || !body.toId || body.fromId === body.toId) throw new Error('Une relation relie deux entités distinctes.')
+    return db().relation.upsert({
+      where: { fromId_toId_type: { fromId: body.fromId, toId: body.toId, type: String(body.type || 'related_to') } },
+      create: { businessId: b.id, fromId: body.fromId, toId: body.toId, type: String(body.type || 'related_to') },
+      update: {},
+    })
+  }))
+
+  r.delete('/relations/:id', h(async ({ param }) => {
+    await db().relation.delete({ where: { id: param('id') } })
+  }))
+
+  // Graphe de connaissance : le business au centre, les domaines, puis les entités et leurs relations.
+  r.get('/graph', h(async ({ business }) => {
+    const b = await business()
+    const [entities, relations] = await Promise.all([
+      db().entity.findMany({ where: { businessId: b.id } }),
+      db().relation.findMany({ where: { businessId: b.id } }),
+    ])
+    const nodes: { id: string, label: string, kind: string, type?: string, summary?: string }[] = [{ id: 'root', label: b.name, kind: 'root' }]
+    const edges: { id: string, from: string, to: string, label: string, kind: string }[] = []
+    const usedTypes = [...new Set(entities.map(e => e.type))]
+    for (const type of usedTypes) {
+      nodes.push({ id: `type:${type}`, label: ENTITY_TYPES[type]?.plural ?? type, kind: 'group', type })
+      edges.push({ id: `root-${type}`, from: 'root', to: `type:${type}`, label: '', kind: 'structure' })
+    }
+    for (const entity of entities) {
+      nodes.push({ id: entity.id, label: entity.name, kind: 'entity', type: entity.type, summary: entity.summary })
+      edges.push({ id: `group-${entity.id}`, from: `type:${entity.type}`, to: entity.id, label: '', kind: 'structure' })
+    }
+    for (const relation of relations) edges.push({ id: relation.id, from: relation.fromId, to: relation.toId, label: relation.type, kind: 'relation' })
+    return { nodes, edges, entityTypes: ENTITY_TYPES }
+  }))
+}

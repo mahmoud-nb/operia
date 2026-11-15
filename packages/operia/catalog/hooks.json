@@ -1,0 +1,74 @@
+[
+  {
+    "slug": "business-analysis",
+    "name": "Business initialisé → analyser le contexte",
+    "description": "Dès qu'un business est créé, l'Advisor recense les informations manquantes et les premiers points d'attention.",
+    "event": "business.initialized",
+    "action": "advisor.scan",
+    "params": {},
+    "enabled": true
+  },
+  {
+    "slug": "product-marketing",
+    "name": "Nouveau produit → proposer une analyse marketing",
+    "description": "Quand un produit ou service est ajouté à un business actif, une mission d'analyse marketing vous est proposée.",
+    "event": "product.added",
+    "action": "workflow.propose",
+    "params": { "workflow": "product-marketing-analysis", "params": { "product": "{{name}}" }, "onlyWhenActive": true },
+    "enabled": true
+  },
+  {
+    "slug": "prospect-qualification",
+    "name": "Prospect découvert → déclencher sa qualification",
+    "description": "Chaque nouveau prospect est signalé dans les conseils, avec le lancement de son étude ciblée en un clic.",
+    "event": "prospect.discovered",
+    "action": "advisor.scan",
+    "params": {},
+    "enabled": true
+  },
+  {
+    "slug": "release-approved",
+    "name": "Contenu ou action validé → autoriser l'exécution",
+    "description": "Après votre validation, l'action est exécutée par son connecteur s'il existe ; sinon elle reste « à réaliser manuellement ».",
+    "event": "approval.approved",
+    "action": "approval.release",
+    "params": {},
+    "enabled": true
+  },
+  {
+    "slug": "roadmap-refresh",
+    "name": "Tâche terminée → actualiser le roadmap",
+    "description": "Quand l'horizon « maintenant » est vidé, les chantiers prioritaires suivants y remontent.",
+    "event": "task.completed",
+    "action": "roadmap.refresh",
+    "params": {},
+    "enabled": true
+  },
+  {
+    "slug": "context-alert",
+    "name": "Contexte incomplet → alerter l'utilisateur",
+    "description": "Quand une information nécessaire manque (tarif d'un produit, cible, concurrents…), un conseil priorisé vous le signale.",
+    "event": "context.incomplete",
+    "action": "advisor.scan",
+    "params": {},
+    "enabled": true
+  },
+  {
+    "slug": "mission-review",
+    "name": "Mission terminée → mettre à jour les conseils",
+    "description": "Après chaque mission, l'Advisor réévalue opportunités, risques et performance des agents.",
+    "event": "mission.completed",
+    "action": "advisor.scan",
+    "params": {},
+    "enabled": true
+  },
+  {
+    "slug": "weekly-report",
+    "name": "Chaque lundi → préparer le rapport hebdomadaire",
+    "description": "Lance automatiquement le rapport de la semaine (travail interne, aucune action externe). Désactivé par défaut car il consomme des tokens.",
+    "event": "schedule.weekly",
+    "action": "workflow.propose",
+    "params": { "workflow": "weekly-report", "autoApprove": true, "day": 1, "hour": 8, "onlyWhenActive": true },
+    "enabled": false
+  }
+]

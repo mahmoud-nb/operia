@@ -1,0 +1,107 @@
+# Operia — Business Operating System
+
+Plateforme locale de pilotage d'entreprise fondée sur une architecture multi-agents : un orchestrateur, des agents spécialisés par département, des skills réutilisables, une mémoire métier, des hooks déterministes, des connecteurs MCP et une gouvernance par validation humaine.
+
+La vision d'origine est dans [SPEC.md](SPEC.md). La présentation destinée aux utilisateurs est dans [packages/operia/README.md](packages/operia/README.md).
+
+## Démarrer
+
+Prérequis : Node.js ≥ 22.16 et pnpm.
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev
+```
+
+L'interface est servie sur http://localhost:4747. Sans clé API, l'application tourne en **mode simulation** : le circuit complet est jouable, avec des gabarits à la place des analyses.
+
+Version de production, telle que la lance `npx operia start` :
+
+```bash
+pnpm build
+```
+
+```bash
+pnpm start
+```
+
+## Organisation du dépôt
+
+```
+packages/
+  operia/                  Application (paquet npm « operia »)
+    bin/operia.mjs         CLI : start, init, mcp
+    app/                   Interface Nuxt (SPA) : 16 écrans
+    server/
+      api/                 Point d'entrée de l'API et flux d'événements (SSE)
+      routes/mcp.ts        Operia exposé comme serveur MCP
+      core/                Le cœur, sans dépendance à l'interface
+        orchestrator.ts    Conversation, plans de mission, exécution, contrôle qualité
+        runtime.ts         Boucle agent ↔ outils, journal d'exécution
+        gateway/           Passerelle LLM : Claude, compatible OpenAI, simulation, routage, coûts
+        memory.ts          Documents Markdown, entités, relations, recherche, complétude
+        db.ts              Client Prisma, migrations appliquées au démarrage
+        sqlite-adapter.ts  Adaptateur Prisma pour le SQLite intégré à Node
+        governance.ts      Niveaux d'autorisation et validations
+        tools.ts           Outils internes des agents
+        hooks.ts           Événement → action, planificateur
+        advisor.ts         Conseils déterministes et revue stratégique
+        discovery.ts       Lecture des sources, import .claude, extraction
+        onboarding.ts      Parcours d'initialisation, templates
+        agents.ts          Registre, versions, retour arrière, statistiques
+        mcp/               Client MCP (connecteurs) et serveur MCP
+        api/               Routes REST par domaine
+    catalog/               Contenu embarqué, modifiable sans toucher au code
+      agents/*.md          Fiches d'agents (frontmatter + instructions)
+      skills/*/SKILL.md    Skills
+      templates/*.json     Templates métier
+      workflows.json       Plans de mission types
+      hooks.json           Hooks par défaut
+      connectors.json      Catalogue de connecteurs
+      providers.json       Fournisseurs LLM, modèles, tarifs
+      docs/*.md            Guides de la documentation intégrée
+    prisma/                Schéma et migrations SQL
+    scripts/               Outils de build et de migration
+  create-operia/           `npx create-operia` : crée un workspace
+```
+
+## Étendre
+
+- **Un agent** : ajoutez `catalog/agents/<nom>.md` (frontmatter : `name`, `title`, `department`, `tier`, `skills`, `tools`, `permission`, `criteria`), ou créez-le dans l'Agent Studio.
+- **Un skill** : ajoutez `catalog/skills/<nom>/SKILL.md`. Le format est celui des skills Claude Code.
+- **Un template métier** : ajoutez `catalog/templates/<id>.json` (agents, skills, indicateurs, workflows, mots-clés de suggestion).
+- **Un workflow** : ajoutez une entrée à `catalog/workflows.json` (étapes, agent et skill par étape, paramètres `{{nom}}`).
+- **Un fournisseur LLM compatible OpenAI** : ajoutez une entrée à `catalog/providers.json`.
+
+## Base de données
+
+Après une modification de `prisma/schema.prisma` :
+
+```bash
+pnpm --filter operia db:migration nom_de_la_migration
+```
+
+La migration SQL est écrite dans `prisma/migrations/` et appliquée au prochain démarrage.
+
+Le moteur est le SQLite intégré à Node (`node:sqlite`), relié à Prisma par un petit adaptateur maison (`server/core/sqlite-adapter.ts`). Ce choix est délibéré : le paquet publié n'a **aucune dépendance**, donc ni binaire à télécharger ni script d'installation — condition pour que `npx operia` fonctionne partout. Les pilotes natifs essayés ont été écartés pour cette raison (`better-sqlite3` exige un script d'installation, `libsql` ne supporte pas le rechargement à chaud du serveur de développement).
+
+## Vérifier
+
+```bash
+pnpm typecheck
+```
+
+Scénarios de bout en bout, à lancer depuis `packages/operia` avec le serveur démarré. Ils tournent en mode simulation : aucun appel externe, aucun coût. Ils créent des business de test.
+
+| Script | Ce qu'il couvre |
+|---|---|
+| `node tests/e2e.mjs` | Création d'un business, lecture d'un dossier, extraction, questions, activation, conversation, plan, mission à 4 agents, validation d'une publication, conseils, journal |
+| `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du roadmap, hook personnalisé, graphe, client MCP, suppression |
+| `node tests/fake-llm.mjs` puis `node tests/adapters.mjs` | Adaptateurs Claude et compatible OpenAI contre un faux fournisseur local : boucle d'outils, tokens, coût, erreurs |
+
+## Renommer le produit
+
+Le nom est centralisé : `BRAND` dans `packages/operia/server/core/paths.ts`, le champ `name` et la clé `bin` des deux `package.json`, et le nom du fichier `bin/operia.mjs`.

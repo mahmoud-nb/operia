@@ -1,0 +1,16 @@
+{
+  "id": "local",
+  "name": "Commerce local & restauration",
+  "description": "Restaurant, commerce, artisan, cabinet de proximité : visibilité locale, fidélisation, communication régulière.",
+  "keywords": ["restaurant", "cafe", "bar", "boulangerie", "commerce", "magasin", "artisan", "salon", "coiffure", "institut", "hotel", "local", "quartier", "proximite", "traiteur", "garage"],
+  "agents": ["product-strategist", "market-analyst", "content-strategist", "social-media-manager", "seo-specialist", "planner", "finance-analyst"],
+  "extraSkills": ["web-presence-audit", "budget-planning"],
+  "kpis": [
+    { "name": "Fréquentation", "metric": "clients / semaine", "hint": "Nombre de clients servis." },
+    { "name": "Ticket moyen", "metric": "€", "hint": "Dépense moyenne par client." },
+    { "name": "Avis en ligne", "metric": "note / 5", "hint": "Note moyenne sur les plateformes d'avis." },
+    { "name": "Clients fidèles", "metric": "%", "hint": "Part des clients qui reviennent." }
+  ],
+  "workflows": ["content-week", "web-presence", "competitor-watch", "roadmap-review"],
+  "memoryHints": {}
+}

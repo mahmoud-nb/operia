@@ -1,0 +1,13 @@
+packages:
+  - packages/*
+
+allowBuilds:
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true
+  '@parcel/watcher': true
+  # Dépendance optionnelle de Nitro (db0) : inutile à Operia, non compilée.
+  better-sqlite3: false
+
+minimumReleaseAgeExclude:
+  - dompurify@3.4.18

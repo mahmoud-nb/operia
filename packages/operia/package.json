@@ -1,0 +1,61 @@
+{
+  "name": "operia",
+  "version": "0.1.0",
+  "description": "Operia — le système d'exploitation de votre business, piloté par un orchestrateur et des agents IA spécialisés.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "keywords": [
+    "business",
+    "ai",
+    "agents",
+    "multi-agent",
+    "orchestrator",
+    "mcp",
+    "local-first"
+  ],
+  "bin": {
+    "operia": "bin/operia.mjs"
+  },
+  "files": [
+    "bin",
+    ".output",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "dev": "nuxt dev --port 4747 --host 127.0.0.1",
+    "generate": "prisma generate && node scripts/patch-prisma.mjs",
+    "build": "pnpm generate && nuxt build",
+    "start": "node bin/operia.mjs start",
+    "prepack": "pnpm build",
+    "db:migration": "node scripts/new-migration.mjs",
+    "typecheck": "nuxt typecheck",
+    "setup": "pnpm generate && nuxt prepare"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.8.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@prisma/client": "7.10.1",
+    "@prisma/driver-adapter-utils": "7.10.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/d3-force": "^3.0.10",
+    "@types/node": "^24.0.0",
+    "d3-force": "^3.0.1",
+    "dompurify": "^3.4.18",
+    "lucide-vue-next": "^1.0.0",
+    "marked": "^18.2.0",
+    "node-html-parser": "^9.0.7",
+    "nuxt": "^4.6.4",
+    "prisma": "7.10.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.0",
+    "vue": "^3.5.45",
+    "vue-router": "^4.6.0",
+    "vue-tsc": "^3.3.14",
+    "yaml": "^2.8.0",
+    "zod": "^4.6.7"
+  }
+}

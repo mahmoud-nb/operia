@@ -1,0 +1,57 @@
+# Operia
+
+**Le système d'exploitation de votre business.** Un orchestrateur comprend vos demandes, planifie le travail et le confie à des agents IA spécialisés, à partir d'une mémoire commune de votre entreprise. Tout tourne en local ; rien ne sort sans votre validation.
+
+```bash
+npx operia start
+```
+
+Le serveur démarre sur votre machine et ouvre l'interface (http://localhost:4747).
+Pour un dossier de travail dédié :
+
+```bash
+npx create-operia mon-business
+cd mon-business
+npm run start
+```
+
+Node.js 22.16 ou plus récent. Aucune autre dépendance : la base de données est le SQLite intégré à Node.
+
+## Ce que fait Operia
+
+- **Orchestrateur** — votre seul interlocuteur : il comprend, propose un plan, délègue, contrôle la qualité, conseille.
+- **Agents** — des spécialistes répartis en six départements : ventes, marketing, produit, productivité, IT, finance.
+- **Skills** — des compétences réutilisables au format `SKILL.md` (procédure, critères de qualité, format attendu).
+- **Mémoire** — la connaissance de l'entreprise : documents Markdown et graphe d'entités.
+- **Gouvernance** — trois niveaux (lecture, préparation, exécution) et validation humaine de toute action externe.
+- **Hooks** — des automatisations déterministes : un événement déclenche une action, sans appel au modèle.
+- **Connecteurs** — un catalogue centralisé fondé sur MCP ; Operia est lui-même un serveur MCP pour Claude Code, Claude Desktop ou Cowork.
+
+## Modèles
+
+Operia fonctionne avec Claude (Anthropic), OpenAI, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama et tout service compatible « Chat Completions ». Chaque agent demande un *niveau* (raisonnement, équilibré, rapide) ; vous choisissez dans *Réglages* quel modèle sert chaque niveau.
+
+Sans clé API, le **mode simulation** permet de parcourir tout le circuit avec des gabarits, hors ligne et sans coût.
+
+## Commandes
+
+| Commande | Rôle |
+|---|---|
+| `operia start [--dir <chemin>] [--port <n>] [--no-open]` | Démarre le serveur et ouvre l'interface |
+| `operia init [dossier]` | Crée un workspace |
+| `operia mcp` | Indique comment brancher Claude Code ou un autre client MCP |
+
+Le workspace est le dossier courant s'il contient `operia.json`, sinon `~/.operia`.
+
+## Vos données
+
+Tout reste sur votre machine, dans le workspace :
+
+| Chemin | Contenu |
+|---|---|
+| `data/operia.db` | Base SQLite : business, agents, tâches, journal |
+| `data/.secret` | Clé de chiffrement des clés API — à sauvegarder avec la base |
+| `businesses/<code>/memory/*.md` | La mémoire métier, en Markdown |
+| `businesses/<code>/outputs/` | Les livrables des agents |
+
+Le serveur n'écoute que sur `127.0.0.1` et refuse les requêtes venant d'un autre hôte.

@@ -1,0 +1,101 @@
+[
+  {
+    "id": "client-acquisition",
+    "title": "Acquisition de nouveaux clients",
+    "description": "De la clarification de l'offre à la stratégie d'approche : opportunités, prospects qualifiés et contenus commerciaux.",
+    "params": [{ "key": "focus", "label": "Segment ou priorité (facultatif)" }],
+    "objective": "Trouver de nouveaux clients pour l'offre de l'entreprise. {{focus}}",
+    "deliverables": ["Rapport d'opportunités", "Liste de prospects qualifiés", "Stratégie d'approche", "Contenus commerciaux"],
+    "steps": [
+      { "title": "Clarifier l'offre et ses avantages", "agent": "product-strategist", "skill": "positioning", "task": "Analyse le produit, ses avantages et son positionnement, et formule les messages clés à utiliser en prospection. {{focus}}", "expected": "Phrase de positionnement, arguments par segment, points à valider.", "why": "Le stratège produit est le garant du positionnement : la prospection doit partir d'un message clair." },
+      { "title": "Identifier les secteurs et entreprises cibles", "agent": "market-analyst", "skill": "market-analysis", "task": "Identifie les secteurs et les types d'entreprises les plus susceptibles d'avoir besoin de l'offre, et les meilleures pistes pour les atteindre. {{focus}}", "expected": "Segments classés par priorité et pistes de prospection.", "why": "L'analyste de marché sait où la demande existe et où elle est accessible." },
+      { "title": "Rechercher et qualifier des prospects", "agent": "lead-researcher", "skill": "prospect-research", "task": "Sur le segment prioritaire identifié à l'étape précédente, recherche dix prospects réels, vérifie-les et classe-les par score. Enregistre chacun dans la mémoire.", "expected": "Tableau de prospects scorés, avec signaux et sources.", "why": "Le chercheur de prospects applique une méthode de qualification fondée sur des signaux vérifiables." },
+      { "title": "Préparer la stratégie d'approche et les contenus", "agent": "content-strategist", "skill": "content-strategy", "task": "À partir des prospects et segments identifiés, prépare la stratégie de communication : messages, canaux, sujets de contenus et séquence d'approche.", "expected": "Stratégie d'approche et liste de contenus à produire.", "why": "Le stratège de contenu adapte les messages aux prospects réellement identifiés." }
+    ]
+  },
+  {
+    "id": "content-week",
+    "title": "Une semaine de contenus",
+    "description": "Angles éditoriaux puis brouillons de publications, soumis à votre validation.",
+    "params": [
+      { "key": "theme", "label": "Thème ou actualité (facultatif)" },
+      { "key": "channel", "label": "Réseau (LinkedIn par défaut)" }
+    ],
+    "objective": "Préparer les publications de la semaine pour attirer des clients. Thème : {{theme}}. Réseau : {{channel}}.",
+    "deliverables": ["Angles éditoriaux", "Brouillons de publications à valider"],
+    "steps": [
+      { "title": "Choisir les angles de la semaine", "agent": "content-strategist", "skill": "content-strategy", "task": "Propose trois angles de publication pour cette semaine, alignés sur le positionnement et les segments cibles. Thème imposé : {{theme}}. Réseau : {{channel}}.", "expected": "Trois angles : public visé, message, preuve à utiliser.", "why": "Fixer le cap éditorial avant de rédiger évite les contenus génériques." },
+      { "title": "Rédiger les publications", "agent": "social-media-manager", "skill": "linkedin-post", "task": "Rédige une publication par angle retenu à l'étape précédente, pour le réseau {{channel}} (LinkedIn si rien n'est précisé). Soumets chaque publication séparément à validation.", "expected": "Publications finales, chacune soumise à validation.", "why": "Le rédacteur maîtrise les codes de chaque réseau et vérifie les règles de communication." }
+    ]
+  },
+  {
+    "id": "prospect-qualification",
+    "title": "Étude ciblée : {{prospect}}",
+    "description": "Recherche approfondie sur une organisation : éligibilité à l'offre, angle d'approche, questions à poser.",
+    "params": [{ "key": "prospect", "label": "Nom ou site de l'organisation", "required": true }],
+    "objective": "Étudier {{prospect}} pour savoir s'il faut l'approcher, et comment.",
+    "deliverables": ["Fiche de recherche", "Verdict d'éligibilité", "Angle d'approche", "Message de prise de contact"],
+    "steps": [
+      { "title": "Fiche de recherche sur {{prospect}}", "agent": "account-analyst", "skill": "account-research", "task": "Réalise une étude ciblée de l'organisation « {{prospect}} » : activité, contexte, besoins probables, éligibilité à chacune de nos offres, angle d'approche et questions de découverte. Mets à jour sa fiche dans la mémoire.", "expected": "Fiche complète avec verdict d'éligibilité argumenté.", "why": "L'analyste client est spécialisé dans l'étude approfondie d'une organisation précise." },
+      { "title": "Préparer la prise de contact", "agent": "prospecting-agent", "skill": "outreach-email", "task": "Si le verdict d'éligibilité de l'étape précédente est fort ou moyen, rédige le message de prise de contact pour « {{prospect}} » et soumets-le à validation. S'il est faible, explique pourquoi il vaut mieux ne pas contacter et ne soumets rien.", "expected": "Message soumis à validation, ou recommandation de ne pas contacter.", "why": "Le chargé de prospection transforme la fiche en message personnalisé, sans rien envoyer lui-même." }
+    ]
+  },
+  {
+    "id": "competitor-watch",
+    "title": "Veille concurrentielle",
+    "description": "Cartographie des concurrents et mise à jour de la différenciation.",
+    "params": [{ "key": "competitor", "label": "Concurrent à étudier en priorité (facultatif)" }],
+    "objective": "Mettre à jour la connaissance des concurrents et préciser notre différenciation. {{competitor}}",
+    "deliverables": ["Tableau comparatif", "Axes de différenciation"],
+    "steps": [
+      { "title": "Analyser les concurrents", "agent": "market-analyst", "skill": "competitor-analysis", "task": "Analyse nos concurrents et les solutions de substitution, en commençant par : {{competitor}}. Compare-les à notre offre sur une grille commune et enregistre chaque concurrent dans la mémoire.", "expected": "Tableau comparatif et fiches concurrents.", "why": "L'analyste de marché compare sur des critères identiques, sources à l'appui." },
+      { "title": "Mettre à jour la différenciation", "agent": "product-strategist", "skill": "positioning", "task": "À partir de l'analyse concurrentielle, précise nos axes de différenciation et les réponses aux objections « pourquoi pas tel concurrent ».", "expected": "Axes de différenciation et réponses aux objections.", "why": "Le stratège produit traduit l'analyse en positionnement." }
+    ]
+  },
+  {
+    "id": "product-marketing-analysis",
+    "title": "Analyse marketing : {{product}}",
+    "description": "Pour un produit ou service nouvellement ajouté : positionnement, cibles et plan de communication.",
+    "params": [{ "key": "product", "label": "Produit ou service", "required": true }],
+    "objective": "Préparer la mise en marché de « {{product}} ».",
+    "deliverables": ["Positionnement du produit", "Plan de communication"],
+    "steps": [
+      { "title": "Positionner {{product}}", "agent": "product-strategist", "skill": "positioning", "task": "Formule le positionnement de « {{product}} » : client visé, problème résolu, différenciation, messages clés. Signale les informations manquantes (tarif, cible).", "expected": "Positionnement et messages clés.", "why": "Tout nouveau produit doit avoir un positionnement avant d'être promu." },
+      { "title": "Plan de communication pour {{product}}", "agent": "content-strategist", "skill": "content-strategy", "task": "Prépare le plan de communication de « {{product}} » à partir de son positionnement : publics, canaux, sujets, calendrier sur quatre semaines.", "expected": "Plan de communication sur quatre semaines.", "why": "Le stratège de contenu décline le positionnement en actions de communication." }
+    ]
+  },
+  {
+    "id": "web-presence",
+    "title": "Améliorer la présence en ligne",
+    "description": "Audit du site et des réseaux, visibilité dans les moteurs de recherche, plan d'amélioration.",
+    "params": [],
+    "objective": "Mieux présenter l'entreprise sur le web et les réseaux sociaux.",
+    "deliverables": ["Audit de présence en ligne", "Audit SEO", "Plan d'amélioration"],
+    "steps": [
+      { "title": "Auditer le site et les réseaux", "agent": "content-strategist", "skill": "web-presence-audit", "task": "Audite la présence en ligne de l'entreprise (site, profils sociaux) : clarté du message, cohérence avec le positionnement, preuves, parcours vers le contact. Classe les améliorations par impact.", "expected": "Note globale et tableau des améliorations.", "why": "Le stratège de contenu compare ce que l'entreprise affiche à ce qu'elle promet." },
+      { "title": "Auditer le référencement", "agent": "seo-specialist", "skill": "seo-audit", "task": "Audite le référencement naturel du site : pages clés, intentions de recherche des cibles, contenus manquants. Donne dix actions priorisées et crée les tâches correspondantes.", "expected": "Dix actions SEO priorisées.", "why": "Le spécialiste SEO identifie ce qui rend le site trouvable par les bons visiteurs." }
+    ]
+  },
+  {
+    "id": "weekly-report",
+    "title": "Rapport hebdomadaire",
+    "description": "Bilan de la semaine et priorités de la suivante. Travail interne : peut être lancé automatiquement.",
+    "params": [],
+    "objective": "Faire le point sur la semaine écoulée et fixer les priorités de la semaine suivante.",
+    "deliverables": ["Rapport hebdomadaire"],
+    "steps": [
+      { "title": "Rédiger le rapport de la semaine", "agent": "planner", "skill": "weekly-report", "task": "Rédige le rapport hebdomadaire du business : ce qui a été réalisé, les résultats, ce qui attend l'utilisateur, les écarts, et trois priorités pour la semaine suivante. Appuie-toi sur la mémoire (objectifs, résultats, décisions) et sur le roadmap.", "expected": "Rapport d'une page.", "why": "Le planificateur suit l'avancement par rapport aux objectifs." }
+    ]
+  },
+  {
+    "id": "roadmap-review",
+    "title": "Plan de travail et roadmap",
+    "description": "Décliner les objectifs en chantiers et tâches priorisées.",
+    "params": [{ "key": "horizon", "label": "Période visée (facultatif)" }],
+    "objective": "Construire ou réviser le roadmap du business. Période : {{horizon}}.",
+    "deliverables": ["Roadmap par horizon", "Tâches du mois"],
+    "steps": [
+      { "title": "Construire le roadmap", "agent": "planner", "skill": "roadmap-planning", "task": "Décline les objectifs du business en chantiers et en tâches priorisées par horizon (maintenant, ensuite, plus tard). Période visée : {{horizon}}. Crée les tâches de l'horizon « maintenant ».", "expected": "Roadmap par horizon et tâches créées.", "why": "Le planificateur transforme les objectifs en étapes tenables." }
+    ]
+  }
+]

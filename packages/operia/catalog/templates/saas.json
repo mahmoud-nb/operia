@@ -1,0 +1,17 @@
+{
+  "id": "saas",
+  "name": "SaaS / Logiciel",
+  "description": "Éditeur de logiciel, plateforme, API ou outil pour développeurs : acquisition par le contenu, positionnement face aux concurrents, suivi du produit.",
+  "keywords": ["saas", "logiciel", "software", "plateforme", "platform", "application", "api", "open source", "developpeur", "developer", "cloud", "abonnement", "self-hosted", "auto-heberge", "sdk", "outil en ligne"],
+  "agents": ["product-strategist", "market-analyst", "lead-researcher", "account-analyst", "prospecting-agent", "content-strategist", "social-media-manager", "seo-specialist", "planner", "tech-advisor"],
+  "extraSkills": ["pricing-analysis", "reddit-post"],
+  "kpis": [
+    { "name": "Revenu récurrent mensuel (MRR)", "metric": "€ / mois", "hint": "Somme des abonnements actifs." },
+    { "name": "Inscriptions ou essais", "metric": "inscriptions / mois", "hint": "Nouveaux comptes ou installations." },
+    { "name": "Conversion essai → payant", "metric": "%", "hint": "Part des essais qui deviennent clients." },
+    { "name": "Attrition (churn)", "metric": "% / mois", "hint": "Clients perdus chaque mois." },
+    { "name": "Coût d'acquisition client", "metric": "€", "hint": "Dépenses d'acquisition divisées par le nombre de nouveaux clients." }
+  ],
+  "workflows": ["client-acquisition", "content-week", "prospect-qualification", "competitor-watch", "product-marketing-analysis", "web-presence"],
+  "memoryHints": {}
+}

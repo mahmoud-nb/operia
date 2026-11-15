@@ -1,0 +1,17 @@
+{
+  "id": "agency",
+  "name": "Agence",
+  "description": "Agence web, marketing, design ou communication : prospection ciblée, études de comptes, démonstration d'expertise.",
+  "keywords": ["agence", "agency", "studio", "web agency", "creation de sites", "design", "communication", "marketing digital", "freelance", "prestataire", "production"],
+  "agents": ["product-strategist", "market-analyst", "lead-researcher", "account-analyst", "prospecting-agent", "content-strategist", "social-media-manager", "planner", "finance-analyst"],
+  "extraSkills": ["web-presence-audit", "budget-planning"],
+  "kpis": [
+    { "name": "Nouveaux projets signés", "metric": "projets / mois", "hint": "Contrats gagnés." },
+    { "name": "Valeur du pipeline", "metric": "€", "hint": "Montant des propositions en cours." },
+    { "name": "Taux de transformation", "metric": "%", "hint": "Propositions gagnées sur propositions envoyées." },
+    { "name": "Taux d'occupation", "metric": "%", "hint": "Temps facturé sur temps disponible." },
+    { "name": "Marge par projet", "metric": "%", "hint": "Rentabilité moyenne des projets." }
+  ],
+  "workflows": ["client-acquisition", "prospect-qualification", "content-week", "competitor-watch", "roadmap-review"],
+  "memoryHints": {}
+}

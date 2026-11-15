@@ -1,0 +1,16 @@
+{
+  "id": "consulting",
+  "name": "Conseil & services",
+  "description": "Cabinet de conseil, expert indépendant, formation, coaching : autorité par le contenu, prospection relationnelle, offres packagées.",
+  "keywords": ["conseil", "consulting", "consultant", "cabinet", "expert", "expertise", "formation", "coaching", "accompagnement", "audit", "independant", "services aux entreprises"],
+  "agents": ["product-strategist", "market-analyst", "lead-researcher", "account-analyst", "prospecting-agent", "content-strategist", "social-media-manager", "planner", "finance-analyst"],
+  "extraSkills": ["pricing-analysis", "budget-planning"],
+  "kpis": [
+    { "name": "Missions signées", "metric": "missions / trimestre", "hint": "Nouvelles missions gagnées." },
+    { "name": "Taux journalier moyen", "metric": "€ / jour", "hint": "Prix moyen facturé par jour." },
+    { "name": "Rendez-vous de découverte", "metric": "rendez-vous / mois", "hint": "Premiers échanges avec des prospects." },
+    { "name": "Clients récurrents", "metric": "%", "hint": "Part du revenu venant de clients existants." }
+  ],
+  "workflows": ["client-acquisition", "prospect-qualification", "content-week", "roadmap-review"],
+  "memoryHints": {}
+}

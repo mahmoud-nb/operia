@@ -1,0 +1,14 @@
+{
+  "name": "operia-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Operia — Business Operating System multi-agents (monorepo)",
+  "packageManager": "pnpm@12.4.2",
+  "scripts": {
+    "dev": "pnpm --filter operia dev",
+    "build": "pnpm --filter operia build",
+    "start": "pnpm --filter operia start",
+    "typecheck": "pnpm --filter operia typecheck",
+    "postinstall": "pnpm --filter operia run setup"
+  }
+}

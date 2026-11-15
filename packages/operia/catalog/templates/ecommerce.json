@@ -1,0 +1,17 @@
+{
+  "id": "ecommerce",
+  "name": "E-commerce",
+  "description": "Boutique en ligne : catalogue, visibilité dans les moteurs de recherche, contenus sociaux, rentabilité par produit.",
+  "keywords": ["e-commerce", "ecommerce", "boutique", "shop", "vente en ligne", "marketplace", "produits", "shopify", "woocommerce", "prestashop", "livraison", "panier", "dropshipping"],
+  "agents": ["product-strategist", "market-analyst", "content-strategist", "social-media-manager", "seo-specialist", "planner", "finance-analyst"],
+  "extraSkills": ["pricing-analysis", "web-presence-audit"],
+  "kpis": [
+    { "name": "Chiffre d'affaires", "metric": "€ / mois", "hint": "Ventes mensuelles." },
+    { "name": "Panier moyen", "metric": "€", "hint": "Montant moyen d'une commande." },
+    { "name": "Taux de conversion", "metric": "%", "hint": "Visiteurs qui achètent." },
+    { "name": "Taux de réachat", "metric": "%", "hint": "Clients qui commandent de nouveau." },
+    { "name": "Marge brute", "metric": "%", "hint": "Marge après coût des produits et de la livraison." }
+  ],
+  "workflows": ["content-week", "competitor-watch", "product-marketing-analysis", "web-presence", "roadmap-review"],
+  "memoryHints": {}
+}

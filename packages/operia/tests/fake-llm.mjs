@@ -1,0 +1,87 @@
+// Faux fournisseur LLM local : imite l'API Messages d'Anthropic (flux SSE) et
+// l'API Chat Completions. Sert à vérifier les adaptateurs sans clé ni coût.
+import http from 'node:http'
+
+const log = []
+const hasToolResult = messages => messages.some(m => Array.isArray(m.content) ? m.content.some(b => b.type === 'tool_result') : m.role === 'tool')
+
+function sse(res, events) {
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' })
+  for (const [event, data] of events) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+  res.end()
+}
+
+const server = http.createServer((req, res) => {
+  let raw = ''
+  req.on('data', c => (raw += c))
+  req.on('end', () => {
+    const body = raw ? JSON.parse(raw) : {}
+    const url = req.url
+
+    if (url === '/__log') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify(log))
+    }
+
+    if (url.startsWith('/v1/messages')) {
+      log.push({
+        api: 'anthropic', url, model: body.model, stream: body.stream, beta: req.headers['anthropic-beta'], key: req.headers['x-api-key'],
+        fallbacks: body.fallbacks, output_config: body.output_config, cache_control: body.cache_control, thinking: body.thinking, temperature: body.temperature,
+        tools: (body.tools ?? []).map(t => ({ name: t.name, type: t.type, eager: t.eager_input_streaming })), max_tokens: body.max_tokens,
+        lastRole: body.messages.at(-1).role, system: typeof body.system === 'string' ? body.system.length : 'blocks',
+      })
+      const base = { id: 'msg_fake', type: 'message', role: 'assistant', model: body.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1200, output_tokens: 1, cache_read_input_tokens: 300, cache_creation_input_tokens: 0 } }
+      const canSearch = (body.tools ?? []).some(t => t.name === 'memory_search')
+      if (!hasToolResult(body.messages) && canSearch) {
+        return sse(res, [
+          ['message_start', { type: 'message_start', message: base }],
+          ['content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }],
+          ['content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Je consulte la mémoire.' } }],
+          ['content_block_stop', { type: 'content_block_stop', index: 0 }],
+          ['content_block_start', { type: 'content_block_start', index: 1, content_block: { type: 'tool_use', id: 'toolu_fake_1', name: 'memory_search', input: {} } }],
+          ['content_block_delta', { type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: '{"query": "cli' } }],
+          ['content_block_delta', { type: 'content_block_delta', index: 1, delta: { type: 'input_json_delta', partial_json: 'ents cibles"}' } }],
+          ['content_block_stop', { type: 'content_block_stop', index: 1 }],
+          ['message_delta', { type: 'message_delta', delta: { stop_reason: 'tool_use', stop_sequence: null }, usage: { output_tokens: 40 } }],
+          ['message_stop', { type: 'message_stop' }],
+        ])
+      }
+      return sse(res, [
+        ['message_start', { type: 'message_start', message: base }],
+        ['content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }],
+        ['content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Réponse finale du faux modèle ' } }],
+        ['content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Claude (adaptateur Anthropic).' } }],
+        ['content_block_stop', { type: 'content_block_stop', index: 0 }],
+        ['message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 80 } }],
+        ['message_stop', { type: 'message_stop' }],
+      ])
+    }
+
+    if (url.endsWith('/chat/completions')) {
+      log.push({ api: 'openai', url, model: body.model, auth: req.headers.authorization, tools: (body.tools ?? []).map(t => t.function.name), roles: body.messages.map(m => m.role), max_tokens: body.max_tokens, max_completion_tokens: body.max_completion_tokens })
+      res.writeHead(200, { 'content-type': 'application/json' })
+      const canSearch = (body.tools ?? []).some(t => t.function.name === 'memory_search')
+      if (!hasToolResult(body.messages) && canSearch) {
+        return res.end(JSON.stringify({
+          model: body.model,
+          choices: [{ finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: [{ id: 'call_fake_1', type: 'function', function: { name: 'memory_search', arguments: '{"query":"concurrents"}' } }] } }],
+          usage: { prompt_tokens: 900, completion_tokens: 30 },
+        }))
+      }
+      return res.end(JSON.stringify({
+        model: body.model,
+        choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Réponse finale du faux modèle (adaptateur compatible OpenAI).' } }],
+        usage: { prompt_tokens: 1100, completion_tokens: 60 },
+      }))
+    }
+
+    if (url.endsWith('/models')) {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ data: [{ id: 'fake-large' }, { id: 'fake-mini' }, { id: 'fake-embed-v1' }] }))
+    }
+
+    res.writeHead(404)
+    res.end('not found')
+  })
+})
+server.listen(4799, '127.0.0.1', () => console.log('faux LLM sur http://127.0.0.1:4799'))

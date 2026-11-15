@@ -1,0 +1,170 @@
+<script setup lang="ts">
+import { Activity, BookOpen, Bot, Brain, ChevronsUpDown, LayoutDashboard, Lightbulb, ListChecks, MessageSquare, Moon, Network, Plug, Plus, ScrollText, Settings, ShieldCheck, Sun, Zap } from 'lucide-vue-next'
+
+const { state, business, currentId, toasts, api, refresh, select } = useApp()
+const route = useRoute()
+
+const counts = ref({ approvals: 0, insights: 0 })
+const working = ref<Record<string, string>>({})
+const switcher = ref(false)
+const dark = ref(false)
+
+const groups = [
+  {
+    label: 'Pilotage',
+    items: [
+      { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
+      { to: '/chat', label: 'Orchestrateur', icon: MessageSquare },
+      { to: '/approvals', label: 'Validations', icon: ShieldCheck, badge: 'approvals' },
+      { to: '/activity', label: "Centre d'activité", icon: Activity },
+      { to: '/tasks', label: 'Roadmap & tâches', icon: ListChecks },
+      { to: '/advisor', label: 'Conseils', icon: Lightbulb, badge: 'insights' },
+    ],
+  },
+  {
+    label: 'Business',
+    items: [
+      { to: '/architecture', label: 'Architecture', icon: Network },
+      { to: '/memory', label: 'Mémoire', icon: Brain },
+      { to: '/agents', label: 'Agent Studio', icon: Bot },
+      { to: '/automation', label: 'Automatisations', icon: Zap },
+      { to: '/connectors', label: 'Connecteurs', icon: Plug },
+    ],
+  },
+  {
+    label: 'Suivi',
+    items: [
+      { to: '/journal', label: "Journal d'activités", icon: ScrollText },
+      { to: '/docs', label: 'Documentation', icon: BookOpen },
+      { to: '/settings', label: 'Réglages', icon: Settings },
+    ],
+  },
+] as const
+
+const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
+const workingList = computed(() => Object.values(working.value))
+
+async function loadCounts() {
+  if (!currentId.value) return
+  try {
+    const [approvals, insights] = await Promise.all([
+      api('/approvals', { query: { status: 'pending' }, silent: true }),
+      api('/insights', { query: { status: 'new' }, silent: true }),
+    ])
+    counts.value = { approvals: approvals.items.length, insights: insights.length }
+  }
+  catch { /* compteurs facultatifs */ }
+}
+
+function applyTheme(value: boolean) {
+  dark.value = value
+  document.documentElement.classList.toggle('dark', value)
+  localStorage.setItem('operia.theme', value ? 'dark' : 'light')
+}
+
+function choose(id: string) {
+  select(id)
+  switcher.value = false
+  working.value = {}
+  navigateTo('/')
+}
+
+onMounted(() => {
+  const stored = localStorage.getItem('operia.theme')
+  applyTheme(stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches)
+  loadCounts()
+})
+watch(currentId, loadCounts)
+useLive(['approval.', 'insights.', 'insight.'], loadCounts)
+useLive(['provider.', 'business.'], () => refresh())
+useLiveRaw((event) => {
+  if (event.businessId && event.businessId !== currentId.value) return
+  if (event.type === 'run.started') working.value = { ...working.value, [event.payload.id]: event.payload.agentName }
+  if (event.type === 'run.finished') {
+    const { [event.payload.id]: _done, ...rest } = working.value
+    working.value = rest
+  }
+})
+</script>
+
+<template>
+  <div class="flex h-full">
+    <aside class="flex w-60 shrink-0 flex-col border-r" style="background: var(--surface); border-color: var(--border)">
+      <div class="flex items-center gap-2.5 px-4 pt-4 pb-3">
+        <div class="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">O</div>
+        <div class="leading-tight">
+          <p class="text-sm font-semibold">{{ state?.brand.name ?? 'Operia' }}</p>
+          <p class="muted text-[11px]">Business Operating System</p>
+        </div>
+      </div>
+
+      <div class="relative px-3 pb-2">
+        <button class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm" style="border-color: var(--border)" @click="switcher = !switcher">
+          <span class="min-w-0">
+            <span class="block truncate font-medium">{{ business?.name ?? 'Aucun business' }}</span>
+            <span class="muted block truncate text-[11px]">{{ business ? STATUS_LABELS[business.status]?.label : 'Créer un business' }}</span>
+          </span>
+          <ChevronsUpDown class="muted size-4 shrink-0" />
+        </button>
+        <div v-if="switcher" class="card absolute inset-x-3 top-full z-20 mt-1 py-1 shadow-xl">
+          <button v-for="item in state?.businesses" :key="item.id" class="block w-full truncate px-3 py-1.5 text-left text-sm hover:bg-[var(--surface-2)]" :class="item.id === currentId ? 'font-semibold' : ''" @click="choose(item.id)">
+            {{ item.name }}
+          </button>
+          <NuxtLink to="/onboarding?new=1" class="row-sep flex items-center gap-2 px-3 py-2 text-sm text-brand-600 dark:text-brand-300" @click="switcher = false">
+            <Plus class="size-4" /> Nouveau business
+          </NuxtLink>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 pb-3">
+        <div v-for="group in groups" :key="group.label" class="mt-3">
+          <p class="muted px-2 pb-1 text-[11px] font-semibold tracking-wide uppercase">{{ group.label }}</p>
+          <NuxtLink
+            v-for="item in group.items"
+            :key="item.to"
+            :to="item.to"
+            class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition"
+            :class="isActive(item.to) ? 'bg-brand-500/10 font-medium text-brand-700 dark:text-brand-200' : 'hover:bg-[var(--surface-2)]'"
+          >
+            <component :is="item.icon" class="size-4 shrink-0" />
+            <span class="flex-1 truncate">{{ item.label }}</span>
+            <span v-if="'badge' in item && counts[item.badge]" class="rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white">{{ counts[item.badge] }}</span>
+          </NuxtLink>
+        </div>
+      </nav>
+
+      <div class="space-y-2 border-t p-3" style="border-color: var(--border)">
+        <div v-if="workingList.length" class="rounded-lg bg-blue-500/10 px-3 py-2 text-xs text-blue-600 dark:text-blue-300">
+          <span class="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-current" />
+          {{ workingList.join(', ') }} au travail…
+        </div>
+        <NuxtLink v-if="state?.simulation" to="/settings" class="block rounded-lg bg-amber-500/15 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+          <strong>Mode simulation</strong> — aucun modèle IA configuré. Ajouter une clé →
+        </NuxtLink>
+        <div class="flex items-center justify-between">
+          <span class="muted text-[11px]">v{{ state?.brand.version }}</span>
+          <button class="btn btn-ghost !p-1.5" :aria-label="dark ? 'Thème clair' : 'Thème sombre'" @click="applyTheme(!dark)">
+            <component :is="dark ? Sun : Moon" class="size-4" />
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="min-w-0 flex-1 overflow-y-auto">
+      <div class="mx-auto max-w-6xl px-6 py-6 lg:px-8">
+        <slot />
+      </div>
+    </main>
+
+    <div class="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-80 flex-col gap-2">
+      <div
+        v-for="item in toasts"
+        :key="item.id"
+        class="card pointer-events-auto border-l-4 px-4 py-3 text-sm shadow-lg"
+        :class="item.kind === 'error' ? 'border-l-red-500' : item.kind === 'success' ? 'border-l-emerald-500' : 'border-l-brand-500'"
+      >
+        {{ item.text }}
+      </div>
+    </div>
+  </div>
+</template>

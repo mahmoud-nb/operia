@@ -1,0 +1,15 @@
+{
+  "id": "generic",
+  "name": "Générique",
+  "description": "Point de départ polyvalent pour toute activité : stratégie, marketing, ventes et planification.",
+  "keywords": [],
+  "agents": ["product-strategist", "market-analyst", "lead-researcher", "account-analyst", "content-strategist", "social-media-manager", "planner"],
+  "extraSkills": [],
+  "kpis": [
+    { "name": "Nouveaux clients", "metric": "clients / mois", "hint": "Nombre de clients gagnés chaque mois." },
+    { "name": "Prospects qualifiés", "metric": "prospects / mois", "hint": "Prospects ayant un score de qualification suffisant." },
+    { "name": "Chiffre d'affaires", "metric": "€ / mois", "hint": "Revenu mensuel." }
+  ],
+  "workflows": ["client-acquisition", "content-week", "prospect-qualification", "competitor-watch", "roadmap-review"],
+  "memoryHints": {}
+}

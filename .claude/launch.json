@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "operia",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "operia", "dev"],
+      "port": 4747
+    }
+  ]
+}

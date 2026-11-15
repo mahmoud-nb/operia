@@ -1,0 +1,86 @@
+import { scan, strategicReview } from '../advisor'
+import { db } from '../db'
+import { emit } from '../bus'
+import { APPROVAL_TYPES, decideApproval, releaseApproval } from '../governance'
+import { proposeAgentRevision, proposeFromWorkflow } from '../orchestrator'
+import { h, type Router } from './helpers'
+
+export function registerGovernance(r: Router): void {
+  // ───────────── Validations ─────────────
+
+  r.get('/approvals', h(async ({ business, query }) => {
+    const b = await business()
+    const where = query.status === 'pending' ? { status: 'pending' }
+      : query.status === 'todo' ? { status: { in: ['approved', 'failed'] } }
+        : query.status === 'history' ? { status: { in: ['rejected', 'executed', 'done_manually'] } }
+          : {}
+    const [items, counts, agents] = await Promise.all([
+      db().approval.findMany({ where: { businessId: b.id, ...where }, orderBy: { createdAt: 'desc' }, take: 100 }),
+      db().approval.groupBy({ by: ['status'], where: { businessId: b.id }, _count: true }),
+      db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true } }),
+    ])
+    return { items, counts: Object.fromEntries(counts.map(c => [c.status, c._count])), types: APPROVAL_TYPES, agents }
+  }))
+
+  r.post('/approvals/:id/decide', h(async ({ param, body }) => {
+    if (!['approve', 'reject', 'manual_done'].includes(body.action)) throw new Error('Action inconnue.')
+    return decideApproval(param('id'), body.action, { note: body.note, payload: body.payload })
+  }))
+
+  // Exécution manuelle d'une action validée (quand le hook d'exécution automatique est désactivé).
+  r.post('/approvals/:id/release', h(async ({ param }) => releaseApproval(param('id'))))
+
+  // ───────────── Business Advisor ─────────────
+
+  r.get('/insights', h(async ({ business, query }) => {
+    const b = await business()
+    return db().insight.findMany({
+      where: { businessId: b.id, ...(query.status ? { status: query.status } : {}) },
+      orderBy: [{ status: 'asc' }, { priority: 'asc' }, { createdAt: 'desc' }],
+      take: 150,
+    })
+  }))
+
+  r.post('/insights/:id', h(async ({ param, body }) => {
+    if (!['new', 'accepted', 'dismissed', 'done'].includes(body.status)) throw new Error('Statut inconnu.')
+    const insight = await db().insight.update({ where: { id: param('id') }, data: { status: body.status } })
+    await emit('insights.updated', {}, { businessId: insight.businessId, actor: 'user' })
+    return insight
+  }))
+
+  // Applique l'action suggérée par un conseil. Les actions qui modifient le système
+  // passent elles-mêmes par une validation.
+  r.post('/insights/:id/apply', h(async ({ param }) => {
+    const insight = await db().insight.findUniqueOrThrow({ where: { id: param('id') } })
+    const action = (insight.action ?? {}) as Record<string, any>
+    let result: Record<string, any> = { kind: 'none' }
+
+    if (action.type === 'workflow') {
+      const mission = await proposeFromWorkflow(insight.businessId, action.workflow, action.params ?? {})
+      result = { kind: 'mission', missionId: mission.id, to: '/chat' }
+    }
+    else if (action.type === 'improve_agent') {
+      const approval = await proposeAgentRevision(insight.businessId, action.slug)
+      result = { kind: 'approval', approvalId: approval.id, to: '/approvals' }
+    }
+    else if (action.type === 'ask') {
+      const exists = await db().question.findFirst({ where: { businessId: insight.businessId, status: 'open', question: action.question } })
+      if (!exists) await db().question.create({ data: { businessId: insight.businessId, topic: action.topic ?? 'identity', question: action.question, why: insight.why, priority: insight.priority } })
+      result = { kind: 'question', to: '/memory?tab=questions' }
+    }
+    else if (action.type === 'open') {
+      result = { kind: 'open', to: action.to }
+    }
+    await db().insight.update({ where: { id: insight.id }, data: { status: 'accepted' } })
+    await emit('insights.updated', {}, { businessId: insight.businessId, actor: 'user' })
+    return result
+  }))
+
+  r.post('/advisor/scan', h(async ({ business }) => scan((await business()).id)))
+
+  r.post('/advisor/review', h(async ({ business }) => {
+    const result = await strategicReview((await business()).id)
+    if (result.status === 'failed') throw new Error(result.error ?? 'La revue a échoué.')
+    return { summary: result.output, created: result.effects.filter(e => e.type === 'insight').length }
+  }))
+}

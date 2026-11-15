@@ -1,0 +1,440 @@
+// Operia — schéma de données.
+// SQLite par défaut ; les types restent portables vers PostgreSQL / MySQL.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../server/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ───────────── Business & mémoire ─────────────
+
+model Business {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  brand     String   @default("")
+  tagline   String   @default("")
+  activity  String   @default("")
+  mission   String   @default("")
+  vision    String   @default("")
+  values    String   @default("")
+  country   String   @default("")
+  language  String   @default("fr")
+  website   String   @default("")
+  template  String   @default("generic")
+  // draft → discovery → validation → configuration → active
+  status    String   @default("draft")
+  summary   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sources       Source[]
+  entities      Entity[]
+  relations     Relation[]
+  agents        Agent[]
+  skills        Skill[]
+  conversations Conversation[]
+  missions      Mission[]
+  tasks         Task[]
+  runs          Run[]
+  approvals     Approval[]
+  decisions     Decision[]
+  insights      Insight[]
+  hooks         Hook[]
+  questions     Question[]
+}
+
+// Source de connaissance autorisée par l'utilisateur (site, dossier, dépôt…).
+model Source {
+  id         String   @id @default(cuid())
+  businessId String
+  type       String // website | folder | github | note | claude
+  uri        String
+  title      String   @default("")
+  status     String   @default("pending") // pending | scanned | failed
+  content    String   @default("")
+  meta       Json     @default("{}")
+  error      String   @default("")
+  createdAt  DateTime @default(now())
+  scannedAt  DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+}
+
+// Nœud du graphe de connaissance : produit, service, offre, segment, client,
+// prospect, concurrent, objectif, kpi, processus, outil, canal, opportunité…
+model Entity {
+  id         String   @id @default(cuid())
+  businessId String
+  type       String
+  name       String
+  summary    String   @default("")
+  data       Json     @default("{}")
+  status     String   @default("active")
+  origin     String   @default("user") // user | discovery | agent:<slug>
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  outgoing Relation[] @relation("from")
+  incoming Relation[] @relation("to")
+
+  @@unique([businessId, type, name])
+  @@index([businessId, type])
+}
+
+model Relation {
+  id         String   @id @default(cuid())
+  businessId String
+  fromId     String
+  toId       String
+  type       String // targets | competes_with | includes | priced_as | uses | serves…
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  from     Entity   @relation("from", fields: [fromId], references: [id], onDelete: Cascade)
+  to       Entity   @relation("to", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId, type])
+  @@index([businessId])
+}
+
+// Question ciblée posée par l'orchestrateur (gap analysis).
+model Question {
+  id         String   @id @default(cuid())
+  businessId String
+  topic      String // section de mémoire concernée
+  question   String
+  why        String   @default("")
+  priority   Int      @default(2)
+  answer     String   @default("")
+  status     String   @default("open") // open | answered | skipped
+  createdAt  DateTime @default(now())
+  answeredAt DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+}
+
+// ───────────── Agents & skills ─────────────
+
+model Agent {
+  id             String   @id @default(cuid())
+  businessId     String
+  slug           String
+  name           String
+  department     String // orchestrator | sales | marketing | product | productivity | it | finance
+  role           String   @default("")
+  mission        String   @default("")
+  instructions   String   @default("")
+  modelTier      String   @default("balanced") // reasoning | balanced | fast
+  model          String   @default("") // surcharge "provider:model", vide = routage par niveau
+  skills         Json     @default("[]")
+  tools          Json     @default("[]")
+  connectors     Json     @default("[]")
+  // Niveau maximal autorisé : read | prepare | execute
+  permission     String   @default("prepare")
+  criteria       Json     @default("[]")
+  enabled        Boolean  @default(true)
+  version        Int      @default(1)
+  origin         String   @default("builtin") // builtin | template | imported | custom
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  versions AgentVersion[]
+
+  @@unique([businessId, slug])
+}
+
+model AgentVersion {
+  id        String   @id @default(cuid())
+  agentId   String
+  version   Int
+  snapshot  Json
+  reason    String   @default("")
+  createdAt DateTime @default(now())
+
+  agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId])
+}
+
+model Skill {
+  id          String   @id @default(cuid())
+  businessId  String
+  slug        String
+  name        String
+  description String   @default("")
+  category    String   @default("general")
+  content     String   @default("") // corps du SKILL.md : instructions, critères, exemples
+  tools       Json     @default("[]")
+  enabled     Boolean  @default(true)
+  version     Int      @default(1)
+  origin      String   @default("builtin")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, slug])
+}
+
+// ───────────── Travail : conversations, missions, tâches, exécutions ─────────────
+
+model Conversation {
+  id         String   @id @default(cuid())
+  businessId String
+  title      String   @default("Nouvelle conversation")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@index([businessId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String // user | orchestrator | system
+  kind           String   @default("text") // text | plan | result | notice
+  content        String
+  meta           Json     @default("{}")
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+}
+
+model Mission {
+  id             String   @id @default(cuid())
+  businessId     String
+  conversationId String?
+  title          String
+  objective      String   @default("")
+  rationale      String   @default("") // pourquoi ce plan / cette stratégie
+  deliverables   Json     @default("[]")
+  workflow       String   @default("") // identifiant du workflow d'origine, le cas échéant
+  // proposed → approved → running → done | failed | cancelled
+  status         String   @default("proposed")
+  summary        String   @default("")
+  createdAt      DateTime @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  tasks    Task[]
+
+  @@index([businessId, status])
+}
+
+// Une tâche est soit une étape de mission (assignée à un agent), soit une tâche
+// de roadmap / de l'utilisateur.
+model Task {
+  id          String   @id @default(cuid())
+  businessId  String
+  missionId   String?
+  title       String
+  description String   @default("")
+  expected    String   @default("")
+  agentSlug   String   @default("") // vide = tâche de l'utilisateur
+  skillSlug   String   @default("")
+  why         String   @default("") // pourquoi cet agent / ce skill
+  // todo | in_progress | review | done | failed | cancelled
+  status      String   @default("todo")
+  priority    Int      @default(2) // 1 haute · 2 normale · 3 basse
+  horizon     String   @default("") // now | next | later (roadmap)
+  order       Int      @default(0)
+  output      String   @default("")
+  dueDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  mission  Mission? @relation(fields: [missionId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+  @@index([missionId])
+}
+
+// Journal d'exécution : un appel d'agent (boucle LLM + outils).
+model Run {
+  id           String   @id @default(cuid())
+  businessId   String
+  missionId    String?
+  taskId       String?
+  agentSlug    String
+  skillSlug    String   @default("")
+  purpose      String   @default("agent.step")
+  provider     String   @default("")
+  model        String   @default("")
+  status       String   @default("running") // running | done | failed
+  rationale    String   @default("")
+  input        String   @default("")
+  output       String   @default("")
+  trace        Json     @default("[]")
+  error        String   @default("")
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  cost         Float    @default(0)
+  durationMs   Int      @default(0)
+  autoScore    Int? // évaluation de l'orchestrateur (1-5)
+  rating       Int? // évaluation de l'utilisateur (1-5)
+  feedback     String   @default("")
+  startedAt    DateTime @default(now())
+  finishedAt   DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, startedAt])
+  @@index([businessId, agentSlug])
+}
+
+// ───────────── Gouvernance ─────────────
+
+model Approval {
+  id         String   @id @default(cuid())
+  businessId String
+  missionId  String?
+  taskId     String?
+  runId      String?
+  agentSlug  String   @default("")
+  // publication | email | crm | decision | system | tool
+  type       String
+  title      String
+  summary    String   @default("")
+  payload    Json     @default("{}")
+  checks     Json     @default("[]") // vérifications effectuées avant présentation
+  // pending | approved | rejected | executed | done_manually | failed
+  status     String   @default("pending")
+  note       String   @default("")
+  result     String   @default("")
+  createdAt  DateTime @default(now())
+  decidedAt  DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+}
+
+model Decision {
+  id         String   @id @default(cuid())
+  businessId String
+  title      String
+  context    String   @default("")
+  decision   String   @default("")
+  rationale  String   @default("")
+  madeBy     String   @default("user")
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+}
+
+// Conseil du Business Advisor : pertinent, priorisé, explicable.
+model Insight {
+  id          String   @id @default(cuid())
+  businessId  String
+  // gap | opportunity | risk | improvement | cost | system
+  kind        String
+  priority    Int      @default(2)
+  title       String
+  detail      String   @default("")
+  why         String   @default("")
+  action      Json     @default("{}")
+  fingerprint String
+  // new | accepted | dismissed | done
+  status      String   @default("new")
+  origin      String   @default("advisor")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, fingerprint])
+  @@index([businessId, status])
+}
+
+// ───────────── Automatisation ─────────────
+
+// Hook : déclencheur déterministe événement → action (aucun LLM pour décider).
+model Hook {
+  id            String   @id @default(cuid())
+  businessId    String
+  slug          String
+  name          String
+  description   String   @default("")
+  event         String
+  action        String
+  params        Json     @default("{}")
+  enabled       Boolean  @default(true)
+  origin        String   @default("builtin")
+  runs          Int      @default(0)
+  lastRunAt     DateTime?
+  createdAt     DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, slug])
+}
+
+// Journal d'événements et d'audit.
+model EventLog {
+  id         String   @id @default(cuid())
+  businessId String?
+  type       String
+  actor      String   @default("system")
+  payload    Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([businessId, createdAt])
+  @@index([type])
+}
+
+// ───────────── Espace de travail (commun à tous les business) ─────────────
+
+model Provider {
+  id        String   @id // anthropic | openai | google | mistral | groq | openrouter | ollama | simulation
+  name      String
+  kind      String // anthropic | openai-compat | simulation
+  baseUrl   String   @default("")
+  apiKey    String   @default("") // chiffré
+  enabled   Boolean  @default(false)
+  models    Json     @default("[]")
+  options   Json     @default("{}")
+  updatedAt DateTime @updatedAt
+}
+
+model Connector {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  category    String
+  // native | mcp | manual
+  kind        String
+  description String   @default("")
+  config      Json     @default("{}")
+  secret      String   @default("") // chiffré
+  tools       Json     @default("[]")
+  status      String   @default("available") // available | connected | error
+  error       String   @default("")
+  enabled     Boolean  @default(false)
+  updatedAt   DateTime @updatedAt
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
