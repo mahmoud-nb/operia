@@ -1,10 +1,11 @@
-import { DEPARTMENTS, agentStats, createAgent, modelRecommendations, rollbackAgent, updateAgent } from '../agents'
+import { agentStats, createAgent, departmentsView, modelRecommendations, rollbackAgent, updateAgent } from '../agents'
 import { catalog } from '../catalog'
 import { db } from '../db'
 import { emit } from '../bus'
-import { TIER_LABELS } from '../gateway'
-import { LEVEL_LABELS } from '../governance'
-import { HOOK_ACTIONS, HOOK_EVENTS } from '../hooks'
+import { TIERS } from '../gateway'
+import { LEVELS } from '../governance'
+import { HOOK_ACTIONS, HOOK_EVENTS, hookActionLabel, hookEventLabel } from '../hooks'
+import { fail, t } from '../i18n'
 import { proposeAgentRevision } from '../orchestrator'
 import { toolCatalog } from '../tools'
 import { h, type Router } from './helpers'
@@ -19,16 +20,16 @@ export function registerAgents(r: Router): void {
       modelRecommendations(b.id),
       db().connector.findMany({ where: { kind: 'mcp', enabled: true }, select: { slug: true, name: true, category: true, tools: true } }),
     ])
-    const { agents: available } = await catalog()
+    const { agents: available } = await catalog(b.language)
     return {
       agents,
       skills,
       stats,
       models,
       connectors,
-      departments: DEPARTMENTS,
-      tiers: TIER_LABELS,
-      levels: LEVEL_LABELS,
+      departments: departmentsView(),
+      tiers: TIERS,
+      levels: LEVELS,
       tools: toolCatalog(),
       // Agents du catalogue non encore installés pour ce business.
       available: available.filter(a => !agents.some(i => i.slug === a.slug)).map(a => ({ slug: a.slug, name: a.name, department: a.department, mission: a.mission })),
@@ -57,9 +58,9 @@ export function registerAgents(r: Router): void {
     const b = await business()
     // Installation d'un agent du catalogue, ou création d'un agent sur mesure.
     if (body.fromCatalog) {
-      const { agents, skills } = await catalog()
+      const { agents, skills } = await catalog(b.language)
       const def = agents.find(a => a.slug === body.fromCatalog)
-      if (!def) throw new Error('Agent inconnu dans le catalogue.')
+      if (!def) fail('agents.unknownInCatalog')
       for (const skill of skills.filter(s => def.skills.includes(s.slug))) {
         await db().skill.upsert({
           where: { businessId_slug: { businessId: b.id, slug: skill.slug } },
@@ -72,7 +73,7 @@ export function registerAgents(r: Router): void {
     return createAgent(b.id, body)
   }))
 
-  r.patch('/agents/:slug', h(async ({ business, param, body }) => updateAgent((await business()).id, param('slug'), body, body.reason || 'Modification manuelle')))
+  r.patch('/agents/:slug', h(async ({ business, param, body }) => updateAgent((await business()).id, param('slug'), body, body.reason || t('agents.manualEdit'))))
 
   r.post('/agents/:slug/rollback', h(async ({ business, param, body }) => rollbackAgent((await business()).id, param('slug'), Number(body.version))))
 
@@ -80,7 +81,7 @@ export function registerAgents(r: Router): void {
 
   r.delete('/agents/:slug', h(async ({ business, param }) => {
     const b = await business()
-    if (param('slug') === 'orchestrator') throw new Error("L'orchestrateur ne peut pas être supprimé.")
+    if (param('slug') === 'orchestrator') fail('agents.orchestratorLocked')
     await db().agent.delete({ where: { businessId_slug: { businessId: b.id, slug: param('slug') } } })
     await emit('agent.deleted', { slug: param('slug') }, { businessId: b.id, actor: 'user' })
   }))
@@ -98,7 +99,7 @@ export function registerAgents(r: Router): void {
   r.post('/skills', h(async ({ business, body }) => {
     const b = await business()
     const slug = String(body.slug || body.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-    if (!slug) throw new Error('Un skill exige un nom.')
+    if (!slug) fail('agents.skillNameRequired')
     return db().skill.create({ data: { businessId: b.id, slug, name: body.name || slug, description: body.description ?? '', category: body.category ?? 'custom', content: body.content ?? '', origin: 'custom' } })
   }))
 
@@ -129,6 +130,16 @@ export function registerAgents(r: Router): void {
       db().connector.findMany({ orderBy: [{ category: 'asc' }, { name: 'asc' }], select: { slug: true, name: true, category: true, kind: true, enabled: true, status: true } }),
       modelRecommendations(b.id),
     ])
-    return { business: b, departments: DEPARTMENTS, agents, skills, hooks, connectors, models, hookEvents: HOOK_EVENTS, hookActions: Object.fromEntries(Object.entries(HOOK_ACTIONS).map(([k, v]) => [k, { label: v.label, description: v.description }])) }
+    return {
+      business: b,
+      departments: departmentsView(),
+      agents,
+      skills,
+      hooks,
+      connectors,
+      models,
+      hookEvents: Object.fromEntries(HOOK_EVENTS.map(id => [id, hookEventLabel(id)])),
+      hookActions: Object.fromEntries(Object.keys(HOOK_ACTIONS).map(id => [id, { label: hookActionLabel(id) }])),
+    }
   }))
 }

@@ -15,7 +15,7 @@ const shown = computed(() => hover.value || Math.round(props.modelValue ?? 0))
       type="button"
       :disabled="readonly"
       class="p-0.5 disabled:cursor-default"
-      :aria-label="`${n} sur 5`"
+      :aria-label="$t('components.stars', { n })"
       @mouseenter="!readonly && (hover = n)"
       @click="emit('update:modelValue', n)"
     >

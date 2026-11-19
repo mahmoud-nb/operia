@@ -2,12 +2,15 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { db } from './db'
 import { emit } from './bus'
+import { fail, t, tl } from './i18n'
 import { memoryDir } from './paths'
 
 // Business Memory : le cerveau métier.
 //  - Connaissance narrative : fichiers Markdown, un par domaine (lisibles, éditables,
 //    versionnables avec git).
 //  - Connaissance structurée : entités + relations en base (graphe de connaissance).
+// Les titres ci-dessous servent aux prompts (en anglais) ; l'interface les traduit
+// à partir des identifiants.
 
 export interface Section {
   id: string
@@ -16,37 +19,37 @@ export interface Section {
 }
 
 export const SECTIONS: Section[] = [
-  { id: 'identity', title: 'Identité & positionnement', hint: "Qui est l'entreprise, ce qu'elle promet, à qui, et en quoi elle est différente." },
-  { id: 'market', title: 'Marché & concurrents', hint: 'Taille et dynamique du marché, concurrents, alternatives, différenciation.' },
-  { id: 'offer', title: 'Produits, services & tarifs', hint: 'Catalogue, fonctionnalités, offres, prix, conditions.' },
-  { id: 'customers', title: 'Clients & prospects', hint: 'Segments ciblés, profils types, besoins, clients actuels, pistes.' },
-  { id: 'goals', title: 'Objectifs commerciaux', hint: 'Objectifs chiffrés, échéances, indicateurs suivis.' },
-  { id: 'processes', title: 'Processus internes', hint: 'Comment le travail se fait : vente, production, support, règles de communication.' },
-  { id: 'resources', title: 'Outils & ressources', hint: 'Outils utilisés, canaux, équipe, budget, actifs disponibles.' },
-  { id: 'results', title: 'Résultats & décisions', hint: 'Ce qui a été essayé, ce qui a marché, décisions déjà prises.' },
+  { id: 'identity', title: 'Identity & positioning', hint: 'Who the company is, what it promises, to whom, and how it differs.' },
+  { id: 'market', title: 'Market & competitors', hint: 'Market size and dynamics, competitors, alternatives, differentiation.' },
+  { id: 'offer', title: 'Products, services & pricing', hint: 'Catalogue, features, offers, prices, terms.' },
+  { id: 'customers', title: 'Customers & prospects', hint: 'Target segments, typical profiles, needs, current customers, leads.' },
+  { id: 'goals', title: 'Business goals', hint: 'Quantified goals, deadlines, tracked indicators.' },
+  { id: 'processes', title: 'Internal processes', hint: 'How work gets done: sales, delivery, support, communication rules.' },
+  { id: 'resources', title: 'Tools & resources', hint: 'Tools in use, channels, team, budget, available assets.' },
+  { id: 'results', title: 'Results & decisions', hint: 'What was tried, what worked, decisions already made.' },
 ]
 
 export const ENTITY_TYPES: Record<string, { label: string, plural: string, section: string }> = {
-  product: { label: 'Produit', plural: 'Produits', section: 'offer' },
+  product: { label: 'Product', plural: 'Products', section: 'offer' },
   service: { label: 'Service', plural: 'Services', section: 'offer' },
-  offer: { label: 'Offre / tarif', plural: 'Offres & tarifs', section: 'offer' },
-  feature: { label: 'Fonctionnalité', plural: 'Fonctionnalités', section: 'offer' },
-  segment: { label: 'Segment cible', plural: 'Segments cibles', section: 'customers' },
-  customer: { label: 'Client', plural: 'Clients', section: 'customers' },
+  offer: { label: 'Offer / pricing', plural: 'Offers & pricing', section: 'offer' },
+  feature: { label: 'Feature', plural: 'Features', section: 'offer' },
+  segment: { label: 'Target segment', plural: 'Target segments', section: 'customers' },
+  customer: { label: 'Customer', plural: 'Customers', section: 'customers' },
   prospect: { label: 'Prospect', plural: 'Prospects', section: 'customers' },
-  competitor: { label: 'Concurrent', plural: 'Concurrents', section: 'market' },
-  opportunity: { label: 'Opportunité', plural: 'Opportunités', section: 'market' },
-  goal: { label: 'Objectif', plural: 'Objectifs', section: 'goals' },
-  kpi: { label: 'Indicateur', plural: 'Indicateurs', section: 'goals' },
-  process: { label: 'Processus', plural: 'Processus', section: 'processes' },
-  tool: { label: 'Outil', plural: 'Outils', section: 'resources' },
-  channel: { label: 'Canal', plural: 'Canaux', section: 'resources' },
+  competitor: { label: 'Competitor', plural: 'Competitors', section: 'market' },
+  opportunity: { label: 'Opportunity', plural: 'Opportunities', section: 'market' },
+  goal: { label: 'Goal', plural: 'Goals', section: 'goals' },
+  kpi: { label: 'Indicator', plural: 'Indicators', section: 'goals' },
+  process: { label: 'Process', plural: 'Processes', section: 'processes' },
+  tool: { label: 'Tool', plural: 'Tools', section: 'resources' },
+  channel: { label: 'Channel', plural: 'Channels', section: 'resources' },
 }
 
 // ───────────── Documents Markdown ─────────────
 
 function docPath(code: string, section: string): string {
-  if (!SECTIONS.some(s => s.id === section)) throw new Error(`Section de mémoire inconnue : ${section}`)
+  if (!SECTIONS.some(s => s.id === section)) fail('errors.unknownSection', { section })
   return path.join(memoryDir(code), `${section}.md`)
 }
 
@@ -90,7 +93,7 @@ export async function saveEntity(
 ) {
   const type = input.type.trim().toLowerCase()
   const name = input.name.trim()
-  if (!type || !name) throw new Error('Une entité exige un type et un nom.')
+  if (!type || !name) fail('errors.entityRequired')
 
   const existing = await db().entity.findUnique({ where: { businessId_type_name: { businessId, type, name } } })
   if (existing) {
@@ -137,23 +140,29 @@ export async function linkEntities(
 // ───────────── Recherche ─────────────
 // Recherche lexicale pondérée : suffisante pour une mémoire d'entreprise (quelques
 // dizaines de documents) et sans dépendance. La recherche vectorielle pourra s'y
-// ajouter sans changer cette interface.
+// ajouter sans changer cette interface. Les lettres arabes sont conservées.
 
-const STOP = new Set(['les', 'des', 'une', 'pour', 'avec', 'dans', 'sur', 'par', 'que', 'qui', 'est', 'aux', 'the', 'and', 'for', 'with', 'nos', 'notre', 'vos', 'votre', 'ses', 'son', 'ces', 'cette', 'quel', 'quelle', 'quels', 'quelles', 'sont', 'pas', 'plus'])
+const STOP = new Set([
+  'les', 'des', 'une', 'pour', 'avec', 'dans', 'sur', 'par', 'que', 'qui', 'est', 'aux', 'nos', 'notre', 'vos', 'votre', 'ses', 'son', 'ces', 'cette', 'quel', 'quelle', 'quels', 'quelles', 'sont', 'pas', 'plus',
+  'the', 'and', 'for', 'with', 'our', 'your', 'are', 'what', 'which', 'this', 'that', 'from', 'how',
+  'من', 'في', 'على', 'إلى', 'عن', 'مع', 'هذا', 'هذه', 'التي', 'الذي', 'ما', 'هل',
+])
 
 function tokens(text: string): string[] {
   return text
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .split(/[^a-z0-9]+/)
-    .filter(t => t.length > 2 && !STOP.has(t))
+    .replace(/[̀-ًͯ-ٟ]/g, '')
+    .split(/[^a-z0-9ء-ي]+/)
+    .filter(token => token.length > 2 && !STOP.has(token))
 }
 
 export interface SearchHit {
   kind: 'doc' | 'entity'
   ref: string
   title: string
+  type?: string
+  name?: string
   excerpt: string
   score: number
 }
@@ -189,6 +198,8 @@ export async function searchMemory(business: { id: string, code: string }, query
       hits.push({
         kind: 'entity',
         ref: entity.id,
+        type: entity.type,
+        name: entity.name,
         title: `${ENTITY_TYPES[entity.type]?.label ?? entity.type} — ${entity.name}`,
         excerpt: `${entity.summary} ${compactData(entity.data)}`.trim().slice(0, 500),
         score: score / Math.sqrt(words.length + 1),
@@ -209,21 +220,21 @@ function compactData(data: unknown): string {
 
 // ───────────── Contexte commun des agents ─────────────
 
-/** Fiche synthétique du business, injectée dans le contexte de chaque agent. */
+/** Fiche synthétique du business, injectée dans le contexte de chaque agent (prompt). */
 export async function businessBrief(businessId: string, opts: { sections?: string[], maxDoc?: number } = {}): Promise<string> {
   const business = await db().business.findUniqueOrThrow({ where: { id: businessId } })
   const entities = await db().entity.findMany({ where: { businessId, status: { not: 'archived' } }, orderBy: { createdAt: 'asc' } })
   const maxDoc = opts.maxDoc ?? 1800
   const lines: string[] = []
 
-  lines.push(`# ${business.name}${business.brand && business.brand !== business.name ? ` (marque : ${business.brand})` : ''}`)
-  if (business.tagline) lines.push(`Slogan : ${business.tagline}`)
-  if (business.activity) lines.push(`Activité : ${business.activity}`)
-  if (business.mission) lines.push(`Mission : ${business.mission}`)
-  if (business.vision) lines.push(`Vision : ${business.vision}`)
-  if (business.values) lines.push(`Valeurs : ${business.values}`)
-  lines.push(`Pays : ${business.country || 'non précisé'} · Langue de travail : ${business.language}${business.website ? ` · Site : ${business.website}` : ''}`)
-  if (business.summary) lines.push(`\nRésumé validé : ${business.summary}`)
+  lines.push(`# ${business.name}${business.brand && business.brand !== business.name ? ` (brand: ${business.brand})` : ''}`)
+  if (business.tagline) lines.push(`Tagline: ${business.tagline}`)
+  if (business.activity) lines.push(`Activity: ${business.activity}`)
+  if (business.mission) lines.push(`Mission: ${business.mission}`)
+  if (business.vision) lines.push(`Vision: ${business.vision}`)
+  if (business.values) lines.push(`Values: ${business.values}`)
+  lines.push(`Country: ${business.country || 'not specified'} · Working language: ${business.language}${business.website ? ` · Website: ${business.website}` : ''}`)
+  if (business.summary) lines.push(`\nValidated summary: ${business.summary}`)
 
   for (const section of SECTIONS) {
     if (opts.sections && !opts.sections.includes(section.id)) continue
@@ -231,15 +242,15 @@ export async function businessBrief(businessId: string, opts: { sections?: strin
     const related = entities.filter(e => ENTITY_TYPES[e.type]?.section === section.id)
     if (!content && !related.length) continue
     lines.push(`\n## ${section.title}`)
-    if (content) lines.push(content.length > maxDoc ? `${content.slice(0, maxDoc)}\n[… tronqué — utiliser memory_read("${section.id}") pour le texte complet]` : content)
+    if (content) lines.push(content.length > maxDoc ? `${content.slice(0, maxDoc)}\n[… truncated — use memory_read("${section.id}") for the full text]` : content)
     const byType = new Map<string, typeof related>()
     for (const entity of related) byType.set(entity.type, [...(byType.get(entity.type) ?? []), entity])
     for (const [type, list] of byType) {
-      lines.push(`\n${ENTITY_TYPES[type]?.plural ?? type} :`)
+      lines.push(`\n${ENTITY_TYPES[type]?.plural ?? type}:`)
       for (const entity of list.slice(0, 25)) {
         lines.push(`- ${entity.name}${entity.summary ? ` — ${entity.summary}` : ''}${compactData(entity.data) ? ` (${compactData(entity.data).slice(0, 220)})` : ''}`)
       }
-      if (list.length > 25) lines.push(`- … et ${list.length - 25} autres (memory_search pour les retrouver)`)
+      if (list.length > 25) lines.push(`- … and ${list.length - 25} more (use memory_search to find them)`)
     }
   }
   return lines.join('\n')
@@ -269,73 +280,31 @@ export async function completeness(businessId: string): Promise<{ score: number,
   }
   const undescribed = offerings.filter(e => e.summary.trim().length < 30)
 
+  // Libellés, questions et justifications dans la langue de l'interface.
+  const check = (id: string, section: string, weight: number, ok: boolean, params?: Record<string, unknown>): Check => ({
+    id,
+    section,
+    weight,
+    ok,
+    label: t(`checks.${id.replace('.', '_')}.label`),
+    question: t(`checks.${id.replace('.', '_')}.question`, params),
+    why: t(`checks.${id.replace('.', '_')}.why`),
+  })
+
   const checks: Check[] = [
-    {
-      id: 'identity.activity', section: 'identity', weight: 3, ok: business.activity.trim().length >= 20,
-      label: "Description de l'activité",
-      question: 'Pouvez-vous décrire votre activité en deux ou trois phrases : ce que vous faites et pour qui ?',
-      why: "C'est le point de départ de toute analyse : sans elle, les agents travaillent à l'aveugle.",
-    },
-    {
-      id: 'identity.positioning', section: 'identity', weight: 3, ok: doc('identity') >= 200,
-      label: 'Positionnement et proposition de valeur',
-      question: "Quelle est votre promesse principale et qu'est-ce qui vous distingue des autres solutions ?",
-      why: 'Le positionnement guide les contenus, la prospection et les argumentaires.',
-    },
-    {
-      id: 'offer.items', section: 'offer', weight: 3, ok: offerings.length > 0,
-      label: 'Au moins un produit ou service décrit',
-      question: 'Quels produits ou services vendez-vous ? Donnez leur nom et une courte description.',
-      why: 'Les agents ne peuvent ni promouvoir ni vendre une offre qui ne figure pas dans la mémoire.',
-    },
-    {
-      id: 'offer.details', section: 'offer', weight: 2, ok: offerings.length > 0 && undescribed.length === 0,
-      label: 'Chaque produit / service a une description',
-      question: `Il manque une description pour : ${undescribed.map(e => e.name).join(', ') || 'vos offres'}. Que fait chacune et quel problème résout-elle ?`,
-      why: "Une offre sans description produit des contenus et des argumentaires génériques.",
-    },
-    {
-      id: 'offer.pricing', section: 'offer', weight: 3, ok: count('offer') > 0 || (offerings.length > 0 && offerings.every(hasPrice)),
-      label: 'Modèle tarifaire',
-      question: 'Quel est votre modèle tarifaire (prix, formules, abonnement, sur devis…) ?',
-      why: "Sans tarifs, impossible de qualifier un prospect ou d'évaluer la rentabilité d'une action.",
-    },
-    {
-      id: 'customers.segments', section: 'customers', weight: 3, ok: count('segment') > 0,
-      label: 'Clients ciblés',
-      question: 'Qui sont vos clients cibles (type d’entreprise ou de personne, taille, secteur, problème à résoudre) ?',
-      why: 'La prospection et les contenus doivent viser un public précis.',
-    },
-    {
-      id: 'market.competitors', section: 'market', weight: 2, ok: count('competitor') > 0,
-      label: 'Concurrents identifiés',
-      question: 'Quels sont vos principaux concurrents ou les alternatives que vos clients utilisent aujourd’hui ?',
-      why: 'Connaître les alternatives permet de construire une différenciation crédible.',
-    },
-    {
-      id: 'market.differentiation', section: 'market', weight: 2, ok: doc('market') >= 150,
-      label: 'Avantages face aux concurrents',
-      question: 'Quels avantages avez-vous par rapport à ces concurrents (prix, qualité, spécialisation, service…) ?',
-      why: "C'est la matière première des messages commerciaux.",
-    },
-    {
-      id: 'goals.items', section: 'goals', weight: 2, ok: count('goal') > 0,
-      label: 'Objectifs commerciaux',
-      question: 'Quels sont vos objectifs pour les 3 à 12 prochains mois (chiffre d’affaires, nombre de clients, lancement…) ?',
-      why: 'Le roadmap et les priorités des agents découlent des objectifs.',
-    },
-    {
-      id: 'resources.tools', section: 'resources', weight: 1, ok: count('tool', 'channel') > 0 || doc('resources') >= 80,
-      label: 'Outils et canaux utilisés',
-      question: 'Quels outils et canaux utilisez-vous déjà (réseaux sociaux, CRM, emailing, site, analytics…) ?',
-      why: 'Les agents adaptent leurs recommandations aux moyens réellement disponibles.',
-    },
-    {
-      id: 'processes.doc', section: 'processes', weight: 1, ok: doc('processes') >= 80 || count('process') > 0,
-      label: 'Processus et règles de communication',
-      question: 'Avez-vous des règles à respecter (ton de communication, sujets à éviter, étapes de vente, validations) ?',
-      why: 'Ces règles sont vérifiées avant de vous présenter une publication ou un email.',
-    },
+    check('identity.activity', 'identity', 3, business.activity.trim().length >= 20),
+    check('identity.positioning', 'identity', 3, doc('identity') >= 200),
+    check('offer.items', 'offer', 3, offerings.length > 0),
+    check('offer.details', 'offer', 2, offerings.length > 0 && undescribed.length === 0, {
+      items: undescribed.map(e => e.name).join(', ') || t('checks.offer_details.fallback'),
+    }),
+    check('offer.pricing', 'offer', 3, count('offer') > 0 || (offerings.length > 0 && offerings.every(hasPrice))),
+    check('customers.segments', 'customers', 3, count('segment') > 0),
+    check('market.competitors', 'market', 2, count('competitor') > 0),
+    check('market.differentiation', 'market', 2, doc('market') >= 150),
+    check('goals.items', 'goals', 2, count('goal') > 0),
+    check('resources.tools', 'resources', 1, count('tool', 'channel') > 0 || doc('resources') >= 80),
+    check('processes.doc', 'processes', 1, doc('processes') >= 80 || count('process') > 0),
   ]
 
   const total = checks.reduce((sum, c) => sum + c.weight, 0)
@@ -350,15 +319,16 @@ export async function completeness(businessId: string): Promise<{ score: number,
   return { score: Math.round((done / total) * 100), checks, bySection }
 }
 
-/** Squelette initial de la mémoire à la création d'un business. */
-export function initMemory(business: { code: string, name: string, tagline: string, activity: string, mission: string, vision: string, values: string }): void {
+/** Squelette initial de la mémoire à la création d'un business, dans sa langue de travail. */
+export function initMemory(business: { code: string, name: string, language: string, tagline: string, activity: string, mission: string, vision: string, values: string }): void {
+  const lang = business.language
   const identity = [
-    `# Identité — ${business.name}`,
+    `# ${tl(lang, 'content.identityTitle', { name: business.name })}`,
     business.tagline && `> ${business.tagline}`,
-    business.activity && `## Activité\n${business.activity}`,
-    business.mission && `## Mission\n${business.mission}`,
-    business.vision && `## Vision\n${business.vision}`,
-    business.values && `## Valeurs\n${business.values}`,
+    business.activity && `## ${tl(lang, 'content.activity')}\n${business.activity}`,
+    business.mission && `## ${tl(lang, 'content.mission')}\n${business.mission}`,
+    business.vision && `## ${tl(lang, 'content.vision')}\n${business.vision}`,
+    business.values && `## ${tl(lang, 'content.values')}\n${business.values}`,
   ].filter(Boolean).join('\n\n')
   const file = path.join(memoryDir(business.code), 'identity.md')
   if (!fs.existsSync(file)) fs.writeFileSync(file, `${identity}\n`, 'utf8')

@@ -3,6 +3,7 @@ import { installCatalog } from './agents'
 import { catalog } from './catalog'
 import { db } from './db'
 import { emit } from './bus'
+import { LOCALES, fail, t, tl } from './i18n'
 import { initMemory, saveEntity } from './memory'
 import { runAgent } from './runtime'
 import type { ToolImpl } from './tools'
@@ -32,20 +33,29 @@ function slug(value: string): string {
   return value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
 }
 
-/** Propose un template d'après la description de l'activité (mots-clés, sans LLM). */
+/** Propose un template d'après la description de l'activité (mots-clés de toutes les langues, sans LLM). */
 export async function suggestTemplate(activity: string): Promise<string> {
-  const { templates } = await catalog()
-  const text = activity.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const text = normalize(activity)
+  const keywords = new Map<string, Set<string>>()
+  for (const locale of LOCALES) {
+    for (const template of (await catalog(locale)).templates) {
+      const set = keywords.get(template.id) ?? new Set<string>()
+      for (const keyword of template.keywords) set.add(normalize(keyword))
+      keywords.set(template.id, set)
+    }
+  }
   let best = { id: 'generic', score: 0 }
-  for (const template of templates) {
-    const score = template.keywords.filter(k => text.includes(k.toLowerCase())).length
-    if (score > best.score) best = { id: template.id, score }
+  for (const [id, set] of keywords) {
+    const score = [...set].filter(k => k && text.includes(k)).length
+    if (score > best.score) best = { id, score }
   }
   return best.id
 }
 
 export async function installHooks(businessId: string): Promise<void> {
-  const { hooks } = await catalog()
+  const business = await db().business.findUnique({ where: { id: businessId }, select: { language: true } })
+  const { hooks } = await catalog(business?.language)
   for (const hook of hooks) {
     await db().hook.upsert({
       where: { businessId_slug: { businessId, slug: hook.slug } },
@@ -57,8 +67,9 @@ export async function installHooks(businessId: string): Promise<void> {
 
 export async function createBusiness(input: IdentityInput) {
   const name = input.name?.trim()
-  if (!name) throw new Error('Le nom du business est obligatoire.')
-  const { templates } = await catalog()
+  if (!name) fail('onboarding.nameRequired')
+  const language = input.language?.trim() || 'en'
+  const { templates } = await catalog(language)
 
   let code = slug(input.code || name) || 'business'
   for (let n = 2; await db().business.findUnique({ where: { code } }); n++) code = `${slug(input.code || name)}-${n}`
@@ -77,7 +88,7 @@ export async function createBusiness(input: IdentityInput) {
       vision: input.vision?.trim() ?? '',
       values: input.values?.trim() ?? '',
       country: input.country?.trim() ?? '',
-      language: input.language?.trim() || 'fr',
+      language,
       website: input.website?.trim() ?? '',
       template: template?.id ?? 'generic',
       status: 'discovery',
@@ -96,13 +107,13 @@ export async function createBusiness(input: IdentityInput) {
 
 export async function setStatus(businessId: string, status: string) {
   const allowed = ['discovery', 'validation', 'configuration', 'active']
-  if (!allowed.includes(status)) throw new Error(`Étape inconnue : ${status}`)
+  if (!allowed.includes(status)) fail('onboarding.unknownStep', { status })
   return db().business.update({ where: { id: businessId }, data: { status } })
 }
 
 /** Active ou désactive des départements entiers / des agents, et installe les agents manquants. */
 export async function configureAgents(businessId: string, enabledSlugs: string[]) {
-  const { agents } = await catalog()
+  const { agents } = await catalog('en')
   await installCatalog(businessId, enabledSlugs.filter(s => agents.some(a => a.slug === s)))
   const installed = await db().agent.findMany({ where: { businessId } })
   for (const agent of installed) {
@@ -130,28 +141,29 @@ function dueDateFor(horizon: string, given?: string): Date | null {
 /** L'orchestrateur propose objectifs et roadmap ; l'utilisateur ajuste puis active. */
 export async function proposeActivation(businessId: string): Promise<ActivationPlan> {
   const agents = await db().agent.findMany({ where: { businessId, enabled: true, slug: { not: 'orchestrator' } } })
+  const business = await db().business.findUniqueOrThrow({ where: { id: businessId }, select: { language: true } })
   let plan: ActivationPlan | null = null
 
   const result = await runAgent({
     businessId,
     agentSlug: 'orchestrator',
     purpose: 'onboarding.activate',
-    title: 'Objectifs et roadmap initiaux',
+    title: tl(business.language, 'onboarding.activationTitle'),
     effort: 'high',
     task: [
-      "Le contexte du business est validé. Propose ses premiers objectifs et son roadmap, puis enregistre-les avec activation_save (un seul appel).",
-      '- 3 à 5 objectifs mesurables à horizon 3-12 mois, cohérents avec la mémoire et avec les objectifs déjà exprimés par l’utilisateur.',
-      '- 6 à 10 chantiers ordonnés par horizon : now (ce mois-ci), next (ensuite), later (plus tard). Commence par ce qui débloque le reste.',
-      `- Assigne chaque chantier à l'agent le plus pertinent (champ agent), ou laisse vide si l'action revient à l'utilisateur. Agents disponibles : ${agents.map(a => `${a.slug} (${a.mission.slice(0, 90)})`).join(' ; ')}.`,
-      '- Reste réaliste pour une petite structure : peu de chantiers, bien choisis.',
+      'The business context has been validated. Propose its first goals and roadmap, then save them with activation_save (a single call).',
+      '- 3 to 5 measurable goals over a 3-12 month horizon, consistent with the memory and with any goals the user has already stated.',
+      '- 6 to 10 workstreams ordered by horizon: now (this month), next (after that), later. Start with what unblocks the rest.',
+      `- Assign each workstream to the most relevant agent (agent field), or leave it empty when the action belongs to the user. Available agents: ${agents.map(a => `${a.slug} (${a.mission.slice(0, 90)})`).join('; ')}.`,
+      '- Stay realistic for a small organisation: few workstreams, well chosen.',
     ].join('\n'),
     onlyTools: ['activation_save'],
     extraTools: [tool({
       name: 'activation_save',
-      label: 'Enregistrer objectifs et roadmap',
+      label: 'Save goals and roadmap',
       group: 'orchestration',
       level: 'prepare',
-      description: "Enregistre la proposition d'objectifs et de roadmap initiaux, soumise ensuite à la validation de l'utilisateur.",
+      description: 'Saves the proposed initial goals and roadmap, which the user then reviews and validates.',
       schema: z.object({
         goals: z.array(z.object({ name: z.string(), metric: z.string().default(''), target: z.string().default(''), deadline: z.string().default('') })).min(1),
         roadmap: z.array(z.object({
@@ -161,20 +173,20 @@ export async function proposeActivation(businessId: string): Promise<ActivationP
           agent: z.string().default(''),
           skill: z.string().optional(),
           priority: z.number().int().min(1).max(3).default(2),
-          dueDate: z.string().optional().describe('Échéance prévue, au format AAAA-MM-JJ'),
+          dueDate: z.string().optional().describe('Planned due date, formatted YYYY-MM-DD'),
         })).min(1),
       }),
       async run(input) {
         plan = input
-        return 'Proposition enregistrée.'
+        return 'Proposal saved.'
       },
     })],
     meta: { agents: agents.map(a => ({ slug: a.slug, name: a.name })) },
   })
 
   const proposal = plan as ActivationPlan | null
-  if (result.status === 'failed') throw new Error(result.error ?? 'La proposition a échoué.')
-  if (!proposal) throw new Error("Le modèle n'a pas produit de proposition. Relancez la génération.")
+  if (result.status === 'failed') throw new Error(result.error ?? t('onboarding.proposalFailed'))
+  if (!proposal) fail('onboarding.noProposal')
   // Un agent inconnu devient une tâche de l'utilisateur plutôt qu'une erreur.
   proposal.roadmap = proposal.roadmap.map(item => ({ ...item, agent: agents.some(a => a.slug === item.agent) ? item.agent : '' }))
   return proposal
@@ -192,8 +204,15 @@ export async function activate(businessId: string, plan: ActivationPlan) {
     })
   }
   const business = await db().business.update({ where: { id: businessId }, data: { status: 'active' } })
+  const lang = business.language
   await db().decision.create({
-    data: { businessId, title: 'Activation du business', context: 'Fin du parcours d’initialisation', decision: `${plan.goals.length} objectif(s) et ${plan.roadmap.length} chantier(s) validés.`, madeBy: 'user' },
+    data: {
+      businessId,
+      title: tl(lang, 'onboarding.decisionTitle'),
+      context: tl(lang, 'onboarding.decisionContext'),
+      decision: tl(lang, 'onboarding.decisionText', { goals: plan.goals.length, tasks: plan.roadmap.length }),
+      madeBy: 'user',
+    },
   })
   await emit('business.activated', { goals: plan.goals.length, tasks: plan.roadmap.length }, { businessId, actor: 'user' })
   return business

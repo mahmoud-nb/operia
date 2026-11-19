@@ -1,4 +1,5 @@
 import { db } from '../db'
+import { fail, t } from '../i18n'
 import { emit } from '../bus'
 import { ENTITY_TYPES, SECTIONS, completeness, listDocs, saveEntity, searchMemory, writeDoc } from '../memory'
 import { h, type Router } from './helpers'
@@ -18,7 +19,7 @@ export function registerMemory(r: Router): void {
 
   r.put('/memory/docs/:section', h(async ({ business, param, body }) => {
     const b = await business()
-    await writeDoc(b, param('section'), String(body.content ?? ''), { mode: 'replace', actor: 'user', reason: 'Édition manuelle' })
+    await writeDoc(b, param('section'), String(body.content ?? ''), { mode: 'replace', actor: 'user', reason: t('memory.manualEdit') })
   }))
 
   r.get('/memory/search', h(async ({ business, query }) => searchMemory(await business(), query.q ?? '', 12)))
@@ -48,7 +49,7 @@ export function registerMemory(r: Router): void {
 
   r.post('/relations', h(async ({ business, body }) => {
     const b = await business()
-    if (!body.fromId || !body.toId || body.fromId === body.toId) throw new Error('Une relation relie deux entités distinctes.')
+    if (!body.fromId || !body.toId || body.fromId === body.toId) fail('memory.relationDistinct')
     return db().relation.upsert({
       where: { fromId_toId_type: { fromId: body.fromId, toId: body.toId, type: String(body.type || 'related_to') } },
       create: { businessId: b.id, fromId: body.fromId, toId: body.toId, type: String(body.type || 'related_to') },

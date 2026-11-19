@@ -3,6 +3,7 @@ import { db } from '../db'
 import { emit } from '../bus'
 import { APPROVAL_TYPES, decideApproval, releaseApproval } from '../governance'
 import { proposeAgentRevision, proposeFromWorkflow } from '../orchestrator'
+import { fail, t } from '../i18n'
 import { h, type Router } from './helpers'
 
 export function registerGovernance(r: Router): void {
@@ -23,7 +24,7 @@ export function registerGovernance(r: Router): void {
   }))
 
   r.post('/approvals/:id/decide', h(async ({ param, body }) => {
-    if (!['approve', 'reject', 'manual_done'].includes(body.action)) throw new Error('Action inconnue.')
+    if (!['approve', 'reject', 'manual_done'].includes(body.action)) fail('governance.unknownAction')
     return decideApproval(param('id'), body.action, { note: body.note, payload: body.payload })
   }))
 
@@ -42,7 +43,7 @@ export function registerGovernance(r: Router): void {
   }))
 
   r.post('/insights/:id', h(async ({ param, body }) => {
-    if (!['new', 'accepted', 'dismissed', 'done'].includes(body.status)) throw new Error('Statut inconnu.')
+    if (!['new', 'accepted', 'dismissed', 'done'].includes(body.status)) fail('governance.unknownStatus')
     const insight = await db().insight.update({ where: { id: param('id') }, data: { status: body.status } })
     await emit('insights.updated', {}, { businessId: insight.businessId, actor: 'user' })
     return insight
@@ -80,7 +81,7 @@ export function registerGovernance(r: Router): void {
 
   r.post('/advisor/review', h(async ({ business }) => {
     const result = await strategicReview((await business()).id)
-    if (result.status === 'failed') throw new Error(result.error ?? 'La revue a échoué.')
+    if (result.status === 'failed') throw new Error(result.error ?? t('governance.reviewFailed'))
     return { summary: result.output, created: result.effects.filter(e => e.type === 'insight').length }
   }))
 }

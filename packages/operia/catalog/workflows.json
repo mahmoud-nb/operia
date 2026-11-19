@@ -1,101 +1,734 @@
 [
   {
     "id": "client-acquisition",
-    "title": "Acquisition de nouveaux clients",
-    "description": "De la clarification de l'offre à la stratégie d'approche : opportunités, prospects qualifiés et contenus commerciaux.",
-    "params": [{ "key": "focus", "label": "Segment ou priorité (facultatif)" }],
-    "objective": "Trouver de nouveaux clients pour l'offre de l'entreprise. {{focus}}",
-    "deliverables": ["Rapport d'opportunités", "Liste de prospects qualifiés", "Stratégie d'approche", "Contenus commerciaux"],
+    "title": {
+      "en": "Win new customers",
+      "fr": "Acquisition de nouveaux clients",
+      "ar": "اكتساب عملاء جدد"
+    },
+    "description": {
+      "en": "From clarifying the offer to the approach strategy: opportunities, qualified prospects and sales content.",
+      "fr": "De la clarification de l'offre à la stratégie d'approche : opportunités, prospects qualifiés et contenus commerciaux.",
+      "ar": "من توضيح العرض إلى استراتيجية التواصل: فرص، وعملاء محتملون مؤهَّلون، ومحتوى تجاري."
+    },
+    "params": [
+      {
+        "key": "focus",
+        "label": {
+          "en": "Segment or priority (optional)",
+          "fr": "Segment ou priorité (facultatif)",
+          "ar": "الشريحة أو الأولوية (اختياري)"
+        }
+      }
+    ],
+    "objective": {
+      "en": "Find new customers for the company's offer. {{focus}}",
+      "fr": "Trouver de nouveaux clients pour l'offre de l'entreprise. {{focus}}",
+      "ar": "إيجاد عملاء جدد لعرض الشركة. {{focus}}"
+    },
+    "deliverables": [
+      {
+        "en": "Opportunities report",
+        "fr": "Rapport d'opportunités",
+        "ar": "تقرير الفرص"
+      },
+      {
+        "en": "List of qualified prospects",
+        "fr": "Liste de prospects qualifiés",
+        "ar": "قائمة عملاء محتملين مؤهَّلين"
+      },
+      {
+        "en": "Approach strategy",
+        "fr": "Stratégie d'approche",
+        "ar": "استراتيجية التواصل"
+      },
+      {
+        "en": "Sales content",
+        "fr": "Contenus commerciaux",
+        "ar": "محتوى تجاري"
+      }
+    ],
     "steps": [
-      { "title": "Clarifier l'offre et ses avantages", "agent": "product-strategist", "skill": "positioning", "task": "Analyse le produit, ses avantages et son positionnement, et formule les messages clés à utiliser en prospection. {{focus}}", "expected": "Phrase de positionnement, arguments par segment, points à valider.", "why": "Le stratège produit est le garant du positionnement : la prospection doit partir d'un message clair." },
-      { "title": "Identifier les secteurs et entreprises cibles", "agent": "market-analyst", "skill": "market-analysis", "task": "Identifie les secteurs et les types d'entreprises les plus susceptibles d'avoir besoin de l'offre, et les meilleures pistes pour les atteindre. {{focus}}", "expected": "Segments classés par priorité et pistes de prospection.", "why": "L'analyste de marché sait où la demande existe et où elle est accessible." },
-      { "title": "Rechercher et qualifier des prospects", "agent": "lead-researcher", "skill": "prospect-research", "task": "Sur le segment prioritaire identifié à l'étape précédente, recherche dix prospects réels, vérifie-les et classe-les par score. Enregistre chacun dans la mémoire.", "expected": "Tableau de prospects scorés, avec signaux et sources.", "why": "Le chercheur de prospects applique une méthode de qualification fondée sur des signaux vérifiables." },
-      { "title": "Préparer la stratégie d'approche et les contenus", "agent": "content-strategist", "skill": "content-strategy", "task": "À partir des prospects et segments identifiés, prépare la stratégie de communication : messages, canaux, sujets de contenus et séquence d'approche.", "expected": "Stratégie d'approche et liste de contenus à produire.", "why": "Le stratège de contenu adapte les messages aux prospects réellement identifiés." }
+      {
+        "title": {
+          "en": "Clarify the offer and its benefits",
+          "fr": "Clarifier l'offre et ses avantages",
+          "ar": "توضيح العرض ومزاياه"
+        },
+        "agent": "product-strategist",
+        "skill": "positioning",
+        "task": {
+          "en": "Analyse the product, its benefits and its positioning, and word the key messages to use when prospecting. {{focus}}",
+          "fr": "Analyse le produit, ses avantages et son positionnement, et formule les messages clés à utiliser en prospection. {{focus}}",
+          "ar": "حلّل المنتج ومزاياه وتموضعه، وصُغ الرسائل الأساسية التي ستُستخدم في التنقيب. {{focus}}"
+        },
+        "expected": {
+          "en": "Positioning statement, arguments per segment, points to validate.",
+          "fr": "Phrase de positionnement, arguments par segment, points à valider.",
+          "ar": "عبارة التموضع، وحجج لكل شريحة، ونقاط تحتاج إلى تأكيد."
+        },
+        "why": {
+          "en": "The product strategist owns the positioning: prospecting must start from a clear message.",
+          "fr": "Le stratège produit est le garant du positionnement : la prospection doit partir d'un message clair.",
+          "ar": "استراتيجي المنتج هو الضامن للتموضع: يجب أن ينطلق التنقيب من رسالة واضحة."
+        }
+      },
+      {
+        "title": {
+          "en": "Identify target sectors and companies",
+          "fr": "Identifier les secteurs et entreprises cibles",
+          "ar": "تحديد القطاعات والشركات المستهدفة"
+        },
+        "agent": "market-analyst",
+        "skill": "market-analysis",
+        "task": {
+          "en": "Identify the sectors and types of companies most likely to need the offer, and the best ways to reach them. {{focus}}",
+          "fr": "Identifie les secteurs et les types d'entreprises les plus susceptibles d'avoir besoin de l'offre, et les meilleures pistes pour les atteindre. {{focus}}",
+          "ar": "حدّد القطاعات وأنواع الشركات الأكثر احتمالًا لأن تحتاج إلى العرض، وأفضل السبل للوصول إليها. {{focus}}"
+        },
+        "expected": {
+          "en": "Segments ranked by priority and prospecting leads.",
+          "fr": "Segments classés par priorité et pistes de prospection.",
+          "ar": "شرائح مرتبة حسب الأولوية ومسارات للتنقيب."
+        },
+        "why": {
+          "en": "The market analyst knows where demand exists and where it can be reached.",
+          "fr": "L'analyste de marché sait où la demande existe et où elle est accessible.",
+          "ar": "محلل السوق يعرف أين يوجد الطلب وأين يمكن الوصول إليه."
+        }
+      },
+      {
+        "title": {
+          "en": "Find and qualify prospects",
+          "fr": "Rechercher et qualifier des prospects",
+          "ar": "البحث عن العملاء المحتملين وتأهيلهم"
+        },
+        "agent": "lead-researcher",
+        "skill": "prospect-research",
+        "task": {
+          "en": "In the priority segment identified in the previous step, find ten real prospects, check them and rank them by score. Save each one in the memory.",
+          "fr": "Sur le segment prioritaire identifié à l'étape précédente, recherche dix prospects réels, vérifie-les et classe-les par score. Enregistre chacun dans la mémoire.",
+          "ar": "في الشريحة ذات الأولوية التي حُدّدت في الخطوة السابقة، ابحث عن عشرة عملاء محتملين حقيقيين، وتحقّق منهم ورتّبهم حسب النقاط. سجّل كل واحد منهم في الذاكرة."
+        },
+        "expected": {
+          "en": "Table of scored prospects, with signals and sources.",
+          "fr": "Tableau de prospects scorés, avec signaux et sources.",
+          "ar": "جدول بالعملاء المحتملين مع النقاط والإشارات والمصادر."
+        },
+        "why": {
+          "en": "The lead researcher applies a qualification method based on verifiable signals.",
+          "fr": "Le chercheur de prospects applique une méthode de qualification fondée sur des signaux vérifiables.",
+          "ar": "باحث العملاء المحتملين يطبّق منهجية تأهيل قائمة على إشارات قابلة للتحقق."
+        }
+      },
+      {
+        "title": {
+          "en": "Prepare the approach strategy and content",
+          "fr": "Préparer la stratégie d'approche et les contenus",
+          "ar": "إعداد استراتيجية التواصل والمحتوى"
+        },
+        "agent": "content-strategist",
+        "skill": "content-strategy",
+        "task": {
+          "en": "Based on the prospects and segments identified, prepare the communication strategy: messages, channels, content topics and approach sequence.",
+          "fr": "À partir des prospects et segments identifiés, prépare la stratégie de communication : messages, canaux, sujets de contenus et séquence d'approche.",
+          "ar": "انطلاقًا من العملاء المحتملين والشرائح المحددة، أعدّ استراتيجية التواصل: الرسائل والقنوات ومواضيع المحتوى وتسلسل التواصل."
+        },
+        "expected": {
+          "en": "Approach strategy and list of content to produce.",
+          "fr": "Stratégie d'approche et liste de contenus à produire.",
+          "ar": "استراتيجية التواصل وقائمة المحتوى المطلوب إنتاجه."
+        },
+        "why": {
+          "en": "The content strategist adapts the messages to the prospects actually identified.",
+          "fr": "Le stratège de contenu adapte les messages aux prospects réellement identifiés.",
+          "ar": "استراتيجي المحتوى يكيّف الرسائل مع العملاء المحتملين الذين حُدّدوا فعلًا."
+        }
+      }
     ]
   },
   {
     "id": "content-week",
-    "title": "Une semaine de contenus",
-    "description": "Angles éditoriaux puis brouillons de publications, soumis à votre validation.",
+    "title": {
+      "en": "A week of content",
+      "fr": "Une semaine de contenus",
+      "ar": "أسبوع من المحتوى"
+    },
+    "description": {
+      "en": "Editorial angles, then draft posts submitted for your approval.",
+      "fr": "Angles éditoriaux puis brouillons de publications, soumis à votre validation.",
+      "ar": "زوايا تحريرية ثم مسودات منشورات تُعرض عليك للموافقة."
+    },
     "params": [
-      { "key": "theme", "label": "Thème ou actualité (facultatif)" },
-      { "key": "channel", "label": "Réseau (LinkedIn par défaut)" }
+      {
+        "key": "theme",
+        "label": {
+          "en": "Theme or news (optional)",
+          "fr": "Thème ou actualité (facultatif)",
+          "ar": "الموضوع أو الحدث (اختياري)"
+        }
+      },
+      {
+        "key": "channel",
+        "label": {
+          "en": "Network (LinkedIn by default)",
+          "fr": "Réseau (LinkedIn par défaut)",
+          "ar": "الشبكة (LinkedIn افتراضيًا)"
+        }
+      }
     ],
-    "objective": "Préparer les publications de la semaine pour attirer des clients. Thème : {{theme}}. Réseau : {{channel}}.",
-    "deliverables": ["Angles éditoriaux", "Brouillons de publications à valider"],
+    "objective": {
+      "en": "Prepare this week's posts to attract customers. Theme: {{theme}}. Network: {{channel}}.",
+      "fr": "Préparer les publications de la semaine pour attirer des clients. Thème : {{theme}}. Réseau : {{channel}}.",
+      "ar": "إعداد منشورات الأسبوع لجذب العملاء. الموضوع: {{theme}}. الشبكة: {{channel}}."
+    },
+    "deliverables": [
+      {
+        "en": "Editorial angles",
+        "fr": "Angles éditoriaux",
+        "ar": "زوايا تحريرية"
+      },
+      {
+        "en": "Draft posts to approve",
+        "fr": "Brouillons de publications à valider",
+        "ar": "مسودات منشورات للموافقة"
+      }
+    ],
     "steps": [
-      { "title": "Choisir les angles de la semaine", "agent": "content-strategist", "skill": "content-strategy", "task": "Propose trois angles de publication pour cette semaine, alignés sur le positionnement et les segments cibles. Thème imposé : {{theme}}. Réseau : {{channel}}.", "expected": "Trois angles : public visé, message, preuve à utiliser.", "why": "Fixer le cap éditorial avant de rédiger évite les contenus génériques." },
-      { "title": "Rédiger les publications", "agent": "social-media-manager", "skill": "linkedin-post", "task": "Rédige une publication par angle retenu à l'étape précédente, pour le réseau {{channel}} (LinkedIn si rien n'est précisé). Soumets chaque publication séparément à validation.", "expected": "Publications finales, chacune soumise à validation.", "why": "Le rédacteur maîtrise les codes de chaque réseau et vérifie les règles de communication." }
+      {
+        "title": {
+          "en": "Choose the angles of the week",
+          "fr": "Choisir les angles de la semaine",
+          "ar": "اختيار زوايا الأسبوع"
+        },
+        "agent": "content-strategist",
+        "skill": "content-strategy",
+        "task": {
+          "en": "Propose three post angles for this week, aligned with the positioning and the target segments. Imposed theme: {{theme}}. Network: {{channel}}.",
+          "fr": "Propose trois angles de publication pour cette semaine, alignés sur le positionnement et les segments cibles. Thème imposé : {{theme}}. Réseau : {{channel}}.",
+          "ar": "اقترح ثلاث زوايا للنشر هذا الأسبوع، منسجمة مع التموضع والشرائح المستهدفة. الموضوع المطلوب: {{theme}}. الشبكة: {{channel}}."
+        },
+        "expected": {
+          "en": "Three angles: target audience, message, proof to use.",
+          "fr": "Trois angles : public visé, message, preuve à utiliser.",
+          "ar": "ثلاث زوايا: الجمهور المستهدف، والرسالة، والدليل المستخدم."
+        },
+        "why": {
+          "en": "Setting the editorial course before writing avoids generic content.",
+          "fr": "Fixer le cap éditorial avant de rédiger évite les contenus génériques.",
+          "ar": "تحديد الوجهة التحريرية قبل الكتابة يجنّب المحتوى العام."
+        }
+      },
+      {
+        "title": {
+          "en": "Write the posts",
+          "fr": "Rédiger les publications",
+          "ar": "كتابة المنشورات"
+        },
+        "agent": "social-media-manager",
+        "skill": "linkedin-post",
+        "task": {
+          "en": "Write one post per angle selected in the previous step, for the {{channel}} network (LinkedIn if nothing is specified). Submit each post separately for approval.",
+          "fr": "Rédige une publication par angle retenu à l'étape précédente, pour le réseau {{channel}} (LinkedIn si rien n'est précisé). Soumets chaque publication séparément à validation.",
+          "ar": "اكتب منشورًا لكل زاوية اختيرت في الخطوة السابقة، لشبكة {{channel}} (LinkedIn إن لم يُحدَّد غير ذلك). اعرض كل منشور للموافقة على حدة."
+        },
+        "expected": {
+          "en": "Final posts, each submitted for approval.",
+          "fr": "Publications finales, chacune soumise à validation.",
+          "ar": "منشورات نهائية، كل منها معروض للموافقة."
+        },
+        "why": {
+          "en": "The writer masters the conventions of each network and checks the communication rules.",
+          "fr": "Le rédacteur maîtrise les codes de chaque réseau et vérifie les règles de communication.",
+          "ar": "الكاتب يتقن أعراف كل شبكة ويتحقق من قواعد التواصل."
+        }
+      }
     ]
   },
   {
     "id": "prospect-qualification",
-    "title": "Étude ciblée : {{prospect}}",
-    "description": "Recherche approfondie sur une organisation : éligibilité à l'offre, angle d'approche, questions à poser.",
-    "params": [{ "key": "prospect", "label": "Nom ou site de l'organisation", "required": true }],
-    "objective": "Étudier {{prospect}} pour savoir s'il faut l'approcher, et comment.",
-    "deliverables": ["Fiche de recherche", "Verdict d'éligibilité", "Angle d'approche", "Message de prise de contact"],
+    "title": {
+      "en": "Account research: {{prospect}}",
+      "fr": "Étude ciblée : {{prospect}}",
+      "ar": "دراسة معمّقة: {{prospect}}"
+    },
+    "description": {
+      "en": "In-depth research on an organisation: fit with the offer, approach angle, questions to ask.",
+      "fr": "Recherche approfondie sur une organisation : éligibilité à l'offre, angle d'approche, questions à poser.",
+      "ar": "بحث معمّق عن مؤسسة: مدى ملاءمتها للعرض، وزاوية التواصل، والأسئلة التي ينبغي طرحها."
+    },
+    "params": [
+      {
+        "key": "prospect",
+        "label": {
+          "en": "Organisation name or website",
+          "fr": "Nom ou site de l'organisation",
+          "ar": "اسم المؤسسة أو موقعها"
+        },
+        "required": true
+      }
+    ],
+    "objective": {
+      "en": "Study {{prospect}} to know whether to approach it, and how.",
+      "fr": "Étudier {{prospect}} pour savoir s'il faut l'approcher, et comment.",
+      "ar": "دراسة {{prospect}} لمعرفة ما إذا كان ينبغي التواصل معها، وكيف."
+    },
+    "deliverables": [
+      {
+        "en": "Research profile",
+        "fr": "Fiche de recherche",
+        "ar": "ملف البحث"
+      },
+      {
+        "en": "Fit verdict",
+        "fr": "Verdict d'éligibilité",
+        "ar": "حكم الملاءمة"
+      },
+      {
+        "en": "Approach angle",
+        "fr": "Angle d'approche",
+        "ar": "زاوية التواصل"
+      },
+      {
+        "en": "First-contact message",
+        "fr": "Message de prise de contact",
+        "ar": "رسالة التواصل الأول"
+      }
+    ],
     "steps": [
-      { "title": "Fiche de recherche sur {{prospect}}", "agent": "account-analyst", "skill": "account-research", "task": "Réalise une étude ciblée de l'organisation « {{prospect}} » : activité, contexte, besoins probables, éligibilité à chacune de nos offres, angle d'approche et questions de découverte. Mets à jour sa fiche dans la mémoire.", "expected": "Fiche complète avec verdict d'éligibilité argumenté.", "why": "L'analyste client est spécialisé dans l'étude approfondie d'une organisation précise." },
-      { "title": "Préparer la prise de contact", "agent": "prospecting-agent", "skill": "outreach-email", "task": "Si le verdict d'éligibilité de l'étape précédente est fort ou moyen, rédige le message de prise de contact pour « {{prospect}} » et soumets-le à validation. S'il est faible, explique pourquoi il vaut mieux ne pas contacter et ne soumets rien.", "expected": "Message soumis à validation, ou recommandation de ne pas contacter.", "why": "Le chargé de prospection transforme la fiche en message personnalisé, sans rien envoyer lui-même." }
+      {
+        "title": {
+          "en": "Research profile of {{prospect}}",
+          "fr": "Fiche de recherche sur {{prospect}}",
+          "ar": "ملف بحث عن {{prospect}}"
+        },
+        "agent": "account-analyst",
+        "skill": "account-research",
+        "task": {
+          "en": "Carry out in-depth research on the organisation \"{{prospect}}\": activity, context, likely needs, fit with each of our offers, approach angle and discovery questions. Update its profile in the memory.",
+          "fr": "Réalise une étude ciblée de l'organisation « {{prospect}} » : activité, contexte, besoins probables, éligibilité à chacune de nos offres, angle d'approche et questions de découverte. Mets à jour sa fiche dans la mémoire.",
+          "ar": "أجرِ دراسة معمّقة عن المؤسسة «{{prospect}}»: نشاطها وسياقها واحتياجاتها المرجّحة ومدى ملاءمتها لكل عرض من عروضنا وزاوية التواصل والأسئلة الاستكشافية. حدّث ملفها في الذاكرة."
+        },
+        "expected": {
+          "en": "Complete profile with a reasoned fit verdict.",
+          "fr": "Fiche complète avec verdict d'éligibilité argumenté.",
+          "ar": "ملف كامل مع حكم ملاءمة معلَّل."
+        },
+        "why": {
+          "en": "The account analyst specialises in in-depth research on a specific organisation.",
+          "fr": "L'analyste client est spécialisé dans l'étude approfondie d'une organisation précise.",
+          "ar": "محلل العملاء متخصص في الدراسة المعمّقة لمؤسسة محددة."
+        }
+      },
+      {
+        "title": {
+          "en": "Prepare the first contact",
+          "fr": "Préparer la prise de contact",
+          "ar": "إعداد التواصل الأول"
+        },
+        "agent": "prospecting-agent",
+        "skill": "outreach-email",
+        "task": {
+          "en": "If the fit verdict of the previous step is strong or medium, write the first-contact message for \"{{prospect}}\" and submit it for approval. If it is weak, explain why it is better not to make contact and submit nothing.",
+          "fr": "Si le verdict d'éligibilité de l'étape précédente est fort ou moyen, rédige le message de prise de contact pour « {{prospect}} » et soumets-le à validation. S'il est faible, explique pourquoi il vaut mieux ne pas contacter et ne soumets rien.",
+          "ar": "إذا كان حكم الملاءمة في الخطوة السابقة قويًا أو متوسطًا، فاكتب رسالة التواصل الأول مع «{{prospect}}» واعرضها للموافقة. وإذا كان ضعيفًا، فاشرح لماذا يُفضَّل عدم التواصل ولا تعرض شيئًا."
+        },
+        "expected": {
+          "en": "Message submitted for approval, or a recommendation not to make contact.",
+          "fr": "Message soumis à validation, ou recommandation de ne pas contacter.",
+          "ar": "رسالة معروضة للموافقة، أو توصية بعدم التواصل."
+        },
+        "why": {
+          "en": "The prospecting officer turns the profile into a personalised message, without sending anything themselves.",
+          "fr": "Le chargé de prospection transforme la fiche en message personnalisé, sans rien envoyer lui-même.",
+          "ar": "مسؤول التنقيب يحوّل الملف إلى رسالة مخصّصة دون أن يرسل شيئًا بنفسه."
+        }
+      }
     ]
   },
   {
     "id": "competitor-watch",
-    "title": "Veille concurrentielle",
-    "description": "Cartographie des concurrents et mise à jour de la différenciation.",
-    "params": [{ "key": "competitor", "label": "Concurrent à étudier en priorité (facultatif)" }],
-    "objective": "Mettre à jour la connaissance des concurrents et préciser notre différenciation. {{competitor}}",
-    "deliverables": ["Tableau comparatif", "Axes de différenciation"],
+    "title": {
+      "en": "Competitor watch",
+      "fr": "Veille concurrentielle",
+      "ar": "رصد المنافسين"
+    },
+    "description": {
+      "en": "Map the competitors and update the differentiation.",
+      "fr": "Cartographie des concurrents et mise à jour de la différenciation.",
+      "ar": "رسم خريطة المنافسين وتحديث عناصر التمايز."
+    },
+    "params": [
+      {
+        "key": "competitor",
+        "label": {
+          "en": "Competitor to study first (optional)",
+          "fr": "Concurrent à étudier en priorité (facultatif)",
+          "ar": "المنافس المطلوب دراسته أولًا (اختياري)"
+        }
+      }
+    ],
+    "objective": {
+      "en": "Update the knowledge of competitors and sharpen our differentiation. {{competitor}}",
+      "fr": "Mettre à jour la connaissance des concurrents et préciser notre différenciation. {{competitor}}",
+      "ar": "تحديث المعرفة بالمنافسين وتوضيح ما يميّزنا. {{competitor}}"
+    },
+    "deliverables": [
+      {
+        "en": "Comparison table",
+        "fr": "Tableau comparatif",
+        "ar": "جدول مقارنة"
+      },
+      {
+        "en": "Differentiation axes",
+        "fr": "Axes de différenciation",
+        "ar": "محاور التمايز"
+      }
+    ],
     "steps": [
-      { "title": "Analyser les concurrents", "agent": "market-analyst", "skill": "competitor-analysis", "task": "Analyse nos concurrents et les solutions de substitution, en commençant par : {{competitor}}. Compare-les à notre offre sur une grille commune et enregistre chaque concurrent dans la mémoire.", "expected": "Tableau comparatif et fiches concurrents.", "why": "L'analyste de marché compare sur des critères identiques, sources à l'appui." },
-      { "title": "Mettre à jour la différenciation", "agent": "product-strategist", "skill": "positioning", "task": "À partir de l'analyse concurrentielle, précise nos axes de différenciation et les réponses aux objections « pourquoi pas tel concurrent ».", "expected": "Axes de différenciation et réponses aux objections.", "why": "Le stratège produit traduit l'analyse en positionnement." }
+      {
+        "title": {
+          "en": "Analyse the competitors",
+          "fr": "Analyser les concurrents",
+          "ar": "تحليل المنافسين"
+        },
+        "agent": "market-analyst",
+        "skill": "competitor-analysis",
+        "task": {
+          "en": "Analyse our competitors and substitute solutions, starting with: {{competitor}}. Compare them with our offer on a common grid and save each competitor in the memory.",
+          "fr": "Analyse nos concurrents et les solutions de substitution, en commençant par : {{competitor}}. Compare-les à notre offre sur une grille commune et enregistre chaque concurrent dans la mémoire.",
+          "ar": "حلّل منافسينا والحلول البديلة، بدءًا بـ: {{competitor}}. قارنهم بعرضنا وفق جدول موحّد وسجّل كل منافس في الذاكرة."
+        },
+        "expected": {
+          "en": "Comparison table and competitor profiles.",
+          "fr": "Tableau comparatif et fiches concurrents.",
+          "ar": "جدول مقارنة وملفات المنافسين."
+        },
+        "why": {
+          "en": "The market analyst compares on identical criteria, with sources.",
+          "fr": "L'analyste de marché compare sur des critères identiques, sources à l'appui.",
+          "ar": "محلل السوق يقارن وفق معايير موحّدة مع ذكر المصادر."
+        }
+      },
+      {
+        "title": {
+          "en": "Update the differentiation",
+          "fr": "Mettre à jour la différenciation",
+          "ar": "تحديث عناصر التمايز"
+        },
+        "agent": "product-strategist",
+        "skill": "positioning",
+        "task": {
+          "en": "Based on the competitor analysis, sharpen our differentiation axes and the answers to \"why not this competitor\" objections.",
+          "fr": "À partir de l'analyse concurrentielle, précise nos axes de différenciation et les réponses aux objections « pourquoi pas tel concurrent ».",
+          "ar": "انطلاقًا من تحليل المنافسين، وضّح محاور تمايزنا والردود على اعتراض «لماذا لا نختار المنافس الفلاني»."
+        },
+        "expected": {
+          "en": "Differentiation axes and answers to objections.",
+          "fr": "Axes de différenciation et réponses aux objections.",
+          "ar": "محاور التمايز والردود على الاعتراضات."
+        },
+        "why": {
+          "en": "The product strategist turns the analysis into positioning.",
+          "fr": "Le stratège produit traduit l'analyse en positionnement.",
+          "ar": "استراتيجي المنتج يحوّل التحليل إلى تموضع."
+        }
+      }
     ]
   },
   {
     "id": "product-marketing-analysis",
-    "title": "Analyse marketing : {{product}}",
-    "description": "Pour un produit ou service nouvellement ajouté : positionnement, cibles et plan de communication.",
-    "params": [{ "key": "product", "label": "Produit ou service", "required": true }],
-    "objective": "Préparer la mise en marché de « {{product}} ».",
-    "deliverables": ["Positionnement du produit", "Plan de communication"],
+    "title": {
+      "en": "Marketing analysis: {{product}}",
+      "fr": "Analyse marketing : {{product}}",
+      "ar": "تحليل تسويقي: {{product}}"
+    },
+    "description": {
+      "en": "For a newly added product or service: positioning, targets and communication plan.",
+      "fr": "Pour un produit ou service nouvellement ajouté : positionnement, cibles et plan de communication.",
+      "ar": "لمنتج أو خدمة أُضيفت حديثًا: التموضع والفئات المستهدفة وخطة التواصل."
+    },
+    "params": [
+      {
+        "key": "product",
+        "label": {
+          "en": "Product or service",
+          "fr": "Produit ou service",
+          "ar": "المنتج أو الخدمة"
+        },
+        "required": true
+      }
+    ],
+    "objective": {
+      "en": "Prepare the market launch of \"{{product}}\".",
+      "fr": "Préparer la mise en marché de « {{product}} ».",
+      "ar": "التحضير لإطلاق «{{product}}» في السوق."
+    },
+    "deliverables": [
+      {
+        "en": "Product positioning",
+        "fr": "Positionnement du produit",
+        "ar": "تموضع المنتج"
+      },
+      {
+        "en": "Communication plan",
+        "fr": "Plan de communication",
+        "ar": "خطة التواصل"
+      }
+    ],
     "steps": [
-      { "title": "Positionner {{product}}", "agent": "product-strategist", "skill": "positioning", "task": "Formule le positionnement de « {{product}} » : client visé, problème résolu, différenciation, messages clés. Signale les informations manquantes (tarif, cible).", "expected": "Positionnement et messages clés.", "why": "Tout nouveau produit doit avoir un positionnement avant d'être promu." },
-      { "title": "Plan de communication pour {{product}}", "agent": "content-strategist", "skill": "content-strategy", "task": "Prépare le plan de communication de « {{product}} » à partir de son positionnement : publics, canaux, sujets, calendrier sur quatre semaines.", "expected": "Plan de communication sur quatre semaines.", "why": "Le stratège de contenu décline le positionnement en actions de communication." }
+      {
+        "title": {
+          "en": "Position {{product}}",
+          "fr": "Positionner {{product}}",
+          "ar": "تموضع {{product}}"
+        },
+        "agent": "product-strategist",
+        "skill": "positioning",
+        "task": {
+          "en": "Word the positioning of \"{{product}}\": target customer, problem solved, differentiation, key messages. Flag missing information (price, target).",
+          "fr": "Formule le positionnement de « {{product}} » : client visé, problème résolu, différenciation, messages clés. Signale les informations manquantes (tarif, cible).",
+          "ar": "صُغ تموضع «{{product}}»: العميل المستهدف، والمشكلة التي يحلّها، وعناصر التمايز، والرسائل الأساسية. أشِر إلى المعلومات الناقصة (السعر، الفئة المستهدفة)."
+        },
+        "expected": {
+          "en": "Positioning and key messages.",
+          "fr": "Positionnement et messages clés.",
+          "ar": "التموضع والرسائل الأساسية."
+        },
+        "why": {
+          "en": "Every new product needs a positioning before it is promoted.",
+          "fr": "Tout nouveau produit doit avoir un positionnement avant d'être promu.",
+          "ar": "كل منتج جديد يحتاج إلى تموضع قبل الترويج له."
+        }
+      },
+      {
+        "title": {
+          "en": "Communication plan for {{product}}",
+          "fr": "Plan de communication pour {{product}}",
+          "ar": "خطة التواصل لـ {{product}}"
+        },
+        "agent": "content-strategist",
+        "skill": "content-strategy",
+        "task": {
+          "en": "Prepare the communication plan for \"{{product}}\" from its positioning: audiences, channels, topics, four-week calendar.",
+          "fr": "Prépare le plan de communication de « {{product}} » à partir de son positionnement : publics, canaux, sujets, calendrier sur quatre semaines.",
+          "ar": "أعدّ خطة التواصل لـ «{{product}}» انطلاقًا من تموضعه: الجماهير والقنوات والمواضيع وروزنامة لأربعة أسابيع."
+        },
+        "expected": {
+          "en": "Four-week communication plan.",
+          "fr": "Plan de communication sur quatre semaines.",
+          "ar": "خطة تواصل لأربعة أسابيع."
+        },
+        "why": {
+          "en": "The content strategist turns the positioning into communication actions.",
+          "fr": "Le stratège de contenu décline le positionnement en actions de communication.",
+          "ar": "استراتيجي المحتوى يحوّل التموضع إلى إجراءات تواصل."
+        }
+      }
     ]
   },
   {
     "id": "web-presence",
-    "title": "Améliorer la présence en ligne",
-    "description": "Audit du site et des réseaux, visibilité dans les moteurs de recherche, plan d'amélioration.",
+    "title": {
+      "en": "Improve the online presence",
+      "fr": "Améliorer la présence en ligne",
+      "ar": "تحسين الحضور على الإنترنت"
+    },
+    "description": {
+      "en": "Audit of the website and social networks, search engine visibility, improvement plan.",
+      "fr": "Audit du site et des réseaux, visibilité dans les moteurs de recherche, plan d'amélioration.",
+      "ar": "تدقيق الموقع والشبكات، والظهور في محركات البحث، وخطة تحسين."
+    },
     "params": [],
-    "objective": "Mieux présenter l'entreprise sur le web et les réseaux sociaux.",
-    "deliverables": ["Audit de présence en ligne", "Audit SEO", "Plan d'amélioration"],
+    "objective": {
+      "en": "Present the company better on the web and social networks.",
+      "fr": "Mieux présenter l'entreprise sur le web et les réseaux sociaux.",
+      "ar": "تقديم الشركة بشكل أفضل على الويب وشبكات التواصل الاجتماعي."
+    },
+    "deliverables": [
+      {
+        "en": "Online presence audit",
+        "fr": "Audit de présence en ligne",
+        "ar": "تدقيق الحضور على الإنترنت"
+      },
+      {
+        "en": "SEO audit",
+        "fr": "Audit SEO",
+        "ar": "تدقيق تحسين محركات البحث"
+      },
+      {
+        "en": "Improvement plan",
+        "fr": "Plan d'amélioration",
+        "ar": "خطة التحسين"
+      }
+    ],
     "steps": [
-      { "title": "Auditer le site et les réseaux", "agent": "content-strategist", "skill": "web-presence-audit", "task": "Audite la présence en ligne de l'entreprise (site, profils sociaux) : clarté du message, cohérence avec le positionnement, preuves, parcours vers le contact. Classe les améliorations par impact.", "expected": "Note globale et tableau des améliorations.", "why": "Le stratège de contenu compare ce que l'entreprise affiche à ce qu'elle promet." },
-      { "title": "Auditer le référencement", "agent": "seo-specialist", "skill": "seo-audit", "task": "Audite le référencement naturel du site : pages clés, intentions de recherche des cibles, contenus manquants. Donne dix actions priorisées et crée les tâches correspondantes.", "expected": "Dix actions SEO priorisées.", "why": "Le spécialiste SEO identifie ce qui rend le site trouvable par les bons visiteurs." }
+      {
+        "title": {
+          "en": "Audit the website and social networks",
+          "fr": "Auditer le site et les réseaux",
+          "ar": "تدقيق الموقع والشبكات"
+        },
+        "agent": "content-strategist",
+        "skill": "web-presence-audit",
+        "task": {
+          "en": "Audit the company's online presence (website, social profiles): clarity of the message, consistency with the positioning, proof, path to contact. Rank the improvements by impact.",
+          "fr": "Audite la présence en ligne de l'entreprise (site, profils sociaux) : clarté du message, cohérence avec le positionnement, preuves, parcours vers le contact. Classe les améliorations par impact.",
+          "ar": "دقّق في حضور الشركة على الإنترنت (الموقع، الحسابات الاجتماعية): وضوح الرسالة، والانسجام مع التموضع، والأدلة، ومسار الوصول إلى التواصل. رتّب التحسينات حسب الأثر."
+        },
+        "expected": {
+          "en": "Overall score and improvements table.",
+          "fr": "Note globale et tableau des améliorations.",
+          "ar": "تقييم عام وجدول التحسينات."
+        },
+        "why": {
+          "en": "The content strategist compares what the company displays with what it promises.",
+          "fr": "Le stratège de contenu compare ce que l'entreprise affiche à ce qu'elle promet.",
+          "ar": "استراتيجي المحتوى يقارن ما تعرضه الشركة بما تَعِد به."
+        }
+      },
+      {
+        "title": {
+          "en": "Audit search engine optimisation",
+          "fr": "Auditer le référencement",
+          "ar": "تدقيق تحسين محركات البحث"
+        },
+        "agent": "seo-specialist",
+        "skill": "seo-audit",
+        "task": {
+          "en": "Audit the website's organic search visibility: key pages, search intents of the targets, missing content. Give ten prioritised actions and create the matching tasks.",
+          "fr": "Audite le référencement naturel du site : pages clés, intentions de recherche des cibles, contenus manquants. Donne dix actions priorisées et crée les tâches correspondantes.",
+          "ar": "دقّق في ظهور الموقع في نتائج البحث الطبيعية: الصفحات الأساسية، ونيات البحث لدى الفئات المستهدفة، والمحتوى الناقص. قدّم عشرة إجراءات ذات أولوية وأنشئ المهام المقابلة."
+        },
+        "expected": {
+          "en": "Ten prioritised SEO actions.",
+          "fr": "Dix actions SEO priorisées.",
+          "ar": "عشرة إجراءات ذات أولوية لتحسين محركات البحث."
+        },
+        "why": {
+          "en": "The SEO specialist identifies what makes the website findable by the right visitors.",
+          "fr": "Le spécialiste SEO identifie ce qui rend le site trouvable par les bons visiteurs.",
+          "ar": "أخصائي تحسين محركات البحث يحدد ما يجعل الموقع قابلًا للعثور عليه من الزوار المناسبين."
+        }
+      }
     ]
   },
   {
     "id": "weekly-report",
-    "title": "Rapport hebdomadaire",
-    "description": "Bilan de la semaine et priorités de la suivante. Travail interne : peut être lancé automatiquement.",
+    "title": {
+      "en": "Weekly report",
+      "fr": "Rapport hebdomadaire",
+      "ar": "التقرير الأسبوعي"
+    },
+    "description": {
+      "en": "Review of the week and priorities for the next. Internal work: can be started automatically.",
+      "fr": "Bilan de la semaine et priorités de la suivante. Travail interne : peut être lancé automatiquement.",
+      "ar": "حصيلة الأسبوع وأولويات الأسبوع التالي. عمل داخلي: يمكن تشغيله تلقائيًا."
+    },
     "params": [],
-    "objective": "Faire le point sur la semaine écoulée et fixer les priorités de la semaine suivante.",
-    "deliverables": ["Rapport hebdomadaire"],
+    "objective": {
+      "en": "Review the past week and set the priorities for the following week.",
+      "fr": "Faire le point sur la semaine écoulée et fixer les priorités de la semaine suivante.",
+      "ar": "مراجعة الأسبوع المنقضي وتحديد أولويات الأسبوع التالي."
+    },
+    "deliverables": [
+      {
+        "en": "Weekly report",
+        "fr": "Rapport hebdomadaire",
+        "ar": "التقرير الأسبوعي"
+      }
+    ],
     "steps": [
-      { "title": "Rédiger le rapport de la semaine", "agent": "planner", "skill": "weekly-report", "task": "Rédige le rapport hebdomadaire du business : ce qui a été réalisé, les résultats, ce qui attend l'utilisateur, les écarts, et trois priorités pour la semaine suivante. Appuie-toi sur la mémoire (objectifs, résultats, décisions) et sur le roadmap.", "expected": "Rapport d'une page.", "why": "Le planificateur suit l'avancement par rapport aux objectifs." }
+      {
+        "title": {
+          "en": "Write the weekly report",
+          "fr": "Rédiger le rapport de la semaine",
+          "ar": "كتابة تقرير الأسبوع"
+        },
+        "agent": "planner",
+        "skill": "weekly-report",
+        "task": {
+          "en": "Write the business's weekly report: what was done, the results, what awaits the user, the gaps, and three priorities for the following week. Rely on the memory (goals, results, decisions) and on the roadmap.",
+          "fr": "Rédige le rapport hebdomadaire du business : ce qui a été réalisé, les résultats, ce qui attend l'utilisateur, les écarts, et trois priorités pour la semaine suivante. Appuie-toi sur la mémoire (objectifs, résultats, décisions) et sur le roadmap.",
+          "ar": "اكتب التقرير الأسبوعي للنشاط: ما أُنجز، والنتائج، وما ينتظر المستخدم، والفجوات، وثلاث أولويات للأسبوع التالي. استند إلى الذاكرة (الأهداف، النتائج، القرارات) وإلى خارطة الطريق."
+        },
+        "expected": {
+          "en": "One-page report.",
+          "fr": "Rapport d'une page.",
+          "ar": "تقرير من صفحة واحدة."
+        },
+        "why": {
+          "en": "The planner tracks progress against the goals.",
+          "fr": "Le planificateur suit l'avancement par rapport aux objectifs.",
+          "ar": "المخطِّط يتابع التقدم مقارنة بالأهداف."
+        }
+      }
     ]
   },
   {
     "id": "roadmap-review",
-    "title": "Plan de travail et roadmap",
-    "description": "Décliner les objectifs en chantiers et tâches priorisées.",
-    "params": [{ "key": "horizon", "label": "Période visée (facultatif)" }],
-    "objective": "Construire ou réviser le roadmap du business. Période : {{horizon}}.",
-    "deliverables": ["Roadmap par horizon", "Tâches du mois"],
+    "title": {
+      "en": "Work plan and roadmap",
+      "fr": "Plan de travail et roadmap",
+      "ar": "خطة العمل وخارطة الطريق"
+    },
+    "description": {
+      "en": "Break the goals down into workstreams and prioritised tasks.",
+      "fr": "Décliner les objectifs en chantiers et tâches priorisées.",
+      "ar": "تحويل الأهداف إلى محاور عمل ومهام ذات أولوية."
+    },
+    "params": [
+      {
+        "key": "horizon",
+        "label": {
+          "en": "Target period (optional)",
+          "fr": "Période visée (facultatif)",
+          "ar": "الفترة المستهدفة (اختياري)"
+        }
+      }
+    ],
+    "objective": {
+      "en": "Build or review the business roadmap. Period: {{horizon}}.",
+      "fr": "Construire ou réviser le roadmap du business. Période : {{horizon}}.",
+      "ar": "بناء خارطة طريق النشاط أو مراجعتها. الفترة: {{horizon}}."
+    },
+    "deliverables": [
+      {
+        "en": "Roadmap by horizon",
+        "fr": "Roadmap par horizon",
+        "ar": "خارطة الطريق حسب الأفق"
+      },
+      {
+        "en": "Tasks of the month",
+        "fr": "Tâches du mois",
+        "ar": "مهام الشهر"
+      }
+    ],
     "steps": [
-      { "title": "Construire le roadmap", "agent": "planner", "skill": "roadmap-planning", "task": "Décline les objectifs du business en chantiers et en tâches priorisées par horizon (maintenant, ensuite, plus tard). Période visée : {{horizon}}. Crée les tâches de l'horizon « maintenant ».", "expected": "Roadmap par horizon et tâches créées.", "why": "Le planificateur transforme les objectifs en étapes tenables." }
+      {
+        "title": {
+          "en": "Build the roadmap",
+          "fr": "Construire le roadmap",
+          "ar": "بناء خارطة الطريق"
+        },
+        "agent": "planner",
+        "skill": "roadmap-planning",
+        "task": {
+          "en": "Break the business goals down into workstreams and tasks prioritised by horizon (now, next, later). Target period: {{horizon}}. Create the tasks of the \"now\" horizon.",
+          "fr": "Décline les objectifs du business en chantiers et en tâches priorisées par horizon (maintenant, ensuite, plus tard). Période visée : {{horizon}}. Crée les tâches de l'horizon « maintenant ».",
+          "ar": "حوّل أهداف النشاط إلى محاور عمل ومهام مرتبة حسب الأفق (الآن، لاحقًا، فيما بعد). الفترة المستهدفة: {{horizon}}. أنشئ مهام أفق «الآن»."
+        },
+        "expected": {
+          "en": "Roadmap by horizon and tasks created.",
+          "fr": "Roadmap par horizon et tâches créées.",
+          "ar": "خارطة طريق حسب الأفق ومهام منشأة."
+        },
+        "why": {
+          "en": "The planner turns goals into achievable steps.",
+          "fr": "Le planificateur transforme les objectifs en étapes tenables.",
+          "ar": "المخطِّط يحوّل الأهداف إلى خطوات قابلة للتحقيق."
+        }
+      }
     ]
   }
 ]

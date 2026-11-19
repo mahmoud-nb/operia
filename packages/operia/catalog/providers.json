@@ -1,50 +1,130 @@
 [
   {
     "id": "anthropic",
-    "name": "Anthropic (Claude)",
+    "name": {
+      "en": "Anthropic (Claude)",
+      "fr": "Anthropic (Claude)",
+      "ar": "Anthropic (Claude)"
+    },
     "kind": "anthropic",
     "baseUrl": "",
     "envKey": "ANTHROPIC_API_KEY",
-    "note": "Recherche web native pour les agents. Repli automatique en cas de refus d'un modèle (option « refusalFallback »).",
-    "options": { "refusalFallback": true },
+    "note": {
+      "en": "Native web search for agents. Automatic fallback when a model refuses (\"refusalFallback\" option).",
+      "fr": "Recherche web native pour les agents. Repli automatique en cas de refus d'un modèle (option « refusalFallback »).",
+      "ar": "بحث أصلي على الويب للوكلاء. بديل تلقائي عند رفض أحد النماذج (خيار «refusalFallback»)."
+    },
+    "options": {
+      "refusalFallback": true
+    },
     "models": [
-      { "id": "claude-opus-5-5", "label": "Claude Opus 5.5", "tier": "reasoning", "in": 4, "out": 20, "context": 1000000, "effort": true, "webSearch": "web_search_20260209", "fallbacks": true },
-      { "id": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5", "tier": "balanced", "in": 2, "out": 10, "context": 1000000, "effort": true, "webSearch": "web_search_20260209", "fallbacks": true },
-      { "id": "claude-haiku-5-5", "label": "Claude Haiku 5.5", "tier": "fast", "in": 0.1, "out": 0.5, "context": 1000000, "effort": true, "webSearch": "web_search_20250305", "fallbacks": false },
-      { "id": "claude-fable-5-2", "label": "Claude Fable 5.2", "tier": "reasoning", "in": 8, "out": 40, "context": 1000000, "effort": true, "webSearch": "web_search_20260209", "fallbacks": true }
+      {
+        "id": "claude-opus-5-5",
+        "label": "Claude Opus 5.5",
+        "tier": "reasoning",
+        "in": 4,
+        "out": 20,
+        "context": 1000000,
+        "effort": true,
+        "webSearch": "web_search_20260209",
+        "fallbacks": true
+      },
+      {
+        "id": "claude-sonnet-5-5",
+        "label": "Claude Sonnet 5.5",
+        "tier": "balanced",
+        "in": 2,
+        "out": 10,
+        "context": 1000000,
+        "effort": true,
+        "webSearch": "web_search_20260209",
+        "fallbacks": true
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "label": "Claude Haiku 5.5",
+        "tier": "fast",
+        "in": 0.1,
+        "out": 0.5,
+        "context": 1000000,
+        "effort": true,
+        "webSearch": "web_search_20250305",
+        "fallbacks": false
+      },
+      {
+        "id": "claude-fable-5-2",
+        "label": "Claude Fable 5.2",
+        "tier": "reasoning",
+        "in": 8,
+        "out": 40,
+        "context": 1000000,
+        "effort": true,
+        "webSearch": "web_search_20260209",
+        "fallbacks": true
+      }
     ]
   },
   {
     "id": "openai",
-    "name": "OpenAI",
+    "name": {
+      "en": "OpenAI",
+      "fr": "OpenAI",
+      "ar": "OpenAI"
+    },
     "kind": "openai-compat",
     "baseUrl": "https://api.openai.com/v1",
     "envKey": "OPENAI_API_KEY",
-    "note": "Ajoutez la clé puis « Tester » : les modèles disponibles sont découverts automatiquement. Renseignez leurs tarifs pour le suivi des coûts.",
-    "options": { "maxTokensParam": "max_completion_tokens" },
+    "note": {
+      "en": "Add the key, then \"Test\": available models are discovered automatically. Enter their prices to track costs.",
+      "fr": "Ajoutez la clé puis « Tester » : les modèles disponibles sont découverts automatiquement. Renseignez leurs tarifs pour le suivi des coûts.",
+      "ar": "أضف المفتاح ثم اضغط «اختبار»: تُكتشف النماذج المتاحة تلقائيًا. أدخل أسعارها لمتابعة التكاليف."
+    },
+    "options": {
+      "maxTokensParam": "max_completion_tokens"
+    },
     "models": []
   },
   {
     "id": "google",
-    "name": "Google (Gemini)",
+    "name": {
+      "en": "Google (Gemini)",
+      "fr": "Google (Gemini)",
+      "ar": "Google (Gemini)"
+    },
     "kind": "openai-compat",
     "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
     "envKey": "GEMINI_API_KEY",
-    "note": "Via le point d'accès compatible OpenAI de Gemini. Offre gratuite disponible selon les modèles.",
+    "note": {
+      "en": "Through Gemini's OpenAI-compatible endpoint. Free tier available depending on the model.",
+      "fr": "Via le point d'accès compatible OpenAI de Gemini. Offre gratuite disponible selon les modèles.",
+      "ar": "عبر نقطة وصول Gemini المتوافقة مع OpenAI. باقة مجانية متاحة حسب النموذج."
+    },
     "models": []
   },
   {
     "id": "mistral",
-    "name": "Mistral AI",
+    "name": {
+      "en": "Mistral AI",
+      "fr": "Mistral AI",
+      "ar": "Mistral AI"
+    },
     "kind": "openai-compat",
     "baseUrl": "https://api.mistral.ai/v1",
     "envKey": "MISTRAL_API_KEY",
-    "note": "Fournisseur européen.",
+    "note": {
+      "en": "European provider.",
+      "fr": "Fournisseur européen.",
+      "ar": "مزوّد أوروبي."
+    },
     "models": []
   },
   {
     "id": "deepseek",
-    "name": "DeepSeek",
+    "name": {
+      "en": "DeepSeek",
+      "fr": "DeepSeek",
+      "ar": "DeepSeek"
+    },
     "kind": "openai-compat",
     "baseUrl": "https://api.deepseek.com",
     "envKey": "DEEPSEEK_API_KEY",
@@ -52,49 +132,95 @@
   },
   {
     "id": "groq",
-    "name": "Groq",
+    "name": {
+      "en": "Groq",
+      "fr": "Groq",
+      "ar": "Groq"
+    },
     "kind": "openai-compat",
     "baseUrl": "https://api.groq.com/openai/v1",
     "envKey": "GROQ_API_KEY",
-    "note": "Modèles ouverts très rapides, avec une offre gratuite.",
+    "note": {
+      "en": "Very fast open models, with a free tier.",
+      "fr": "Modèles ouverts très rapides, avec une offre gratuite.",
+      "ar": "نماذج مفتوحة سريعة جدًا، مع باقة مجانية."
+    },
     "models": []
   },
   {
     "id": "openrouter",
-    "name": "OpenRouter",
+    "name": {
+      "en": "OpenRouter",
+      "fr": "OpenRouter",
+      "ar": "OpenRouter"
+    },
     "kind": "openai-compat",
     "baseUrl": "https://openrouter.ai/api/v1",
     "envKey": "OPENROUTER_API_KEY",
-    "note": "Une seule clé pour des centaines de modèles, dont certains gratuits.",
+    "note": {
+      "en": "A single key for hundreds of models, some of them free.",
+      "fr": "Une seule clé pour des centaines de modèles, dont certains gratuits.",
+      "ar": "مفتاح واحد لمئات النماذج، بعضها مجاني."
+    },
     "models": []
   },
   {
     "id": "ollama",
-    "name": "Ollama (local)",
+    "name": {
+      "en": "Ollama (local)",
+      "fr": "Ollama (local)",
+      "ar": "Ollama (محلي)"
+    },
     "kind": "openai-compat",
     "baseUrl": "http://localhost:11434/v1",
     "keyless": true,
-    "note": "Modèles exécutés sur votre machine : gratuit et privé. Choisissez un modèle qui gère l'appel d'outils.",
+    "note": {
+      "en": "Models running on your machine: free and private. Choose a model that supports tool calling.",
+      "fr": "Modèles exécutés sur votre machine : gratuit et privé. Choisissez un modèle qui gère l'appel d'outils.",
+      "ar": "نماذج تعمل على جهازك: مجانية وخاصة. اختر نموذجًا يدعم استدعاء الأدوات."
+    },
     "models": []
   },
   {
     "id": "custom",
-    "name": "Autre (compatible OpenAI)",
+    "name": {
+      "en": "Other (OpenAI-compatible)",
+      "fr": "Autre (compatible OpenAI)",
+      "ar": "مزوّد آخر (متوافق مع OpenAI)"
+    },
     "kind": "openai-compat",
     "baseUrl": "",
     "keyless": true,
-    "note": "Tout service exposant l'API « Chat Completions » : LM Studio, vLLM, passerelle d'entreprise…",
+    "note": {
+      "en": "Any service exposing the \"Chat Completions\" API: LM Studio, vLLM, corporate gateway…",
+      "fr": "Tout service exposant l'API « Chat Completions » : LM Studio, vLLM, passerelle d'entreprise…",
+      "ar": "أي خدمة توفّر واجهة «Chat Completions»: LM Studio وvLLM وبوابة مؤسسية…"
+    },
     "models": []
   },
   {
     "id": "simulation",
-    "name": "Simulation (hors ligne)",
+    "name": {
+      "en": "Simulation (offline)",
+      "fr": "Simulation (hors ligne)",
+      "ar": "محاكاة (دون اتصال)"
+    },
     "kind": "simulation",
     "baseUrl": "",
     "keyless": true,
-    "note": "Aucun appel réseau, aucun coût. Rejoue le circuit complet avec des gabarits : idéal pour découvrir l'outil.",
+    "note": {
+      "en": "No network call, no cost. Replays the full flow with templates: ideal for discovering the tool.",
+      "fr": "Aucun appel réseau, aucun coût. Rejoue le circuit complet avec des gabarits : idéal pour découvrir l'outil.",
+      "ar": "دون أي اتصال بالشبكة ودون تكلفة. يعيد تشغيل المسار كاملًا بقوالب جاهزة: مثالي لاكتشاف الأداة."
+    },
     "models": [
-      { "id": "simulation", "label": "Simulation", "tier": "balanced", "in": 0, "out": 0 }
+      {
+        "id": "simulation",
+        "label": "Simulation",
+        "tier": "balanced",
+        "in": 0,
+        "out": 0
+      }
     ]
   }
 ]

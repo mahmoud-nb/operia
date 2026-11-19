@@ -4,6 +4,7 @@ import { Copy, Plug, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 // Catalogue centralisé de connecteurs. MCP est le standard d'intégration :
 // un connecteur = un serveur MCP ajouté explicitement par l'utilisateur.
 const { api, toast } = useApp()
+const { t } = useI18n()
 
 const connectors = ref<any[]>([])
 const selected = ref<any>(null)
@@ -16,7 +17,6 @@ const groups = computed(() => {
   for (const connector of connectors.value) map.set(connector.category, [...(map.get(connector.category) ?? []), connector])
   return [...map.entries()]
 })
-const KIND: Record<string, string> = { native: 'Intégré', mcp: 'Serveur MCP', manual: 'Manuel' }
 const mcpUrl = computed(() => `${window.location.origin}/mcp`)
 
 async function load() {
@@ -55,7 +55,7 @@ async function save(enable?: boolean) {
       body.secret = form.value.secret.trim()
     }
     await api(`/connectors/${connector.slug}`, { method: 'PATCH', body })
-    toast('Connecteur enregistré.', 'success')
+    toast(t('connectors.saved'), 'success')
     await load()
   }
   finally {
@@ -68,7 +68,7 @@ async function test() {
   try {
     await save()
     const result = await api(`/connectors/${selected.value.slug}/refresh`, { method: 'POST' })
-    toast(`Connexion réussie : ${result.tools.length} outil(s) découvert(s).`, 'success')
+    toast(t('connectors.tested', { n: result.tools.length }), 'success')
     await load()
   }
   finally {
@@ -79,7 +79,7 @@ async function test() {
 async function create() {
   await api('/connectors', { method: 'POST', body: creating.value })
   creating.value = null
-  toast('Connecteur ajouté : configurez-le puis testez la connexion.', 'success')
+  toast(t('connectors.added'), 'success')
   await load()
 }
 
@@ -91,7 +91,7 @@ async function remove() {
 
 async function copy(text: string) {
   await navigator.clipboard.writeText(text)
-  toast('Copié.', 'success')
+  toast(t('actions.copied'), 'success')
 }
 
 onMounted(load)
@@ -99,31 +99,31 @@ onMounted(load)
 
 <template>
   <div>
-    <PageHeader title="Connecteurs" subtitle="Les services auxquels vos agents peuvent accéder. Chaque outil d'un connecteur a un niveau : en lecture il est utilisable directement, sinon l'action est préparée puis soumise à votre validation.">
-      <button class="btn btn-primary" @click="creating = { name: '', category: 'Personnalisé', transport: 'http', url: '', command: '', args: '' }"><Plus class="size-4" /> Ajouter un serveur MCP</button>
+    <PageHeader :title="t('nav.connectors')" :subtitle="t('connectors.subtitle')">
+      <button class="btn btn-primary" @click="creating = { name: '', category: 'Custom', transport: 'http', url: '', command: '', args: '' }"><Plus class="size-4" /> {{ t('connectors.addMcp') }}</button>
     </PageHeader>
 
     <div class="card mb-6 p-4">
-      <h2 class="flex items-center gap-2 text-sm font-semibold"><Plug class="size-4 text-brand-500" /> Brancher Operia sur Claude Code, Claude Desktop ou Cowork</h2>
-      <p class="muted mt-1 text-sm">Operia est lui-même un serveur MCP : vos assistants peuvent lire la mémoire du business, suivre les tâches et soumettre des actions à validation.</p>
+      <h2 class="flex items-center gap-2 text-sm font-semibold"><Plug class="size-4 text-brand-500" /> {{ t('connectors.claudeTitle') }}</h2>
+      <p class="muted mt-1 text-sm">{{ t('connectors.claudeText') }}</p>
       <div class="mt-3 flex flex-wrap items-center gap-2">
-        <code class="rounded-lg px-3 py-1.5 text-xs" style="background: var(--surface-2)">claude mcp add --transport http operia {{ mcpUrl }}</code>
-        <button class="btn !py-1 text-xs" @click="copy(`claude mcp add --transport http operia ${mcpUrl}`)"><Copy class="size-3.5" /> Copier</button>
+        <code class="rounded-lg px-3 py-1.5 text-xs" dir="ltr" style="background: var(--surface-2)">claude mcp add --transport http operia {{ mcpUrl }}</code>
+        <button class="btn !py-1 text-xs" @click="copy(`claude mcp add --transport http operia ${mcpUrl}`)"><Copy class="size-3.5" /> {{ t('actions.copy') }}</button>
       </div>
-      <p class="muted mt-2 text-xs">Outils exposés : get_business_brief, search_memory, read_memory, list_tasks, create_task, save_entity, list_approvals, submit_for_approval, record_decision. Operia doit être en cours d'exécution.</p>
+      <p class="muted mt-2 text-xs">{{ t('connectors.claudeTools') }}</p>
     </div>
 
     <section v-for="[category, list] in groups" :key="category" class="mb-5">
-      <h2 class="mb-2 text-sm font-semibold">{{ category }}</h2>
+      <h2 class="mb-2 text-sm font-semibold">{{ connectorCategoryLabel(category) }}</h2>
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <button v-for="connector in list" :key="connector.slug" class="card p-4 text-left transition hover:border-brand-400" @click="open(connector)">
+        <button v-for="connector in list" :key="connector.slug" class="card p-4 text-start transition hover:border-brand-400" @click="open(connector)">
           <div class="flex items-center justify-between gap-2">
             <p class="text-sm font-semibold">{{ connector.name }}</p>
-            <StatusBadge v-if="connector.enabled" :label="connector.status === 'error' ? 'Erreur' : 'Actif'" :tone="connector.status === 'error' ? 'red' : 'green'" />
-            <StatusBadge v-else label="Inactif" tone="gray" />
+            <StatusBadge v-if="connector.enabled" :label="connector.status === 'error' ? t('status.error') : t('status.enabled')" :tone="connector.status === 'error' ? 'red' : 'green'" />
+            <StatusBadge v-else :label="t('status.inactive')" tone="gray" />
           </div>
           <p class="muted mt-1 line-clamp-2 text-sm">{{ connector.description }}</p>
-          <p class="muted mt-2 text-xs">{{ KIND[connector.kind] }}<template v-if="connector.tools?.length"> · {{ connector.tools.length }} outil(s)</template></p>
+          <p class="muted mt-2 text-xs">{{ t(`connectorKinds.${connector.kind}`) }}<template v-if="connector.tools?.length"> · {{ t('agent.toolCount', { n: connector.tools.length }) }}</template></p>
         </button>
       </div>
     </section>
@@ -135,77 +135,77 @@ onMounted(load)
 
         <template v-if="selected.kind === 'native' && selected.secretLabel">
           <div>
-            <label class="label">{{ selected.secretLabel }}<span v-if="selected.hasSecret"> — enregistrée ({{ selected.secretPreview }})</span></label>
-            <input v-model="form.secret" type="password" class="input" autocomplete="off" :placeholder="selected.hasSecret ? 'Laisser vide pour conserver la clé actuelle' : 'Collez la clé'">
-            <a v-if="selected.docs" :href="selected.docs" target="_blank" rel="noopener" class="mt-1 inline-block text-xs text-brand-500 underline">Obtenir une clé</a>
+            <label class="label" for="connector-secret">{{ selected.secretLabel }}<span v-if="selected.hasSecret"> — {{ t('connectors.savedValue', { preview: selected.secretPreview }) }}</span></label>
+            <input id="connector-secret" v-model="form.secret" type="password" class="input" dir="ltr" autocomplete="off" :placeholder="selected.hasSecret ? t('connectors.keepKey') : t('connectors.pasteKey')">
+            <a v-if="selected.docs" :href="selected.docs" target="_blank" rel="noopener" class="mt-1 inline-block text-xs text-brand-500 underline">{{ t('connectors.getKey') }}</a>
           </div>
         </template>
 
         <template v-else-if="selected.kind === 'mcp'">
           <div class="grid gap-3 sm:grid-cols-3">
             <div>
-              <label class="label">Transport</label>
-              <select v-model="form.transport" class="input"><option value="http">HTTP (distant)</option><option value="stdio">Commande locale (stdio)</option></select>
+              <label class="label" for="connector-transport">{{ t('connectors.transport') }}</label>
+              <select id="connector-transport" v-model="form.transport" class="input"><option value="http">{{ t('connectors.http') }}</option><option value="stdio">{{ t('connectors.stdio') }}</option></select>
             </div>
-            <div v-if="form.transport === 'http'" class="sm:col-span-2"><label class="label">Adresse du serveur MCP</label><input v-model="form.url" class="input" placeholder="https://…/mcp"></div>
+            <div v-if="form.transport === 'http'" class="sm:col-span-2"><label class="label" for="connector-url">{{ t('connectors.url') }}</label><input id="connector-url" v-model="form.url" class="input" dir="ltr" placeholder="https://…/mcp"></div>
             <template v-else>
-              <div><label class="label">Commande</label><input v-model="form.command" class="input" placeholder="npx"></div>
-              <div><label class="label">Arguments</label><input v-model="form.args" class="input" placeholder="-y nom-du-paquet"></div>
+              <div><label class="label" for="connector-command">{{ t('connectors.command') }}</label><input id="connector-command" v-model="form.command" class="input" dir="ltr" placeholder="npx"></div>
+              <div><label class="label" for="connector-args">{{ t('connectors.args') }}</label><input id="connector-args" v-model="form.args" class="input" dir="ltr" placeholder="-y package-name"></div>
             </template>
           </div>
           <div class="grid gap-3 sm:grid-cols-3">
-            <div><label class="label">{{ form.transport === 'http' ? 'En-tête d’authentification' : 'Variable d’environnement' }}</label><input v-model="form.secretKey" class="input" :placeholder="form.transport === 'http' ? 'Authorization' : 'API_TOKEN'"></div>
-            <div class="sm:col-span-2"><label class="label">Valeur<span v-if="selected.hasSecret"> — enregistrée</span></label><input v-model="form.secret" type="password" class="input" autocomplete="off" :placeholder="form.transport === 'http' ? 'Bearer …' : 'jeton'"></div>
+            <div><label class="label" for="connector-secret-key">{{ form.transport === 'http' ? t('connectors.authHeader') : t('connectors.envVar') }}</label><input id="connector-secret-key" v-model="form.secretKey" class="input" dir="ltr" :placeholder="form.transport === 'http' ? 'Authorization' : 'API_TOKEN'"></div>
+            <div class="sm:col-span-2"><label class="label" for="connector-secret-value">{{ t('connectors.value') }}<span v-if="selected.hasSecret"> — {{ t('connectors.stored') }}</span></label><input id="connector-secret-value" v-model="form.secret" type="password" class="input" dir="ltr" autocomplete="off" :placeholder="form.transport === 'http' ? 'Bearer …' : 'token'"></div>
           </div>
-          <p class="muted text-xs">Une commande locale s'exécute sur votre machine avec vos droits : n'ajoutez que des serveurs MCP de confiance. Les serveurs distants qui exigent une connexion OAuth interactive ne sont pas encore pris en charge.</p>
+          <p class="muted text-xs">{{ t('connectors.localWarning') }}</p>
 
           <div v-if="form.tools.length">
-            <p class="label">Outils et niveau de gouvernance</p>
+            <p class="label">{{ t('connectors.toolsLevel') }}</p>
             <div class="max-h-64 overflow-y-auto rounded-lg border" style="border-color: var(--border)">
               <div v-for="tool in form.tools" :key="tool.name" class="flex items-center gap-3 px-3 py-2 not-first:row-sep">
                 <div class="min-w-0 flex-1">
                   <p class="font-mono text-xs font-medium">{{ tool.name }}</p>
                   <p class="muted truncate text-xs">{{ tool.description }}</p>
                 </div>
-                <select v-model="tool.level" class="input !w-52 !py-1 text-xs">
-                  <option value="read">Lecture — direct</option>
-                  <option value="execute">Action — validation requise</option>
+                <select v-model="tool.level" class="input !w-52 !py-1 text-xs" :aria-label="t('connectors.levelOf', { tool: tool.name })">
+                  <option value="read">{{ t('connectors.levelRead') }}</option>
+                  <option value="execute">{{ t('connectors.levelExecute') }}</option>
                 </select>
               </div>
             </div>
-            <p class="muted mt-1 text-xs">Attribuez ensuite ce connecteur aux agents concernés depuis leur fiche.</p>
+            <p class="muted mt-1 text-xs">{{ t('connectors.assignHint') }}</p>
           </div>
         </template>
 
-        <p v-else-if="selected.kind === 'manual'" class="rounded-lg p-3 text-sm" style="background: var(--surface-2)">Mode par défaut : l'agent prépare le contenu, vous le validez, vous le publiez vous-même, puis vous le marquez comme réalisé dans Validations. Aucun accès à vos comptes n'est nécessaire.</p>
+        <p v-else-if="selected.kind === 'manual'" class="rounded-lg p-3 text-sm" style="background: var(--surface-2)">{{ t('connectors.manualText') }}</p>
       </div>
       <template #footer>
-        <button v-if="selected && !selected.builtin" class="btn btn-ghost mr-auto text-red-500" @click="remove"><Trash2 class="size-4" /> Supprimer</button>
-        <button v-if="selected?.kind === 'mcp'" class="btn" :disabled="busy" @click="test"><RefreshCw class="size-4" /> Tester et lister les outils</button>
-        <button v-if="selected?.kind !== 'manual'" class="btn" :disabled="busy" @click="save(!selected.enabled)">{{ selected?.enabled ? 'Désactiver' : 'Activer' }}</button>
-        <button class="btn btn-primary" :disabled="busy" @click="save()">Enregistrer</button>
+        <button v-if="selected && !selected.builtin" class="btn btn-ghost me-auto text-red-500" @click="remove"><Trash2 class="size-4" /> {{ t('actions.delete') }}</button>
+        <button v-if="selected?.kind === 'mcp'" class="btn" :disabled="busy" @click="test"><RefreshCw class="size-4" /> {{ t('connectors.test') }}</button>
+        <button v-if="selected?.kind !== 'manual'" class="btn" :disabled="busy" @click="save(!selected.enabled)">{{ selected?.enabled ? t('actions.disable') : t('actions.enable') }}</button>
+        <button class="btn btn-primary" :disabled="busy" @click="save()">{{ t('actions.save') }}</button>
       </template>
     </Modal>
 
-    <Modal :open="Boolean(creating)" size="md" title="Ajouter un serveur MCP" @close="creating = null">
+    <Modal :open="Boolean(creating)" size="md" :title="t('connectors.addMcp')" @close="creating = null">
       <div v-if="creating" class="space-y-3">
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="label">Nom</label><input v-model="creating.name" class="input" placeholder="Ex. : Mon CRM"></div>
-          <div><label class="label">Catégorie</label><input v-model="creating.category" class="input"></div>
+          <div><label class="label" for="new-connector-name">{{ t('agents.fields.name') }}</label><input id="new-connector-name" v-model="creating.name" class="input" :placeholder="t('connectors.namePlaceholder')"></div>
+          <div><label class="label" for="new-connector-category">{{ t('connectors.category') }}</label><input id="new-connector-category" v-model="creating.category" class="input"></div>
         </div>
         <div>
-          <label class="label">Transport</label>
-          <select v-model="creating.transport" class="input"><option value="http">HTTP (distant)</option><option value="stdio">Commande locale (stdio)</option></select>
+          <label class="label" for="new-connector-transport">{{ t('connectors.transport') }}</label>
+          <select id="new-connector-transport" v-model="creating.transport" class="input"><option value="http">{{ t('connectors.http') }}</option><option value="stdio">{{ t('connectors.stdio') }}</option></select>
         </div>
-        <div v-if="creating.transport === 'http'"><label class="label">Adresse</label><input v-model="creating.url" class="input" placeholder="https://…/mcp"></div>
+        <div v-if="creating.transport === 'http'"><label class="label" for="new-connector-url">{{ t('connectors.url') }}</label><input id="new-connector-url" v-model="creating.url" class="input" dir="ltr" placeholder="https://…/mcp"></div>
         <div v-else class="grid grid-cols-2 gap-3">
-          <div><label class="label">Commande</label><input v-model="creating.command" class="input" placeholder="npx"></div>
-          <div><label class="label">Arguments</label><input v-model="creating.args" class="input"></div>
+          <div><label class="label" for="new-connector-command">{{ t('connectors.command') }}</label><input id="new-connector-command" v-model="creating.command" class="input" dir="ltr" placeholder="npx"></div>
+          <div><label class="label" for="new-connector-args">{{ t('connectors.args') }}</label><input id="new-connector-args" v-model="creating.args" class="input" dir="ltr"></div>
         </div>
       </div>
       <template #footer>
-        <button class="btn" @click="creating = null">Annuler</button>
-        <button class="btn btn-primary" :disabled="!creating?.name.trim()" @click="create">Ajouter</button>
+        <button class="btn" @click="creating = null">{{ t('actions.cancel') }}</button>
+        <button class="btn btn-primary" :disabled="!creating?.name.trim()" @click="create">{{ t('actions.add') }}</button>
       </template>
     </Modal>
   </div>

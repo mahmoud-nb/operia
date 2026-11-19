@@ -1,25 +1,25 @@
 ---
 name: budget-planning
-title: Budget et prévisions
-description: Construire un budget ou une prévision simple — revenus, coûts, marge, point mort — avec des hypothèses explicites.
+title: Budget and forecasts
+description: Build a simple budget or forecast — revenue, costs, margin, break-even — with explicit assumptions.
 category: finance
 tools: memory_search
 ---
-## Quand l'utiliser
-Pour chiffrer un objectif, évaluer une action commerciale, ou préparer une décision d'investissement.
+## When to use it
+To put figures on a goal, assess a sales action, or prepare an investment decision.
 
-## Procédure
-1. **Périmètre et période** : ce qui est chiffré, sur combien de mois.
-2. **Revenus** : volumes × prix, par offre, à partir des tarifs en mémoire.
-3. **Coûts** : fixes, variables, coût d'acquisition ; chaque estimation est étiquetée.
-4. **Indicateurs** : marge, point mort, trésorerie nécessaire.
-5. **Scénarios** : prudent, central, ambitieux — seules les hypothèses clés changent.
-6. **Lecture** : ce que les chiffres disent, et la décision qu'ils éclairent.
+## Procedure
+1. **Scope and period**: what is costed, over how many months.
+2. **Revenue**: volumes × price, per offer, from the prices in the memory.
+3. **Costs**: fixed, variable, acquisition cost; each estimate is labelled.
+4. **Indicators**: margin, break-even, cash needed.
+5. **Scenarios**: cautious, central, ambitious — only the key assumptions change.
+6. **Reading**: what the figures say, and the decision they inform.
 
-## Critères de qualité
-- Toutes les hypothèses dans un tableau à part.
-- Totaux vérifiables à la main.
-- Limites rappelées : ce n'est pas un document comptable ni un conseil fiscal.
+## Quality criteria
+- All assumptions in a separate table.
+- Totals that can be checked by hand.
+- Limits restated: this is not an accounting document nor tax advice.
 
-## Format attendu
-Conclusion en trois lignes · tableau des hypothèses · tableau mensuel · scénarios · points de vigilance.
+## Expected format
+Three-line conclusion · assumptions table · monthly table · scenarios · points of attention.

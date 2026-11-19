@@ -1,16 +1,24 @@
 {
   "id": "ecommerce",
-  "name": "E-commerce",
-  "description": "Boutique en ligne : catalogue, visibilité dans les moteurs de recherche, contenus sociaux, rentabilité par produit.",
-  "keywords": ["e-commerce", "ecommerce", "boutique", "shop", "vente en ligne", "marketplace", "produits", "shopify", "woocommerce", "prestashop", "livraison", "panier", "dropshipping"],
+  "name": { "en": "E-commerce", "fr": "E-commerce", "ar": "التجارة الإلكترونية" },
+  "description": {
+    "en": "Online shop: catalogue, search engine visibility, social content, profitability per product.",
+    "fr": "Boutique en ligne : catalogue, visibilité dans les moteurs de recherche, contenus sociaux, rentabilité par produit.",
+    "ar": "متجر إلكتروني: الكتالوج، والظهور في محركات البحث، ومحتوى الشبكات الاجتماعية، والربحية لكل منتج."
+  },
+  "keywords": {
+    "en": ["e-commerce", "ecommerce", "online shop", "shop", "store", "online sales", "marketplace", "products", "shopify", "woocommerce", "delivery", "cart", "dropshipping"],
+    "fr": ["e-commerce", "ecommerce", "boutique", "shop", "vente en ligne", "marketplace", "produits", "shopify", "woocommerce", "prestashop", "livraison", "panier", "dropshipping"],
+    "ar": ["تجارة إلكترونية", "متجر إلكتروني", "متجر", "بيع عبر الإنترنت", "منتجات", "توصيل", "سلة", "دروبشيبينغ"]
+  },
   "agents": ["product-strategist", "market-analyst", "content-strategist", "social-media-manager", "seo-specialist", "planner", "finance-analyst"],
   "extraSkills": ["pricing-analysis", "web-presence-audit"],
   "kpis": [
-    { "name": "Chiffre d'affaires", "metric": "€ / mois", "hint": "Ventes mensuelles." },
-    { "name": "Panier moyen", "metric": "€", "hint": "Montant moyen d'une commande." },
-    { "name": "Taux de conversion", "metric": "%", "hint": "Visiteurs qui achètent." },
-    { "name": "Taux de réachat", "metric": "%", "hint": "Clients qui commandent de nouveau." },
-    { "name": "Marge brute", "metric": "%", "hint": "Marge après coût des produits et de la livraison." }
+    { "name": { "en": "Revenue", "fr": "Chiffre d'affaires", "ar": "رقم المبيعات" }, "metric": { "en": "amount / month", "fr": "€ / mois", "ar": "المبلغ / شهر" }, "hint": { "en": "Monthly sales.", "fr": "Ventes mensuelles.", "ar": "المبيعات الشهرية." } },
+    { "name": { "en": "Average order value", "fr": "Panier moyen", "ar": "متوسط قيمة الطلب" }, "metric": { "en": "amount", "fr": "€", "ar": "المبلغ" }, "hint": { "en": "Average value of an order.", "fr": "Montant moyen d'une commande.", "ar": "متوسط قيمة الطلب الواحد." } },
+    { "name": { "en": "Conversion rate", "fr": "Taux de conversion", "ar": "معدل التحويل" }, "metric": { "en": "%", "fr": "%", "ar": "%" }, "hint": { "en": "Visitors who buy.", "fr": "Visiteurs qui achètent.", "ar": "الزوار الذين يشترون." } },
+    { "name": { "en": "Repeat purchase rate", "fr": "Taux de réachat", "ar": "معدل تكرار الشراء" }, "metric": { "en": "%", "fr": "%", "ar": "%" }, "hint": { "en": "Customers who order again.", "fr": "Clients qui commandent de nouveau.", "ar": "العملاء الذين يطلبون مجددًا." } },
+    { "name": { "en": "Gross margin", "fr": "Marge brute", "ar": "الهامش الإجمالي" }, "metric": { "en": "%", "fr": "%", "ar": "%" }, "hint": { "en": "Margin after product and delivery costs.", "fr": "Marge après coût des produits et de la livraison.", "ar": "الهامش بعد خصم تكلفة المنتجات والتوصيل." } }
   ],
   "workflows": ["content-week", "competitor-watch", "product-marketing-analysis", "web-presence", "roadmap-review"],
   "memoryHints": {}

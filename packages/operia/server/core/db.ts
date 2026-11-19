@@ -54,7 +54,7 @@ export async function migrate(): Promise<string[]> {
           sqlite.exec('ROLLBACK')
         }
         catch { /* rien à annuler */ }
-        throw new Error(`Migration ${name} en échec : ${(error as Error).message}`)
+        throw new Error(`Migration ${name} failed: ${(error as Error).message}`)
       }
       applied.push(name)
     }

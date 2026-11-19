@@ -1,7 +1,7 @@
 <script setup lang="ts">
-const props = defineProps<{ status?: string, label?: string, tone?: 'gray' | 'blue' | 'green' | 'amber' | 'red' | 'violet' }>()
+const props = defineProps<{ status?: string, label?: string, tone?: Tone }>()
 
-const TONES: Record<string, string> = {
+const TONES: Record<Tone, string> = {
   gray: 'bg-slate-500/10 text-slate-500 dark:text-slate-400',
   blue: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
   green: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
@@ -10,9 +10,8 @@ const TONES: Record<string, string> = {
   violet: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
 }
 
-const meta = computed(() => STATUS_LABELS[props.status ?? ''])
-const text = computed(() => props.label ?? meta.value?.label ?? props.status ?? '')
-const tone = computed(() => TONES[props.tone ?? meta.value?.tone ?? 'gray'])
+const text = computed(() => props.label ?? (props.status ? statusLabel(props.status) : ''))
+const tone = computed(() => TONES[props.tone ?? STATUS_TONES[props.status ?? ''] ?? 'gray'])
 </script>
 
 <template>

@@ -21,7 +21,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <h2 class="truncate text-base font-semibold">
             <slot name="title">{{ title }}</slot>
           </h2>
-          <button class="btn btn-ghost !p-1.5" aria-label="Fermer" @click="emit('close')">
+          <button class="btn btn-ghost !p-1.5" :aria-label="$t('actions.close')" @click="emit('close')">
             <X class="size-4" />
           </button>
         </div>

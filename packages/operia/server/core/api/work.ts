@@ -1,4 +1,5 @@
 import { db } from '../db'
+import { fail } from '../i18n'
 import { emit } from '../bus'
 import { approveMission, cancelMission, postUserMessage, proposeFromWorkflow, runRoadmapTask, updateMissionPlan, workflowsFor } from '../orchestrator'
 import { h, type Router } from './helpers'
@@ -63,7 +64,7 @@ export function registerWork(r: Router): void {
 
   r.post('/tasks', h(async ({ business, body }) => {
     const b = await business()
-    if (!String(body.title ?? '').trim()) throw new Error('Une tâche exige un titre.')
+    if (!String(body.title ?? '').trim()) fail('work.taskTitleRequired')
     const task = await db().task.create({
       data: { businessId: b.id, title: body.title.trim(), description: body.description ?? '', agentSlug: body.agentSlug ?? '', skillSlug: body.skillSlug ?? '', priority: Number(body.priority ?? 2), horizon: body.horizon ?? 'next', dueDate: parseDate(body.dueDate) },
     })
@@ -148,7 +149,7 @@ export function registerWork(r: Router): void {
 
   r.post('/decisions', h(async ({ business, body }) => {
     const b = await business()
-    if (!String(body.title ?? '').trim()) throw new Error('Une décision exige un titre.')
+    if (!String(body.title ?? '').trim()) fail('work.decisionTitleRequired')
     const decision = await db().decision.create({ data: { businessId: b.id, title: body.title, context: body.context ?? '', decision: body.decision ?? '', rationale: body.rationale ?? '', madeBy: 'user' } })
     await emit('decision.recorded', { id: decision.id, title: decision.title }, { businessId: b.id, actor: 'user' })
     return decision

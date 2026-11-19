@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   if (!path.startsWith('/api') && !path.startsWith('/mcp')) return
 
   const host = getRequestHeader(event, 'host') ?? ''
-  if (!allowed(host)) throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: 'Hôte non autorisé.' })
+  if (!allowed(host)) throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: 'Host not allowed.' })
 
   const origin = getRequestHeader(event, 'origin')
   if (origin) {
@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
       originHost = new URL(origin).host
     }
     catch { /* origine invalide */ }
-    if (!allowed(originHost)) throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: 'Origine non autorisée.' })
+    if (!allowed(originHost)) throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: 'Origin not allowed.' })
   }
 
   await boot()

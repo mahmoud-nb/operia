@@ -6,6 +6,7 @@ import { db } from './db'
 import { emit } from './bus'
 import type { ChatMessage } from './gateway/types'
 import { createApproval } from './governance'
+import { fail, t, tl } from './i18n'
 import { completeness } from './memory'
 import { outputsDir } from './paths'
 import { runAgent } from './runtime'
@@ -14,6 +15,13 @@ import type { ToolImpl } from './tools'
 // L'orchestrateur : seul interlocuteur de l'utilisateur.
 // Comprendre → Planifier → Déléguer → Superviser → Conseiller → Faire évoluer.
 // Il ne lance jamais une mission de lui-même : il propose un plan, l'utilisateur valide.
+// Langues : les prompts sont en anglais ; ce qui s'affiche dans la conversation et les
+// livrables suivent la langue de travail du business ; les erreurs, celle de l'interface.
+
+/** Langue de travail d'un business. */
+async function languageOf(businessId: string): Promise<string> {
+  return (await db().business.findUnique({ where: { id: businessId }, select: { language: true } }))?.language ?? 'en'
+}
 
 const slugify = (value: string) => value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
 const tool = <T extends z.ZodType>(def: ToolImpl<T>) => def as unknown as ToolImpl
@@ -45,8 +53,8 @@ export async function createMission(
   const agents = await db().agent.findMany({ where: { businessId, enabled: true } })
   const skills = await db().skill.findMany({ where: { businessId, enabled: true } })
   const unknown = input.steps.filter(s => !agents.some(a => a.slug === s.agent)).map(s => s.agent)
-  if (unknown.length) throw new Error(`Agents inconnus ou désactivés : ${[...new Set(unknown)].join(', ')}. Agents disponibles : ${agents.filter(a => a.slug !== 'orchestrator').map(a => a.slug).join(', ')}.`)
-  if (!input.steps.length) throw new Error('Une mission exige au moins une étape.')
+  if (unknown.length) fail('orchestrator.unknownAgents', { agents: [...new Set(unknown)].join(', '), available: agents.filter(a => a.slug !== 'orchestrator').map(a => a.slug).join(', ') })
+  if (!input.steps.length) fail('orchestrator.noSteps')
 
   const mission = await db().mission.create({
     data: {
@@ -76,7 +84,7 @@ export async function createMission(
     const conversationId = opts.conversationId ?? (await ensureConversation(businessId, input.title))
     if (!opts.conversationId) await db().mission.update({ where: { id: mission.id }, data: { conversationId } })
     await db().message.create({
-      data: { conversationId, role: 'orchestrator', kind: 'plan', content: `Plan proposé : ${input.title}`, meta: { missionId: mission.id } as never },
+      data: { conversationId, role: 'orchestrator', kind: 'plan', content: tl(await languageOf(businessId), 'orchestrator.planProposed', { title: input.title }), meta: { missionId: mission.id } as never },
     })
     await emit('chat.message', { conversationId }, { businessId, actor: 'orchestrator' })
   }
@@ -95,22 +103,23 @@ export async function proposeFromWorkflow(
   params: Record<string, string> = {},
   opts: { conversationId?: string | null, autoApprove?: boolean } = {},
 ) {
-  const { workflows } = await catalog()
+  const language = await languageOf(businessId)
+  const { workflows } = await catalog(language)
   const workflow = workflows.find(w => w.id === workflowId)
-  if (!workflow) throw new Error(`Workflow inconnu : ${workflowId}`)
+  if (!workflow) fail('orchestrator.unknownWorkflow', { workflow: workflowId })
   const missing = workflow.params.filter(p => p.required && !params[p.key]?.trim()).map(p => p.label)
-  if (missing.length) throw new Error(`Paramètres requis manquants : ${missing.join(', ')}`)
+  if (missing.length) fail('orchestrator.missingParams', { params: missing.join(', ') })
 
   const agents = await db().agent.findMany({ where: { businessId, enabled: true } })
   const steps = workflow.steps
     .filter(step => agents.some(a => a.slug === step.agent))
     .map(step => ({ ...step, title: render(step.title, params), task: render(step.task, params), expected: step.expected ? render(step.expected, params) : '' }))
-  if (!steps.length) throw new Error("Aucun des agents requis par ce workflow n'est activé.")
+  if (!steps.length) fail('orchestrator.noWorkflowAgent')
 
   const mission = await createMission(businessId, {
     title: render(workflow.title, params) || workflow.title,
     objective: render(workflow.objective, params),
-    rationale: `Workflow « ${workflow.title} » : plan type éprouvé, instancié sans appel au modèle.`,
+    rationale: tl(language, 'orchestrator.workflowRationale', { title: workflow.title }),
     deliverables: workflow.deliverables,
     steps,
   }, { conversationId: opts.conversationId, workflow: workflow.id })
@@ -121,7 +130,7 @@ export async function proposeFromWorkflow(
 
 export async function updateMissionPlan(missionId: string, steps: StepInput[]) {
   const mission = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
-  if (mission.status !== 'proposed') throw new Error("Seul un plan en attente de validation peut être modifié.")
+  if (mission.status !== 'proposed') fail('orchestrator.planLocked')
   await db().task.deleteMany({ where: { missionId } })
   await db().task.createMany({
     data: steps.map((step, index) => ({
@@ -144,13 +153,13 @@ const queues = new Map<string, Promise<void>>()
 
 function enqueue(businessId: string, job: () => Promise<void>): void {
   const previous = queues.get(businessId) ?? Promise.resolve()
-  const next = previous.then(job).catch(error => console.error('[orchestrator] mission en échec', error))
+  const next = previous.then(job).catch(error => console.error('[orchestrator] mission failed', error))
   queues.set(businessId, next)
 }
 
 export async function approveMission(missionId: string) {
   const mission = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
-  if (!['proposed', 'failed'].includes(mission.status)) throw new Error('Cette mission ne peut pas être lancée dans son état actuel.')
+  if (!['proposed', 'failed'].includes(mission.status)) fail('orchestrator.cannotStart')
   await db().mission.update({ where: { id: missionId }, data: { status: 'approved' } })
   await emit('mission.approved', { id: missionId, title: mission.title }, { businessId: mission.businessId, actor: 'user' })
   enqueue(mission.businessId, () => executeMission(missionId))
@@ -169,14 +178,14 @@ export async function cancelMission(missionId: string) {
 /** Lance une tâche du roadmap assignée à un agent, comme une mission à une étape. */
 export async function runRoadmapTask(taskId: string) {
   const task = await db().task.findUniqueOrThrow({ where: { id: taskId } })
-  if (!task.agentSlug) throw new Error("Cette tâche vous est assignée : elle n'est pas exécutable par un agent.")
-  if (task.missionId) throw new Error('Cette tâche appartient déjà à une mission.')
+  if (!task.agentSlug) fail('orchestrator.userTask')
+  if (task.missionId) fail('orchestrator.taskInMission')
   const mission = await db().mission.create({
     data: {
       businessId: task.businessId,
       title: task.title,
       objective: task.description || task.title,
-      rationale: 'Tâche du roadmap lancée directement par l’utilisateur.',
+      rationale: tl(await languageOf(task.businessId), 'orchestrator.roadmapRationale'),
       status: 'approved',
     },
   })
@@ -190,10 +199,10 @@ function saveDeliverable(code: string, mission: { title: string, createdAt: Date
   try {
     const dir = path.join(outputsDir(code), `${mission.createdAt.toISOString().slice(0, 10)}-${slugify(mission.title)}`)
     fs.mkdirSync(dir, { recursive: true })
-    fs.writeFileSync(path.join(dir, `${String(index + 1).padStart(2, '0')}-${slugify(title) || 'livrable'}.md`), `# ${title}\n\n${body}\n`, 'utf8')
+    fs.writeFileSync(path.join(dir, `${String(index + 1).padStart(2, '0')}-${slugify(title) || 'deliverable'}.md`), `# ${title}\n\n${body}\n`, 'utf8')
   }
   catch (error) {
-    console.error('[orchestrator] écriture du livrable impossible', error)
+    console.error('[orchestrator] cannot write deliverable', error)
   }
 }
 
@@ -201,6 +210,7 @@ async function executeMission(missionId: string): Promise<void> {
   let mission = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
   if (mission.status !== 'approved') return
   const business = await db().business.findUniqueOrThrow({ where: { id: mission.businessId } })
+  const lang = business.language
   mission = await db().mission.update({ where: { id: missionId }, data: { status: 'running', startedAt: mission.startedAt ?? new Date() } })
   await emit('mission.started', { id: missionId, title: mission.title }, { businessId: business.id, actor: 'orchestrator' })
 
@@ -216,13 +226,13 @@ async function executeMission(missionId: string): Promise<void> {
     await db().task.update({ where: { id: task.id }, data: { status: 'in_progress' } })
     await emit('task.started', { id: task.id, title: task.title, agent: task.agentSlug, missionId }, { businessId: business.id, actor: `agent:${task.agentSlug}` })
 
-    const previous = outputs.map((o, i) => `### Étape ${i + 1} — ${o.title} (${o.agent})\n${o.output.slice(0, 4000)}`).join('\n\n')
+    const previous = outputs.map((o, i) => `### Step ${i + 1} — ${o.title} (${o.agent})\n${o.output.slice(0, 4000)}`).join('\n\n')
     const result = await runAgent({
       businessId: business.id,
       agentSlug: task.agentSlug,
       title: task.title,
-      task: [`# ${task.title}`, task.description, task.expected && `Résultat attendu : ${task.expected}`].filter(Boolean).join('\n\n'),
-      context: [`Mission : ${mission.title}`, `Objectif : ${mission.objective}`, previous && `Résultats des étapes précédentes :\n\n${previous}`].filter(Boolean).join('\n'),
+      task: [`# ${task.title}`, task.description, task.expected && `Expected result: ${task.expected}`].filter(Boolean).join('\n\n'),
+      context: [`Mission: ${mission.title}`, `Objective: ${mission.objective}`, previous && `Results of the previous steps:\n\n${previous}`].filter(Boolean).join('\n'),
       skillSlug: task.skillSlug || undefined,
       missionId,
       taskId: task.id,
@@ -231,11 +241,11 @@ async function executeMission(missionId: string): Promise<void> {
     }).catch((error: any) => ({ status: 'failed' as const, output: '', error: error?.message ?? String(error), effects: [], toolsCalled: [], runId: '', cost: 0 }))
 
     if (result.status === 'failed') {
-      await db().task.update({ where: { id: task.id }, data: { status: 'failed', output: `Échec : ${result.error ?? 'erreur inconnue'}` } })
+      await db().task.update({ where: { id: task.id }, data: { status: 'failed', output: tl(lang, 'orchestrator.stepFailed', { error: result.error ?? '' }) } })
       await db().mission.update({ where: { id: missionId }, data: { status: 'failed', finishedAt: new Date() } })
       await emit('task.failed', { id: task.id, title: task.title, error: result.error }, { businessId: business.id })
       await emit('mission.failed', { id: missionId, title: mission.title, error: result.error }, { businessId: business.id })
-      await announce(business.id, mission.conversationId, 'notice', `La mission « ${mission.title} » s'est arrêtée à l'étape « ${task.title} » : ${result.error}. Vous pouvez la relancer depuis le centre d'activité.`, { missionId })
+      await announce(business.id, mission.conversationId, 'notice', tl(lang, 'orchestrator.missionStopped', { mission: mission.title, step: task.title, error: result.error ?? '' }), { missionId })
       return
     }
 
@@ -252,22 +262,22 @@ async function executeMission(missionId: string): Promise<void> {
     businessId: business.id,
     agentSlug: 'orchestrator',
     purpose: 'mission.consolidate',
-    title: `Synthèse — ${mission.title}`,
+    title: tl(lang, 'orchestrator.summaryTitle', { title: mission.title }),
     missionId,
     conversationId: mission.conversationId,
     task: [
-      `La mission « ${mission.title} » est terminée. Objectif : ${mission.objective}`,
-      'Voici les livrables de chaque étape.',
-      ...done.map((t, i) => `## Étape ${i + 1} — ${t.title}\n(identifiant de tâche : ${t.id} · agent : ${t.agentSlug})\n\n${t.output.slice(0, 6000)}`),
-      pending ? `${pending} élément(s) attendent la validation de l'utilisateur.` : '',
-      "Travail attendu : 1) évalue chaque étape avec step_review (note de 1 à 5 selon les critères de qualité : exactitude, utilité, respect de la mémoire) ; 2) enregistre les faits durables et crée les tâches de suivi utiles ; 3) rédige pour l'utilisateur une synthèse courte : résultats clés, priorités, ce qui attend sa validation, prochaines actions recommandées.",
+      `The mission "${mission.title}" is complete. Objective: ${mission.objective}`,
+      'Here are the deliverables of each step.',
+      ...done.map((t, i) => `## Step ${i + 1} — ${t.title}\n(task id: ${t.id} · agent: ${t.agentSlug})\n\n${t.output.slice(0, 6000)}`),
+      pending ? `${pending} item(s) are awaiting the user's approval.` : '',
+      'Expected work: 1) assess each step with step_review (score 1 to 5 against the quality criteria: accuracy, usefulness, consistency with the memory); 2) save durable facts and create useful follow-up tasks; 3) write a short summary for the user: key results, priorities, what awaits their approval, recommended next actions.',
     ].filter(Boolean).join('\n\n'),
     extraTools: [stepReviewTool(missionId), questionAskTool()],
     onlyTools: ['step_review', 'task_create', 'insight_suggest', 'memory_write', 'entity_save', 'decision_record', 'question_ask'],
     meta: { tasks: done.map(t => ({ id: t.id, title: t.title })) },
   }).catch(() => null)
 
-  const summary = consolidation?.output || `Mission terminée : ${done.length} étape(s) réalisée(s). Les livrables sont disponibles dans le centre d'activité.`
+  const summary = consolidation?.output || tl(lang, 'orchestrator.missionDone', { n: done.length })
   await db().mission.update({ where: { id: missionId }, data: { status: 'done', summary, finishedAt: new Date() } })
   await announce(business.id, mission.conversationId, 'result', summary, { missionId })
   await emit('mission.completed', { id: missionId, title: mission.title, workflow: mission.workflow }, { businessId: business.id, actor: 'orchestrator' })
@@ -282,7 +292,7 @@ async function ensureConversation(businessId: string, title: string): Promise<st
 }
 
 async function announce(businessId: string, conversationId: string | null, kind: string, content: string, meta: Record<string, any> = {}) {
-  const id = conversationId ?? (await ensureConversation(businessId, 'Orchestrateur'))
+  const id = conversationId ?? (await ensureConversation(businessId, 'Orchestrator'))
   await db().message.create({ data: { conversationId: id, role: 'orchestrator', kind, content, meta: meta as never } })
   await db().conversation.update({ where: { id }, data: { updatedAt: new Date() } })
   await emit('chat.message', { conversationId: id }, { businessId, actor: 'orchestrator' })
@@ -290,7 +300,7 @@ async function announce(businessId: string, conversationId: string | null, kind:
 
 export async function postUserMessage(businessId: string, conversationId: string | null, text: string) {
   const content = text.trim()
-  if (!content) throw new Error('Message vide.')
+  if (!content) fail('orchestrator.emptyMessage')
   const conversation = conversationId
     ? await db().conversation.findUniqueOrThrow({ where: { id: conversationId } })
     : await db().conversation.create({ data: { businessId, title: content.slice(0, 70) } })
@@ -299,11 +309,11 @@ export async function postUserMessage(businessId: string, conversationId: string
   await emit('chat.message', { conversationId: conversation.id }, { businessId, actor: 'user' })
 
   // La réponse est produite en arrière-plan ; l'interface suit par événements.
-  void orchestratorTurn(businessId, conversation.id, message.id).catch(error => console.error('[orchestrator] tour en échec', error))
+  void orchestratorTurn(businessId, conversation.id, message.id).catch(error => console.error('[orchestrator] turn failed', error))
   return { conversationId: conversation.id, messageId: message.id }
 }
 
-async function situation(businessId: string): Promise<string> {
+async function situation(businessId: string, language: string): Promise<string> {
   const [agents, skills, state, questions, openTasks, approvals, missions] = await Promise.all([
     db().agent.findMany({ where: { businessId, enabled: true, slug: { not: 'orchestrator' } }, orderBy: { department: 'asc' } }),
     db().skill.findMany({ where: { businessId, enabled: true } }),
@@ -313,21 +323,21 @@ async function situation(businessId: string): Promise<string> {
     db().approval.count({ where: { businessId, status: 'pending' } }),
     db().mission.findMany({ where: { businessId, status: { in: ['proposed', 'running', 'approved'] } }, take: 5 }),
   ])
-  const { workflows } = await catalog()
+  const { workflows } = await catalog(language)
   const usable = workflows.filter(w => w.steps.some(s => agents.some(a => a.slug === s.agent)))
 
   return [
-    "## Ton équipe d'agents",
-    ...agents.map(a => `- ${a.slug} — ${a.name} (${a.department}) : ${a.mission}${(a.skills as unknown as string[]).length ? ` Skills : ${(a.skills as unknown as string[]).join(', ')}.` : ''}`),
-    '\n## Skills installés',
-    skills.map(s => `${s.slug} (${s.description.slice(0, 80)})`).join(' ; '),
-    '\n## Workflows disponibles (plans types, à préférer quand ils correspondent à la demande)',
-    ...usable.map(w => `- ${w.id} — ${w.title} : ${w.description}${w.params.length ? ` Paramètres : ${w.params.map(p => `${p.key}${p.required ? ' (requis)' : ''}`).join(', ')}.` : ''}`),
-    '\n## Situation actuelle',
-    `- Complétude du contexte : ${state.score} %${state.checks.filter(c => !c.ok).length ? ` — manquant : ${state.checks.filter(c => !c.ok).map(c => c.label).join(' ; ')}` : ''}`,
-    `- Tâches ouvertes : ${openTasks} · Validations en attente : ${approvals}`,
-    missions.length ? `- Missions en cours ou proposées : ${missions.map(m => `${m.title} (${m.status})`).join(' ; ')}` : '',
-    questions.length ? `- Questions déjà posées et sans réponse : ${questions.map(q => q.question).join(' | ')}` : '',
+    '## Your team of agents',
+    ...agents.map(a => `- ${a.slug} — ${a.name} (${a.department}): ${a.mission}${(a.skills as unknown as string[]).length ? ` Skills: ${(a.skills as unknown as string[]).join(', ')}.` : ''}`),
+    '\n## Installed skills',
+    skills.map(s => `${s.slug} (${s.description.slice(0, 80)})`).join('; '),
+    '\n## Available workflows (standard plans, prefer them when they match the request)',
+    ...usable.map(w => `- ${w.id} — ${w.title}: ${w.description}${w.params.length ? ` Parameters: ${w.params.map(p => `${p.key}${p.required ? ' (required)' : ''}`).join(', ')}.` : ''}`),
+    '\n## Current situation',
+    `- Context completeness: ${state.score}%${state.checks.filter(c => !c.ok).length ? ` — missing: ${state.checks.filter(c => !c.ok).map(c => c.id).join('; ')}` : ''}`,
+    `- Open tasks: ${openTasks} · Pending approvals: ${approvals}`,
+    missions.length ? `- Missions in progress or proposed: ${missions.map(m => `${m.title} (${m.status})`).join('; ')}` : '',
+    questions.length ? `- Questions already asked and unanswered: ${questions.map(q => q.question).join(' | ')}` : '',
   ].filter(Boolean).join('\n')
 }
 
@@ -340,7 +350,7 @@ async function orchestratorTurn(businessId: string, conversationId: string, mess
     const history: ChatMessage[] = []
     for (const message of all.slice(Math.max(0, index - 24), index)) {
       const role = message.role === 'user' ? 'user' : 'assistant'
-      const text = message.kind === 'plan' ? `[Plan de mission proposé à l'utilisateur : ${message.content}]` : message.content
+      const text = message.kind === 'plan' ? `[Mission plan proposed to the user: ${message.content}]` : message.content
       const last = history.at(-1)
       if (last && last.role === role) last.content.push({ type: 'text', text: `\n\n${text}` })
       else history.push({ role, content: [{ type: 'text', text }] })
@@ -348,23 +358,24 @@ async function orchestratorTurn(businessId: string, conversationId: string, mess
     while (history.length && history[0]!.role !== 'user') history.shift()
 
     const agents = await db().agent.findMany({ where: { businessId, enabled: true }, select: { slug: true, name: true } })
+    const language = await languageOf(businessId)
     const result = await runAgent({
       businessId,
       agentSlug: 'orchestrator',
       purpose: 'orchestrator.turn',
-      title: 'Conversation',
+      title: tl(language, 'orchestrator.conversation'),
       task: current.content,
       history,
       conversationId,
-      systemExtra: await situation(businessId),
+      systemExtra: await situation(businessId, language),
       extraTools: [missionProposeTool(conversationId), workflowProposeTool(conversationId), questionAskTool(), businessUpdateTool()],
       effort: 'medium',
       meta: { agents },
     })
 
     const content = result.status === 'failed'
-      ? `Je n'ai pas pu traiter votre demande : ${result.error}`
-      : result.output || 'C’est fait.'
+      ? tl(language, 'orchestrator.turnFailed', { error: result.error ?? '' })
+      : result.output || tl(language, 'orchestrator.done')
     await db().message.create({
       data: { conversationId, role: 'orchestrator', kind: result.status === 'failed' ? 'notice' : 'text', content, meta: { runId: result.runId, effects: result.effects } as never },
     })
@@ -381,28 +392,28 @@ async function orchestratorTurn(businessId: string, conversationId: string, mess
 function missionProposeTool(conversationId: string | null): ToolImpl {
   return tool({
     name: 'mission_propose',
-    label: 'Proposer une mission',
+    label: 'Propose a mission',
     group: 'orchestration',
     level: 'prepare',
-    description: "Propose un plan de mission à l'utilisateur : étapes ordonnées, chacune confiée à un agent de l'équipe, avec la raison de ce choix. Le plan est affiché pour validation ; rien n'est exécuté avant l'accord de l'utilisateur. Chaque étape reçoit les livrables des précédentes.",
+    description: 'Proposes a mission plan to the user: ordered steps, each assigned to an agent of the team, with the reason for that choice. The plan is shown for approval; nothing runs before the user agrees. Each step receives the deliverables of the previous ones.',
     schema: z.object({
       title: z.string(),
-      objective: z.string().describe("Ce que l'utilisateur veut obtenir"),
-      rationale: z.string().describe('Pourquoi cette stratégie'),
+      objective: z.string().describe('What the user wants to achieve'),
+      rationale: z.string().describe('Why this strategy'),
       deliverables: z.array(z.string()).default([]),
       steps: z.array(z.object({
         title: z.string(),
-        agent: z.string().describe("Identifiant d'un agent de l'équipe"),
-        skill: z.string().optional().describe('Skill à appliquer, si pertinent'),
-        task: z.string().describe("Consigne précise et autonome pour l'agent"),
-        expected: z.string().optional().describe('Forme du résultat attendu'),
-        why: z.string().describe('Pourquoi cet agent (et ce skill) pour cette étape'),
+        agent: z.string().describe('Identifier of an agent of the team'),
+        skill: z.string().optional().describe('Skill to apply, if relevant'),
+        task: z.string().describe('Precise, self-contained instruction for the agent'),
+        expected: z.string().optional().describe('Shape of the expected result'),
+        why: z.string().describe('Why this agent (and skill) for this step'),
       })).min(1),
     }),
     async run(input, ctx) {
       const mission = await createMission(ctx.business.id, input, { conversationId })
-      ctx.effects.push({ type: 'mission', id: mission.id, label: `Plan proposé : ${mission.title}` })
-      return `Plan enregistré et présenté à l'utilisateur pour validation (mission ${mission.id}). Termine ton tour par un court message qui présente le plan ; n'exécute rien.`
+      ctx.effects.push({ type: 'mission', id: mission.id, label: t('effects.mission', { title: mission.title }) })
+      return `Plan saved and shown to the user for approval (mission ${mission.id}). End your turn with a short message presenting the plan; do not execute anything.`
     },
   })
 }
@@ -410,15 +421,15 @@ function missionProposeTool(conversationId: string | null): ToolImpl {
 function workflowProposeTool(conversationId: string | null): ToolImpl {
   return tool({
     name: 'workflow_propose',
-    label: 'Proposer un workflow',
+    label: 'Propose a workflow',
     group: 'orchestration',
     level: 'prepare',
-    description: "Propose à l'utilisateur une mission à partir d'un workflow du catalogue (plan type). Plus rapide et plus fiable que de reconstruire un plan quand un workflow correspond à la demande.",
+    description: 'Proposes a mission to the user from a catalogue workflow (standard plan). Faster and more reliable than rebuilding a plan when a workflow matches the request.',
     schema: z.object({ workflow: z.string(), params: z.record(z.string(), z.string()).default({}) }),
     async run({ workflow, params }, ctx) {
       const mission = await proposeFromWorkflow(ctx.business.id, workflow, params, { conversationId })
-      ctx.effects.push({ type: 'mission', id: mission.id, label: `Plan proposé : ${mission.title}` })
-      return `Workflow instancié et présenté à l'utilisateur pour validation (mission ${mission.id}).`
+      ctx.effects.push({ type: 'mission', id: mission.id, label: t('effects.mission', { title: mission.title }) })
+      return `Workflow instantiated and shown to the user for approval (mission ${mission.id}).`
     },
   })
 }
@@ -426,23 +437,23 @@ function workflowProposeTool(conversationId: string | null): ToolImpl {
 function questionAskTool(): ToolImpl {
   return tool({
     name: 'question_ask',
-    label: 'Poser une question ciblée',
+    label: 'Ask a targeted question',
     group: 'orchestration',
     level: 'prepare',
-    description: "Enregistre une question ciblée pour l'utilisateur quand une information indispensable manque à la mémoire. Trois questions ouvertes au maximum à la fois ; ne jamais reposer une question déjà posée.",
+    description: 'Records a targeted question for the user when essential information is missing from the memory. At most three open questions at a time; never ask a question that was already asked.',
     schema: z.object({
       topic: z.enum(['identity', 'market', 'offer', 'customers', 'goals', 'processes', 'resources', 'results']),
       question: z.string(),
-      why: z.string().describe('En quoi la réponse débloque le travail'),
+      why: z.string().describe('How the answer unblocks the work'),
       priority: z.number().int().min(1).max(3).default(2),
     }),
     async run({ topic, question, why, priority }, ctx) {
       const open = await db().question.findMany({ where: { businessId: ctx.business.id, status: 'open' } })
-      if (open.some(q => q.question.trim().toLowerCase() === question.trim().toLowerCase())) return 'Cette question est déjà ouverte.'
+      if (open.some(q => q.question.trim().toLowerCase() === question.trim().toLowerCase())) return 'This question is already open.'
       const row = await db().question.create({ data: { businessId: ctx.business.id, topic, question, why, priority } })
       await emit('question.asked', { id: row.id, question }, { businessId: ctx.business.id, actor: 'orchestrator' })
-      ctx.effects.push({ type: 'question', id: row.id, label: `Question : ${question}` })
-      return 'Question enregistrée.'
+      ctx.effects.push({ type: 'question', id: row.id, label: t('effects.question', { question }) })
+      return 'Question saved.'
     },
   })
 }
@@ -450,10 +461,10 @@ function questionAskTool(): ToolImpl {
 function businessUpdateTool(): ToolImpl {
   return tool({
     name: 'business_update',
-    label: "Mettre à jour l'identité",
+    label: 'Update the identity',
     group: 'orchestration',
     level: 'prepare',
-    description: "Met à jour la fiche d'identité du business à partir d'une information donnée par l'utilisateur.",
+    description: "Updates the business identity card from information given by the user.",
     schema: z.object({
       tagline: z.string().optional(),
       activity: z.string().optional(),
@@ -465,10 +476,10 @@ function businessUpdateTool(): ToolImpl {
     }),
     async run(input, ctx) {
       const data = Object.fromEntries(Object.entries(input).filter(([, v]) => typeof v === 'string' && v.trim()))
-      if (!Object.keys(data).length) return 'Aucun champ à mettre à jour.'
+      if (!Object.keys(data).length) return 'No field to update.'
       await db().business.update({ where: { id: ctx.business.id }, data })
       await emit('business.updated', { fields: Object.keys(data) }, { businessId: ctx.business.id, actor: 'orchestrator' })
-      return `Identité mise à jour : ${Object.keys(data).join(', ')}.`
+      return `Identity updated: ${Object.keys(data).join(', ')}.`
     },
   })
 }
@@ -476,16 +487,16 @@ function businessUpdateTool(): ToolImpl {
 function stepReviewTool(missionId: string): ToolImpl {
   return tool({
     name: 'step_review',
-    label: 'Évaluer une étape',
+    label: 'Review a step',
     group: 'orchestration',
     level: 'prepare',
-    description: "Évalue le livrable d'une étape de la mission (1 = inutilisable, 5 = excellent) avec un commentaire factuel. Sert à mesurer la performance des agents.",
+    description: 'Scores the deliverable of a mission step (1 = unusable, 5 = excellent) with a factual comment. Used to measure agent performance.',
     schema: z.object({ task_id: z.string(), score: z.number().int().min(1).max(5), comment: z.string().default('') }),
     async run({ task_id, score, comment }) {
       const run = await db().run.findFirst({ where: { missionId, taskId: task_id }, orderBy: { startedAt: 'desc' } })
-      if (!run) return 'Étape introuvable.'
-      await db().run.update({ where: { id: run.id }, data: { autoScore: score, ...(run.feedback ? {} : { feedback: comment ? `[Orchestrateur] ${comment}` : '' }) } })
-      return 'Évaluation enregistrée.'
+      if (!run) return 'Step not found.'
+      await db().run.update({ where: { id: run.id }, data: { autoScore: score, ...(run.feedback ? {} : { feedback: comment ? `[auto] ${comment}` : '' }) } })
+      return 'Review saved.'
     },
   })
 }
@@ -495,6 +506,7 @@ function stepReviewTool(missionId: string): ToolImpl {
 /** Propose une révision des instructions d'un agent à partir des retours ; soumise à validation. */
 export async function proposeAgentRevision(businessId: string, slug: string) {
   const agent = await db().agent.findUniqueOrThrow({ where: { businessId_slug: { businessId, slug } } })
+  const language = await languageOf(businessId)
   const runs = await db().run.findMany({
     where: { businessId, agentSlug: slug, OR: [{ rating: { not: null } }, { autoScore: { not: null } }, { feedback: { not: '' } }] },
     orderBy: { startedAt: 'desc' },
@@ -502,53 +514,53 @@ export async function proposeAgentRevision(businessId: string, slug: string) {
   })
   const rejected = await db().approval.findMany({ where: { businessId, agentSlug: slug, status: 'rejected', note: { not: '' } }, orderBy: { createdAt: 'desc' }, take: 10 })
   const feedback = [
-    ...runs.map(r => `- Exécution du ${r.startedAt.toISOString().slice(0, 10)} — note utilisateur : ${r.rating ?? 'n/d'}/5 · note orchestrateur : ${r.autoScore ?? 'n/d'}/5${r.feedback ? ` · commentaire : ${r.feedback}` : ''}`),
-    ...rejected.map(a => `- Proposition refusée « ${a.title} » : ${a.note}`),
+    ...runs.map(r => `- Run of ${r.startedAt.toISOString().slice(0, 10)} — user score: ${r.rating ?? 'n/a'}/5 · orchestrator score: ${r.autoScore ?? 'n/a'}/5${r.feedback ? ` · comment: ${r.feedback}` : ''}`),
+    ...rejected.map(a => `- Rejected proposal "${a.title}": ${a.note}`),
   ].join('\n')
-  if (!feedback) throw new Error("Aucun retour enregistré pour cet agent : notez d'abord quelques livrables.")
+  if (!feedback) fail('orchestrator.noFeedback')
 
   let saved: { instructions: string, reason: string } | null = null
   await runAgent({
     businessId,
     agentSlug: 'orchestrator',
     purpose: 'agent.improve',
-    title: `Révision de l'agent ${agent.name}`,
-    task: `Révise les instructions de l'agent « ${agent.name} » (${agent.mission}) à partir des retours ci-dessous. Garde ce qui fonctionne, corrige ce que les retours signalent, reste concis. Enregistre la proposition avec agent_revision_save.\n\n## Instructions actuelles\n${agent.instructions}\n\n## Retours\n${feedback}`,
+    title: tl(language, 'orchestrator.revisionTitle', { name: agent.name }),
+    task: `Revise the instructions of the agent "${agent.name}" (${agent.mission}) based on the feedback below. Keep what works, fix what the feedback points out, stay concise. Keep the instructions in the language they are written in. Save the proposal with agent_revision_save.\n\n## Current instructions\n${agent.instructions}\n\n## Feedback\n${feedback}`,
     onlyTools: ['agent_revision_save'],
     extraTools: [tool({
       name: 'agent_revision_save',
-      label: 'Enregistrer une révision',
+      label: 'Save a revision',
       group: 'orchestration',
       level: 'prepare',
-      description: "Enregistre la proposition de nouvelles instructions pour l'agent. Elle sera soumise à la validation de l'utilisateur.",
-      schema: z.object({ instructions: z.string(), reason: z.string().describe('Ce qui change et pourquoi') }),
+      description: 'Saves the proposed new instructions for the agent. They will be submitted to the user for approval.',
+      schema: z.object({ instructions: z.string(), reason: z.string().describe('What changes and why') }),
       async run(input) {
         saved = input
-        return 'Proposition enregistrée.'
+        return 'Proposal saved.'
       },
     })],
     meta: { instructions: agent.instructions, feedback },
   })
   const proposal = saved as { instructions: string, reason: string } | null
-  if (!proposal) throw new Error("Le modèle n'a pas produit de proposition de révision.")
+  if (!proposal) fail('orchestrator.noRevision')
 
   return createApproval({
     businessId,
     type: 'system',
-    title: `Réviser les instructions de l'agent ${agent.name}`,
+    title: t('orchestrator.revisionApproval', { name: agent.name }),
     summary: proposal.reason,
     payload: {
       content: proposal.instructions,
       previous: agent.instructions,
       execution: { kind: 'agent_revision', agentSlug: slug, instructions: proposal.instructions, reason: proposal.reason },
     },
-    checks: ['Version actuelle conservée : retour arrière possible depuis la fiche de l’agent', `Fondé sur ${runs.length + rejected.length} retour(s) enregistré(s)`],
+    checks: [t('orchestrator.revisionCheck1'), t('orchestrator.revisionCheck2', { n: runs.length + rejected.length })],
     agentSlug: 'orchestrator',
   })
 }
 
 export async function workflowsFor(businessId: string): Promise<(CatalogWorkflow & { available: boolean })[]> {
-  const { workflows } = await catalog()
+  const { workflows } = await catalog(await languageOf(businessId))
   const agents = await db().agent.findMany({ where: { businessId, enabled: true }, select: { slug: true } })
   return workflows.map(w => ({ ...w, available: w.steps.some(s => agents.some(a => a.slug === s.agent)) }))
 }

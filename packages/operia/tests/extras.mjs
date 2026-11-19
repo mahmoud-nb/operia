@@ -45,10 +45,10 @@ await api('POST', `/approvals/${proposal.id}/decide`, { action: 'approve' })
 await sleep(1200)
 let agent = await api('GET', '/agents/account-analyst')
 const approvalAfter = (await api('GET', '/approvals?status=history')).items.find(a => a.id === proposal.id)
-ok('révision appliquée', { version: agent.agent.version, versions: agent.versions.length, approval: approvalAfter?.status, ajout: agent.agent.instructions.includes('Ajustements') })
+ok('révision appliquée', { version: agent.agent.version, versions: agent.versions.length, approval: approvalAfter?.status, ajout: /Adjustments|Ajustements/.test(agent.agent.instructions) })
 await api('POST', '/agents/account-analyst/rollback', { version: 1 })
 agent = await api('GET', '/agents/account-analyst')
-ok('retour arrière', { version: agent.agent.version, restauré: !agent.agent.instructions.includes('Ajustements') })
+ok('retour arrière', { version: agent.agent.version, restauré: !/Adjustments|Ajustements/.test(agent.agent.instructions) })
 
 // Tâche du roadmap lancée directement
 const tasks = await api('GET', '/tasks')
@@ -91,3 +91,35 @@ await api('DELETE', `/connectors/${slug}`)
 const full = await api('GET', '/business')
 await api('DELETE', `/business?confirm=${full.code}`)
 ok('business supprimé', (await api('GET', '/state')).businesses.length)
+
+// Langues : contenu installé dans la langue de travail, messages dans la langue de l'interface
+const check = (label, condition, detail) => {
+  if (!condition) throw new Error(`${label} : ${JSON.stringify(detail)}`)
+  ok(label, detail)
+}
+const previous = (await api('GET', '/state')).locale
+const fr = await api('POST', '/businesses', { name: 'Test Langue FR', activity: 'Boutique en ligne de thé bio.', language: 'fr' })
+business = fr.id
+const frAgents = (await api('GET', '/agents')).agents
+check('agents installés en français', frAgents.some(a => a.name === 'Orchestrateur'), frAgents.map(a => a.name).slice(0, 3))
+await api('DELETE', `/business?confirm=${fr.code}`)
+
+const ar = await api('POST', '/businesses', { name: 'Test Langue AR', activity: 'متجر إلكتروني لبيع الشاي العضوي.', language: 'ar' })
+business = ar.id
+check('template suggéré depuis une activité en arabe', ar.template === 'ecommerce', ar.template)
+const arAgents = (await api('GET', '/agents')).agents
+check('agents installés en arabe', arAgents.some(a => a.name === 'المنسّق'), arAgents.map(a => a.name).slice(0, 3))
+const arDecision = await api('POST', '/discovery/extract').then(() => api('GET', '/questions?status=open'))
+check('questions de simulation en arabe', arDecision.some(q => /[\u0600-\u06FF]/.test(q.question)), arDecision.map(q => q.question).slice(0, 1))
+
+await api('PUT', '/settings/locale', { locale: 'ar' })
+check('langue de l\'interface enregistrée', (await api('GET', '/state')).locale === 'ar', 'ar')
+const arError = await api('POST', '/tasks', { title: '' }).catch(e => e.message)
+check('erreur serveur traduite', /[\u0600-\u06FF]/.test(arError), arError)
+await api('PUT', '/settings/locale', { locale: 'en' })
+const enError = await api('POST', '/tasks', { title: '' }).catch(e => e.message)
+check('erreur serveur en anglais', enError.includes('A task needs a title'), enError)
+const invalid = await api('PUT', '/settings/locale', { locale: 'xx' }).catch(e => e.message)
+check('langue inconnue refusée', invalid.includes('Unknown language'), invalid)
+await api('PUT', '/settings/locale', { locale: previous || 'en' })
+await api('DELETE', `/business?confirm=${ar.code}`)

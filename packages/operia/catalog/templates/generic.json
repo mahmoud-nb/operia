@@ -1,14 +1,18 @@
 {
   "id": "generic",
-  "name": "Générique",
-  "description": "Point de départ polyvalent pour toute activité : stratégie, marketing, ventes et planification.",
+  "name": { "en": "General", "fr": "Générique", "ar": "عام" },
+  "description": {
+    "en": "Versatile starting point for any activity: strategy, marketing, sales and planning.",
+    "fr": "Point de départ polyvalent pour toute activité : stratégie, marketing, ventes et planification.",
+    "ar": "نقطة انطلاق متعددة الاستخدامات لأي نشاط: الاستراتيجية والتسويق والمبيعات والتخطيط."
+  },
   "keywords": [],
   "agents": ["product-strategist", "market-analyst", "lead-researcher", "account-analyst", "content-strategist", "social-media-manager", "planner"],
   "extraSkills": [],
   "kpis": [
-    { "name": "Nouveaux clients", "metric": "clients / mois", "hint": "Nombre de clients gagnés chaque mois." },
-    { "name": "Prospects qualifiés", "metric": "prospects / mois", "hint": "Prospects ayant un score de qualification suffisant." },
-    { "name": "Chiffre d'affaires", "metric": "€ / mois", "hint": "Revenu mensuel." }
+    { "name": { "en": "New customers", "fr": "Nouveaux clients", "ar": "عملاء جدد" }, "metric": { "en": "customers / month", "fr": "clients / mois", "ar": "عميل / شهر" }, "hint": { "en": "Number of customers won each month.", "fr": "Nombre de clients gagnés chaque mois.", "ar": "عدد العملاء المكسوبين كل شهر." } },
+    { "name": { "en": "Qualified prospects", "fr": "Prospects qualifiés", "ar": "عملاء محتملون مؤهَّلون" }, "metric": { "en": "prospects / month", "fr": "prospects / mois", "ar": "عميل محتمل / شهر" }, "hint": { "en": "Prospects with a high enough qualification score.", "fr": "Prospects ayant un score de qualification suffisant.", "ar": "العملاء المحتملون الحاصلون على نقاط تأهيل كافية." } },
+    { "name": { "en": "Revenue", "fr": "Chiffre d'affaires", "ar": "رقم المبيعات" }, "metric": { "en": "amount / month", "fr": "€ / mois", "ar": "المبلغ / شهر" }, "hint": { "en": "Monthly revenue.", "fr": "Revenu mensuel.", "ar": "الإيرادات الشهرية." } }
   ],
   "workflows": ["client-acquisition", "content-week", "prospect-qualification", "competitor-watch", "roadmap-review"],
   "memoryHints": {}

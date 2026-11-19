@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif;
   --color-brand-50: #eef4ff;
   --color-brand-100: #dbe6ff;
   --color-brand-200: #bdd1ff;
@@ -116,18 +116,35 @@ body {
 .prose-op h3 { font-size: 1rem; font-weight: 600; margin: 1em 0 0.4em; }
 .prose-op h1:first-child, .prose-op h2:first-child, .prose-op h3:first-child { margin-top: 0; }
 .prose-op p { margin: 0.55em 0; }
-.prose-op ul { list-style: disc; padding-left: 1.3em; margin: 0.5em 0; }
-.prose-op ol { list-style: decimal; padding-left: 1.3em; margin: 0.5em 0; }
+.prose-op ul { list-style: disc; padding-inline-start: 1.3em; margin: 0.5em 0; }
+.prose-op ol { list-style: decimal; padding-inline-start: 1.3em; margin: 0.5em 0; }
 .prose-op li { margin: 0.2em 0; }
 .prose-op a { color: var(--color-brand-500); text-decoration: underline; }
 .prose-op code { background: var(--surface-2); border-radius: 4px; padding: 0.1em 0.35em; font-size: 0.85em; }
 .prose-op pre { background: var(--surface-2); border-radius: 8px; padding: 0.8em 1em; overflow-x: auto; margin: 0.7em 0; }
 .prose-op pre code { background: transparent; padding: 0; }
-.prose-op blockquote { border-left: 3px solid var(--border); padding-left: 0.9em; color: var(--muted); margin: 0.6em 0; }
+.prose-op blockquote { border-inline-start: 3px solid var(--border); padding-inline-start: 0.9em; color: var(--muted); margin: 0.6em 0; }
 .prose-op table { border-collapse: collapse; width: 100%; margin: 0.7em 0; font-size: 0.85rem; }
-.prose-op th, .prose-op td { border: 1px solid var(--border); padding: 0.35em 0.6em; text-align: left; }
+.prose-op th, .prose-op td { border: 1px solid var(--border); padding: 0.35em 0.6em; text-align: start; }
 .prose-op th { background: var(--surface-2); }
 .prose-op hr { border-color: var(--border); margin: 1em 0; }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+/* Arabe : interligne plus généreux et pas d'espacement de lettres (lisibilité des liaisons). */
+:lang(ar) body,
+[dir="rtl"] body {
+  line-height: 1.65;
+}
+[dir="rtl"] .uppercase {
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Les blocs de code et identifiants techniques restent de gauche à droite. */
+[dir="rtl"] code,
+[dir="rtl"] pre,
+[dir="rtl"] .font-mono {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

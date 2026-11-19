@@ -1,24 +1,24 @@
 ---
 name: market-analysis
-title: Analyse de marché
-description: Délimiter le marché, identifier les segments porteurs et les meilleures pistes de prospection.
+title: Market analysis
+description: Define the market, identify promising segments and the best prospecting leads.
 category: product
 tools: web_search, web_fetch, entity_save
 ---
-## Quand l'utiliser
-Pour choisir où concentrer l'effort commercial, ou évaluer un nouveau segment.
+## When to use it
+To choose where to focus the sales effort, or to assess a new segment.
 
-## Procédure
-1. **Périmètre** : quel besoin, quels acheteurs, quelle zone.
-2. **Segments** : découper par secteur, taille ou usage ; pour chacun, besoin, capacité à payer, accessibilité.
-3. **Dynamique** : tendances, réglementation, événements qui créent de la demande.
-4. **Pistes de prospection** : pour les deux ou trois segments retenus, où trouver les acheteurs (communautés, salons, annuaires, partenaires prescripteurs).
-5. **Enregistrer** segments et opportunités (`entity_save`, types `segment` et `opportunity`).
+## Procedure
+1. **Scope**: which need, which buyers, which area.
+2. **Segments**: split by sector, size or use; for each, need, ability to pay, accessibility.
+3. **Dynamics**: trends, regulation, events that create demand.
+4. **Prospecting leads**: for the two or three selected segments, where to find buyers (communities, trade shows, directories, referral partners).
+5. **Save** segments and opportunities (`entity_save`, types `segment` and `opportunity`).
 
-## Critères de qualité
-- Segments suffisamment précis pour lancer une recherche de prospects.
-- Chaque chiffre a une source ou est étiqueté « estimation ».
-- Classement argumenté des segments.
+## Quality criteria
+- Segments precise enough to start a prospect search.
+- Every figure has a source or is labelled "estimate".
+- A reasoned ranking of the segments.
 
-## Format attendu
-Synthèse · tableau des segments (besoin, taille estimée, accessibilité, priorité) · pistes de prospection par segment · risques.
+## Expected format
+Summary · segments table (need, estimated size, accessibility, priority) · prospecting leads per segment · risks.

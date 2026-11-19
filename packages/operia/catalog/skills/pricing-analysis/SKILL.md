@@ -1,25 +1,25 @@
 ---
 name: pricing-analysis
-title: Analyse tarifaire
-description: Évaluer et structurer la tarification — modèle, niveaux de prix, comparaison au marché et effet sur la rentabilité.
+title: Pricing analysis
+description: Assess and structure pricing — model, price levels, market comparison and effect on profitability.
 category: product
 tools: memory_search, web_fetch
 ---
-## Quand l'utiliser
-Pour définir des tarifs, les revoir, ou comprendre pourquoi une offre se vend mal.
+## When to use it
+To set prices, review them, or understand why an offer sells poorly.
 
-## Procédure
-1. **Unité de valeur** : ce pour quoi le client paie réellement (utilisateur, volume, résultat, projet).
-2. **Références** : prix des concurrents et des alternatives, relevés sur leurs sites.
-3. **Coûts** : coût de revient connu ou estimé, marge visée.
-4. **Structure** : formules proposées, ce qui les distingue, logique de montée en gamme.
-5. **Scénarios** : effet d'un prix bas, médian, haut sur le revenu et la marge, avec hypothèses de volume.
-6. **Recommandation** : une structure, ses risques, la façon de la tester.
+## Procedure
+1. **Value unit**: what the customer really pays for (user, volume, outcome, project).
+2. **References**: prices of competitors and alternatives, taken from their websites.
+3. **Costs**: known or estimated cost price, target margin.
+4. **Structure**: proposed plans, what sets them apart, upgrade logic.
+5. **Scenarios**: effect of a low, median and high price on revenue and margin, with volume assumptions.
+6. **Recommendation**: one structure, its risks, how to test it.
 
-## Critères de qualité
-- Les prix concurrents sont datés et sourcés.
-- Les hypothèses de volume sont visibles.
-- La recommandation est cohérente avec la cible et le positionnement.
+## Quality criteria
+- Competitor prices are dated and sourced.
+- Volume assumptions are visible.
+- The recommendation is consistent with the target and the positioning.
 
-## Format attendu
-Synthèse · tableau comparatif du marché · structure recommandée · scénarios chiffrés · plan de test.
+## Expected format
+Summary · market comparison table · recommended structure · costed scenarios · test plan.

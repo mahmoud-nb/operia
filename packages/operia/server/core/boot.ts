@@ -1,8 +1,9 @@
 import { registerSystemExecutors } from './agents'
 import { catalog } from './catalog'
-import { db, migrate } from './db'
+import { db, getSetting, migrate } from './db'
 import { seedProviders } from './gateway'
 import { startHooks } from './hooks'
+import { DEFAULT_LOCALE, setUiLocaleCache, t } from './i18n'
 import { registerMcpExecutor } from './mcp/client'
 import { BRAND, homeDir } from './paths'
 
@@ -12,7 +13,8 @@ import { BRAND, homeDir } from './paths'
 let ready: Promise<void> | null = null
 
 async function seedConnectors(): Promise<void> {
-  const { connectors } = await catalog()
+  // Valeurs de référence en anglais ; l'API les présente dans la langue de l'interface.
+  const { connectors } = await catalog('en')
   for (const connector of connectors) {
     await db().connector.upsert({
       where: { slug: connector.slug },
@@ -34,15 +36,17 @@ async function seedConnectors(): Promise<void> {
 export function boot(): Promise<void> {
   ready ??= (async () => {
     const applied = await migrate()
-    if (applied.length) console.log(`[${BRAND.slug}] migrations appliquées : ${applied.join(', ')}`)
+    if (applied.length) console.log(`[${BRAND.slug}] migrations: ${applied.join(', ')}`)
+    setUiLocaleCache(await getSetting('ui.locale', DEFAULT_LOCALE))
     await seedProviders()
     await seedConnectors()
     registerMcpExecutor()
     registerSystemExecutors()
     startHooks()
     // Une exécution interrompue par un arrêt du serveur ne doit pas rester « en cours ».
-    await db().run.updateMany({ where: { status: 'running' }, data: { status: 'failed', error: 'Interrompu par un arrêt du serveur.', finishedAt: new Date() } })
-    await db().task.updateMany({ where: { status: 'in_progress', missionId: { not: null } }, data: { status: 'failed', output: 'Interrompu par un arrêt du serveur.' } })
+    const interrupted = t('errors.interrupted')
+    await db().run.updateMany({ where: { status: 'running' }, data: { status: 'failed', error: interrupted, finishedAt: new Date() } })
+    await db().task.updateMany({ where: { status: 'in_progress', missionId: { not: null } }, data: { status: 'failed', output: interrupted } })
     await db().mission.updateMany({ where: { status: { in: ['running', 'approved'] } }, data: { status: 'failed' } })
     console.log(`[${BRAND.slug}] workspace : ${homeDir()}`)
   })().catch((error) => {

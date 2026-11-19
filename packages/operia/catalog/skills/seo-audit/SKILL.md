@@ -1,24 +1,24 @@
 ---
 name: seo-audit
-title: Audit SEO
-description: Analyser la visibilité du site dans les moteurs de recherche et prioriser les mots-clés, contenus et corrections.
+title: SEO audit
+description: Analyse the website's visibility in search engines and prioritise keywords, content and fixes.
 category: marketing
 tools: web_fetch, web_search
 ---
-## Quand l'utiliser
-Pour lancer ou relancer l'acquisition par la recherche naturelle.
+## When to use it
+To start or restart acquisition through organic search.
 
-## Procédure
-1. **Pages clés** : pour l'accueil, l'offre et les tarifs, relever balise titre, description, titres de section, clarté du sujet.
-2. **Intentions de recherche** : ce que tapent les segments cibles à chaque étape (comprendre un problème, comparer des solutions, choisir).
-3. **Écarts de contenu** : questions sans page dédiée, comparatifs absents, pages trop minces.
-4. **Concurrence** : qui apparaît sur les requêtes prioritaires et avec quel type de contenu.
-5. **Priorisation** : classer par impact attendu et effort.
+## Procedure
+1. **Key pages**: for the home, offer and pricing pages, record the title tag, description, section headings and clarity of the subject.
+2. **Search intents**: what the target segments type at each stage (understanding a problem, comparing solutions, choosing).
+3. **Content gaps**: questions without a dedicated page, missing comparisons, thin pages.
+4. **Competition**: who shows up for the priority queries and with what kind of content.
+5. **Prioritisation**: rank by expected impact and effort.
 
-## Critères de qualité
-- Constats vérifiés sur les pages réelles.
-- Aucune statistique de volume ou de position non vérifiée.
-- Recommandations formulées en actions (créer telle page, réécrire tel titre).
+## Quality criteria
+- Findings checked on the real pages.
+- No unverified volume or ranking statistics.
+- Recommendations worded as actions (create this page, rewrite that title).
 
-## Format attendu
-Synthèse · tableau des pages auditées · liste de mots-clés par intention · dix actions priorisées.
+## Expected format
+Summary · table of audited pages · keyword list by intent · ten prioritised actions.

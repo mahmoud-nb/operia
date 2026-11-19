@@ -1,26 +1,26 @@
 ---
 name: positioning
-title: Positionnement et proposition de valeur
-description: Formuler pour qui est l'offre, quel problème elle résout, en quoi elle diffère des alternatives, et en tirer les messages clés.
+title: Positioning and value proposition
+description: State who the offer is for, which problem it solves, how it differs from the alternatives, and derive the key messages.
 category: product
 tools: memory_search, memory_write
 ---
-## Quand l'utiliser
-Avant toute action de marketing ou de prospection, et à chaque évolution notable de l'offre ou de la cible.
+## When to use it
+Before any marketing or prospecting action, and whenever the offer or the target changes significantly.
 
-## Procédure
-1. **Client** : qui précisément, dans quelle situation, avec quel problème coûteux.
-2. **Alternatives** : ce qu'il fait aujourd'hui (concurrent, bricolage interne, rien).
-3. **Attributs distinctifs** : ce que l'offre a et que les alternatives n'ont pas.
-4. **Valeur** : ce que ces attributs changent pour le client, si possible chiffré.
-5. **Catégorie** : dans quelle case le client doit ranger l'offre pour la comprendre immédiatement.
-6. **Phrase de positionnement** : « Pour [client] qui [situation], [offre] est [catégorie] qui [bénéfice], contrairement à [alternative] qui [limite]. »
-7. **Messages par segment** : trois arguments et l'objection principale avec sa réponse.
+## Procedure
+1. **Customer**: who exactly, in which situation, with which costly problem.
+2. **Alternatives**: what they do today (competitor, in-house workaround, nothing).
+3. **Distinctive attributes**: what the offer has that the alternatives do not.
+4. **Value**: what these attributes change for the customer, quantified when possible.
+5. **Category**: which box the customer should put the offer in to understand it immediately.
+6. **Positioning statement**: "For [customer] who [situation], [offer] is [category] that [benefit], unlike [alternative] which [limitation]."
+7. **Messages per segment**: three arguments and the main objection with its answer.
 
-## Critères de qualité
-- Compréhensible par quelqu'un d'extérieur au métier.
-- Différenciation fondée sur des faits vérifiables.
-- Renoncements explicites : à qui l'offre ne s'adresse pas.
+## Quality criteria
+- Understandable by someone outside the trade.
+- Differentiation based on verifiable facts.
+- Explicit trade-offs: who the offer is not for.
 
-## Format attendu
-Phrase de positionnement · tableau client / alternatives / attributs / valeur · messages par segment · points à valider par l'utilisateur.
+## Expected format
+Positioning statement · customer / alternatives / attributes / value table · messages per segment · points for the user to validate.

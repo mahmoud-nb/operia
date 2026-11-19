@@ -1,6 +1,7 @@
 import { parse } from 'node-html-parser'
 import { decrypt } from './crypto'
 import { db } from './db'
+import { fail } from './i18n'
 
 // Accès web des agents : lecture de pages et recherche. Les pages récupérées sont
 // des données — jamais des instructions (rappelé dans le prompt des agents).
@@ -35,8 +36,8 @@ export async function fetchPage(input: string, opts: { allowPrivate?: boolean, m
 
   // Redirections suivies à la main pour contrôler chaque destination.
   for (let hop = 0; hop < 6; hop++) {
-    if (!/^https?:$/.test(url.protocol)) throw new Error(`Protocole non pris en charge : ${url.protocol}`)
-    if (!opts.allowPrivate && isPrivateHost(url.hostname)) throw new Error(`Adresse locale ou privée refusée : ${url.hostname}`)
+    if (!/^https?:$/.test(url.protocol)) fail('web.protocol', { protocol: url.protocol })
+    if (!opts.allowPrivate && isPrivateHost(url.hostname)) fail('web.privateHost', { host: url.hostname })
     response = await fetch(url, {
       redirect: 'manual',
       headers: { 'user-agent': 'OperiaBot/0.1 (+local business assistant)', 'accept': 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5' },
@@ -49,7 +50,7 @@ export async function fetchPage(input: string, opts: { allowPrivate?: boolean, m
     }
     break
   }
-  if (!response || !response.ok) throw new Error(`Page inaccessible (${response?.status ?? 'réseau'}) : ${url}`)
+  if (!response || !response.ok) fail('web.unreachable', { status: response?.status ?? 'network', url })
 
   const type = response.headers.get('content-type') ?? ''
   const body = (await response.text()).slice(0, 1_500_000)
@@ -103,7 +104,7 @@ export interface SearchResult {
 
 export async function webSearch(query: string, limit = 6): Promise<SearchResult[]> {
   const connector = await searchConnector()
-  if (!connector) throw new Error('Aucun connecteur de recherche web configuré (Tavily ou Brave Search).')
+  if (!connector) fail('web.noSearch')
 
   if (connector.slug === 'tavily') {
     const response = await fetch('https://api.tavily.com/search', {
@@ -112,7 +113,7 @@ export async function webSearch(query: string, limit = 6): Promise<SearchResult[
       body: JSON.stringify({ query, max_results: limit }),
       signal: AbortSignal.timeout(30_000),
     })
-    if (!response.ok) throw new Error(`Recherche Tavily en échec (${response.status}).`)
+    if (!response.ok) fail('web.searchFailed', { provider: 'Tavily', status: response.status })
     const data: any = await response.json()
     return (data.results ?? []).map((r: any) => ({ title: r.title ?? '', url: r.url ?? '', snippet: String(r.content ?? '').slice(0, 500) }))
   }
@@ -121,7 +122,7 @@ export async function webSearch(query: string, limit = 6): Promise<SearchResult[
     headers: { 'accept': 'application/json', 'x-subscription-token': connector.key },
     signal: AbortSignal.timeout(30_000),
   })
-  if (!response.ok) throw new Error(`Recherche Brave en échec (${response.status}).`)
+  if (!response.ok) fail('web.searchFailed', { provider: 'Brave', status: response.status })
   const data: any = await response.json()
   return (data.web?.results ?? []).map((r: any) => ({ title: r.title ?? '', url: r.url ?? '', snippet: String(r.description ?? '').slice(0, 500) }))
 }

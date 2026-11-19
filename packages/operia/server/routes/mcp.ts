@@ -6,7 +6,7 @@ import { buildMcpServer } from '../core/mcp/server'
 export default defineEventHandler(async (event) => {
   if (event.method !== 'POST') {
     setResponseStatus(event, 405)
-    return { jsonrpc: '2.0', error: { code: -32000, message: 'Méthode non autorisée : utilisez POST.' }, id: null }
+    return { jsonrpc: '2.0', error: { code: -32000, message: 'Method not allowed: use POST.' }, id: null }
   }
   const body = await readBody(event)
   const server = buildMcpServer()

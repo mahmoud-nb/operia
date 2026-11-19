@@ -33,6 +33,10 @@ Operia fonctionne avec Claude (Anthropic), OpenAI, Gemini, Mistral, DeepSeek, Gr
 
 Sans clé API, le **mode simulation** permet de parcourir tout le circuit avec des gabarits, hors ligne et sans coût.
 
+## Langues
+
+L'interface est disponible en **anglais** (par défaut), **français** et **arabe** (affichage de droite à gauche) ; la langue se choisit dans *Réglages › Préférences*. Chaque business a en plus sa **langue de travail** : les agents y rédigent livrables, publications et mémoire, quelle que soit la langue de l'interface.
+
 ## Commandes
 
 | Commande | Rôle |

@@ -1,26 +1,26 @@
 ---
 name: outreach-email
-title: Email de prospection
-description: Rédiger un email de prise de contact ou de relance court, personnalisé et honnête, soumis à validation avant tout envoi.
+title: Outreach email
+description: Write a short, personalised and honest first-contact or follow-up email, submitted for approval before anything is sent.
 category: sales
 tools: submit_for_approval
 ---
-## Quand l'utiliser
-Pour un premier contact à froid ou une relance, à partir d'une fiche prospect.
+## When to use it
+For a cold first contact or a follow-up, based on a prospect profile.
 
-## Procédure
-1. **Objet** : six mots au plus, spécifique, sans majuscules abusives ni fausse urgence.
-2. **Accroche** : un fait réel sur le destinataire (actualité, publication, contexte).
-3. **Problème** : une phrase sur la difficulté probable, dans ses mots.
-4. **Apport** : ce que l'offre change concrètement, une preuve si la mémoire en contient.
-5. **Suite** : une question simple ou une proposition légère (pas de « créneau de 30 minutes » imposé).
-6. Soumettre avec `submit_for_approval` type `email`, en indiquant destinataire et vérifications.
+## Procedure
+1. **Subject**: six words at most, specific, no shouting capitals and no fake urgency.
+2. **Opening**: a real fact about the recipient (news, post, context).
+3. **Problem**: one sentence on the likely difficulty, in their words.
+4. **Contribution**: what the offer concretely changes, with a proof if the memory has one.
+5. **Next step**: a simple question or a light proposal (no imposed "30-minute slot").
+6. Submit with `submit_for_approval` type `email`, stating the recipient and the checks made.
 
-## Critères de qualité
-- Moins de 120 mots, lisible sur téléphone.
-- Aucune formule creuse (« j'espère que vous allez bien », « je me permets »).
-- Rien d'affirmé qui ne soit dans la mémoire.
-- Une seule demande.
+## Quality criteria
+- Under 120 words, readable on a phone.
+- No empty phrases ("I hope this finds you well", "I'm reaching out").
+- Nothing claimed that is not in the memory.
+- A single request.
 
-## Format attendu
-Objet, puis corps du message. En dessous, hors message : pourquoi cet angle, et la relance prévue à J+5.
+## Expected format
+Subject, then message body. Below it, outside the message: why this angle, and the follow-up planned at D+5.

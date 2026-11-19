@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { decrypt } from '../crypto'
 import { db } from '../db'
 import { createApproval, registerExecutor } from '../governance'
+import { fail, t } from '../i18n'
 import { BRAND } from '../paths'
 import type { ToolImpl } from '../tools'
 
@@ -37,17 +38,17 @@ async function connect(slug: string): Promise<Client> {
   if (existing) return existing
 
   const row = await db().connector.findUniqueOrThrow({ where: { slug } })
-  if (row.kind !== 'mcp') throw new Error(`Le connecteur « ${row.name} » n'est pas un serveur MCP.`)
+  if (row.kind !== 'mcp') fail('mcp.notMcp', { name: row.name })
   const config = row.config as Record<string, any>
   const secrets = parseSecret(row.secret)
 
   const client = new Client({ name: BRAND.slug, version: BRAND.version })
   if (config.transport === 'http') {
-    if (!config.url) throw new Error('Adresse du serveur MCP manquante.')
+    if (!config.url) fail('mcp.missingUrl')
     await client.connect(new StreamableHTTPClientTransport(new URL(config.url), { requestInit: { headers: secrets } }))
   }
   else {
-    if (!config.command) throw new Error('Commande du serveur MCP manquante.')
+    if (!config.command) fail('mcp.missingCommand')
     const env = Object.fromEntries(Object.entries({ ...process.env, ...secrets }).filter(([, v]) => typeof v === 'string')) as Record<string, string>
     await client.connect(new StdioClientTransport({ command: String(config.command), args: (config.args ?? []).map(String), env }))
   }
@@ -95,8 +96,8 @@ export async function callConnectorTool(slug: string, name: string, args: Record
   const result = await client.callTool({ name, arguments: args })
   const parts = Array.isArray(result.content) ? result.content : []
   const text = parts.map((part: any) => (part.type === 'text' ? part.text : `[${part.type}]`)).join('\n')
-  if (result.isError) throw new Error(text || 'Le connecteur a renvoyé une erreur.')
-  return text || 'Action réalisée.'
+  if (result.isError) throw new Error(text || t('mcp.toolError'))
+  return text || t('mcp.done')
 }
 
 /** Outils des connecteurs attribués à un agent, enveloppés dans la gouvernance. */
@@ -109,7 +110,7 @@ export async function connectorTools(slugs: string[]): Promise<ToolImpl[]> {
       tools.push({
         name: `mcp__${row.slug}__${def.name}`.replace(/[^\w-]/g, '_').slice(0, 64),
         label: `${row.name} · ${def.name}`,
-        description: `[Connecteur ${row.name}${def.level === 'execute' ? ' — soumis à validation humaine' : ''}] ${def.description}`.slice(0, 1000),
+        description: `[Connector ${row.name}${def.level === 'execute' ? ' — requires human approval' : ''}] ${def.description}`.slice(0, 1000),
         level: def.level === 'read' ? 'read' : 'execute',
         group: 'connector',
         schema: z.record(z.string(), z.any()),
@@ -120,15 +121,15 @@ export async function connectorTools(slugs: string[]): Promise<ToolImpl[]> {
             businessId: ctx.business.id,
             type: 'tool',
             title: `${row.name} : ${def.name}`,
-            summary: `L'agent ${ctx.agent.name} demande à exécuter « ${def.name} » via le connecteur ${row.name}.`,
+            summary: t('mcp.approvalSummary', { agent: ctx.agent.name, tool: def.name, connector: row.name }),
             payload: { execution: { kind: 'mcp', connector: row.slug, tool: def.name, args: input }, content: JSON.stringify(input, null, 2) },
             agentSlug: ctx.agent.slug,
             missionId: ctx.missionId,
             taskId: ctx.taskId,
             runId: ctx.runId,
           })
-          ctx.effects.push({ type: 'approval', id: approval.id, label: `À valider : ${row.name} · ${def.name}` })
-          return `Action préparée et soumise à la validation de l'utilisateur (référence ${approval.id}). Elle n'est pas encore exécutée.`
+          ctx.effects.push({ type: 'approval', id: approval.id, label: t('effects.approval', { title: `${row.name} · ${def.name}` }) })
+          return `Action prepared and submitted for the user's approval (reference ${approval.id}). It has not been executed yet.`
         },
       } as ToolImpl)
     }

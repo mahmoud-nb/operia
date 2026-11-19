@@ -2,6 +2,7 @@
 import { Activity, BookOpen, Bot, Brain, ChevronsUpDown, LayoutDashboard, Lightbulb, ListChecks, MessageSquare, Moon, Network, Plug, Plus, ScrollText, Settings, ShieldCheck, Sun, Zap } from 'lucide-vue-next'
 
 const { state, business, currentId, toasts, api, refresh, select } = useApp()
+const { t } = useI18n()
 const route = useRoute()
 
 const counts = ref({ approvals: 0, insights: 0 })
@@ -11,32 +12,32 @@ const dark = ref(false)
 
 const groups = [
   {
-    label: 'Pilotage',
+    label: 'nav.groups.pilot',
     items: [
-      { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
-      { to: '/chat', label: 'Orchestrateur', icon: MessageSquare },
-      { to: '/approvals', label: 'Validations', icon: ShieldCheck, badge: 'approvals' },
-      { to: '/activity', label: "Centre d'activité", icon: Activity },
-      { to: '/tasks', label: 'Roadmap & tâches', icon: ListChecks },
-      { to: '/advisor', label: 'Conseils', icon: Lightbulb, badge: 'insights' },
+      { to: '/', label: 'nav.dashboard', icon: LayoutDashboard },
+      { to: '/chat', label: 'nav.chat', icon: MessageSquare },
+      { to: '/approvals', label: 'nav.approvals', icon: ShieldCheck, badge: 'approvals' },
+      { to: '/activity', label: 'nav.activity', icon: Activity },
+      { to: '/tasks', label: 'nav.tasks', icon: ListChecks },
+      { to: '/advisor', label: 'nav.advisor', icon: Lightbulb, badge: 'insights' },
     ],
   },
   {
-    label: 'Business',
+    label: 'nav.groups.business',
     items: [
-      { to: '/architecture', label: 'Architecture', icon: Network },
-      { to: '/memory', label: 'Mémoire', icon: Brain },
-      { to: '/agents', label: 'Agent Studio', icon: Bot },
-      { to: '/automation', label: 'Automatisations', icon: Zap },
-      { to: '/connectors', label: 'Connecteurs', icon: Plug },
+      { to: '/architecture', label: 'nav.architecture', icon: Network },
+      { to: '/memory', label: 'nav.memory', icon: Brain },
+      { to: '/agents', label: 'nav.agents', icon: Bot },
+      { to: '/automation', label: 'nav.automation', icon: Zap },
+      { to: '/connectors', label: 'nav.connectors', icon: Plug },
     ],
   },
   {
-    label: 'Suivi',
+    label: 'nav.groups.tracking',
     items: [
-      { to: '/journal', label: "Journal d'activités", icon: ScrollText },
-      { to: '/docs', label: 'Documentation', icon: BookOpen },
-      { to: '/settings', label: 'Réglages', icon: Settings },
+      { to: '/journal', label: 'nav.journal', icon: ScrollText },
+      { to: '/docs', label: 'nav.docs', icon: BookOpen },
+      { to: '/settings', label: 'nav.settings', icon: Settings },
     ],
   },
 ] as const
@@ -105,36 +106,36 @@ useLiveRaw((event) => {
 
 <template>
   <div class="flex h-full">
-    <aside class="flex w-60 shrink-0 flex-col border-r" style="background: var(--surface); border-color: var(--border)">
+    <aside class="flex w-60 shrink-0 flex-col border-e" style="background: var(--surface); border-color: var(--border)">
       <div class="flex items-center gap-2.5 px-4 pt-4 pb-3">
         <div class="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">O</div>
         <div class="leading-tight">
           <p class="text-sm font-semibold">{{ state?.brand.name ?? 'Operia' }}</p>
-          <p class="muted text-[11px]">Business Operating System</p>
+          <p class="muted text-[11px]">{{ t('app.tagline') }}</p>
         </div>
       </div>
 
       <div ref="switcherEl" class="relative px-3 pb-2">
-        <button class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm" style="border-color: var(--border)" aria-haspopup="menu" :aria-expanded="switcher" @click="switcher = !switcher">
+        <button class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-start text-sm" style="border-color: var(--border)" aria-haspopup="menu" :aria-expanded="switcher" @click="switcher = !switcher">
           <span class="min-w-0">
-            <span class="block truncate font-medium">{{ business?.name ?? 'Aucun business' }}</span>
-            <span class="muted block truncate text-[11px]">{{ business ? STATUS_LABELS[business.status]?.label : 'Créer un business' }}</span>
+            <span class="block truncate font-medium">{{ business?.name ?? t('nav.noBusiness') }}</span>
+            <span class="muted block truncate text-[11px]">{{ business ? statusLabel(business.status) : t('nav.createBusiness') }}</span>
           </span>
           <ChevronsUpDown class="muted size-4 shrink-0" />
         </button>
         <div v-if="switcher" class="card absolute inset-x-3 top-full z-20 mt-1 py-1 shadow-xl">
-          <button v-for="item in state?.businesses" :key="item.id" class="block w-full truncate px-3 py-1.5 text-left text-sm hover:bg-[var(--surface-2)]" :class="item.id === currentId ? 'font-semibold' : ''" @click="choose(item.id)">
+          <button v-for="item in state?.businesses" :key="item.id" class="block w-full truncate px-3 py-1.5 text-start text-sm hover:bg-[var(--surface-2)]" :class="item.id === currentId ? 'font-semibold' : ''" @click="choose(item.id)">
             {{ item.name }}
           </button>
           <NuxtLink to="/onboarding?new=1" class="row-sep flex items-center gap-2 px-3 py-2 text-sm text-brand-600 dark:text-brand-300" @click="switcher = false">
-            <Plus class="size-4" /> Nouveau business
+            <Plus class="size-4" /> {{ t('nav.newBusiness') }}
           </NuxtLink>
         </div>
       </div>
 
       <nav class="flex-1 overflow-y-auto px-3 pb-3">
         <div v-for="group in groups" :key="group.label" class="mt-3">
-          <p class="muted px-2 pb-1 text-[11px] font-semibold tracking-wide uppercase">{{ group.label }}</p>
+          <p class="muted px-2 pb-1 text-[11px] font-semibold tracking-wide uppercase">{{ t(group.label) }}</p>
           <NuxtLink
             v-for="item in group.items"
             :key="item.to"
@@ -143,7 +144,7 @@ useLiveRaw((event) => {
             :class="isActive(item.to) ? 'bg-brand-500/10 font-medium text-brand-700 dark:text-brand-200' : 'hover:bg-[var(--surface-2)]'"
           >
             <component :is="item.icon" class="size-4 shrink-0" />
-            <span class="flex-1 truncate">{{ item.label }}</span>
+            <span class="flex-1 truncate">{{ t(item.label) }}</span>
             <span v-if="'badge' in item && counts[item.badge]" class="rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white">{{ counts[item.badge] }}</span>
           </NuxtLink>
         </div>
@@ -151,15 +152,15 @@ useLiveRaw((event) => {
 
       <div class="space-y-2 border-t p-3" style="border-color: var(--border)">
         <div v-if="workingList.length" class="rounded-lg bg-blue-500/10 px-3 py-2 text-xs text-blue-600 dark:text-blue-300">
-          <span class="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-current" />
-          {{ workingList.join(', ') }} au travail…
+          <span class="me-1.5 inline-block size-1.5 animate-pulse rounded-full bg-current" />
+          {{ t('nav.working', { agents: workingList.join(', ') }) }}
         </div>
         <NuxtLink v-if="state?.simulation" to="/settings" class="block rounded-lg bg-amber-500/15 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-          <strong>Mode simulation</strong> — aucun modèle IA configuré. Ajouter une clé →
+          <strong>{{ t('nav.simulation') }}</strong> — {{ t('nav.simulationHint') }}
         </NuxtLink>
         <div class="flex items-center justify-between">
           <span class="muted text-[11px]">v{{ state?.brand.version }}</span>
-          <button class="btn btn-ghost !p-1.5" :aria-label="dark ? 'Thème clair' : 'Thème sombre'" @click="applyTheme(!dark)">
+          <button class="btn btn-ghost !p-1.5" :aria-label="dark ? t('nav.lightTheme') : t('nav.darkTheme')" @click="applyTheme(!dark)">
             <component :is="dark ? Sun : Moon" class="size-4" />
           </button>
         </div>
@@ -172,12 +173,12 @@ useLiveRaw((event) => {
       </div>
     </main>
 
-    <div class="pointer-events-none fixed right-4 bottom-4 z-[60] flex w-80 flex-col gap-2">
+    <div class="pointer-events-none fixed end-4 bottom-4 z-[60] flex w-80 flex-col gap-2">
       <div
         v-for="item in toasts"
         :key="item.id"
-        class="card pointer-events-auto border-l-4 px-4 py-3 text-sm shadow-lg"
-        :class="item.kind === 'error' ? 'border-l-red-500' : item.kind === 'success' ? 'border-l-emerald-500' : 'border-l-brand-500'"
+        class="card pointer-events-auto border-s-4 px-4 py-3 text-sm shadow-lg"
+        :class="item.kind === 'error' ? 'border-s-red-500' : item.kind === 'success' ? 'border-s-emerald-500' : 'border-s-brand-500'"
       >
         {{ item.text }}
       </div>

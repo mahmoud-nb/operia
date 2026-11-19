@@ -1,6 +1,7 @@
 import { catalog, type CatalogModel } from '../catalog'
 import { decrypt, encrypt, mask } from '../crypto'
 import { db, getSetting, setSetting } from '../db'
+import { t, uiLocale } from '../i18n'
 import { anthropicChat, anthropicModels } from './anthropic'
 import { openaiChat, openaiModels } from './openai-compat'
 import { simulationChat } from './simulation'
@@ -14,17 +15,13 @@ import { GatewayError } from './types'
 export type Tier = 'reasoning' | 'balanced' | 'fast'
 export const TIERS: Tier[] = ['reasoning', 'balanced', 'fast']
 
-export const TIER_LABELS: Record<Tier, { label: string, use: string }> = {
-  reasoning: { label: 'Raisonnement', use: 'Planification, stratégie, arbitrages, synthèses complexes' },
-  balanced: { label: 'Équilibré', use: 'Rédaction, analyse, recherche — le quotidien des agents' },
-  fast: { label: 'Rapide', use: 'Tri, extraction, reformulation, tâches répétitives à fort volume' },
-}
-
 const PRIORITY = ['anthropic', 'openai', 'google', 'mistral', 'deepseek', 'groq', 'openrouter', 'ollama', 'custom', 'simulation']
+
+const tierName = (tier: Tier) => t(`tiers.${tier}`)
 
 /** Crée les fournisseurs du catalogue au premier démarrage, et met à jour les modèles connus. */
 export async function seedProviders(): Promise<void> {
-  const { providers } = await catalog()
+  const { providers } = await catalog('en')
   for (const provider of providers) {
     const existing = await db().provider.findUnique({ where: { id: provider.id } })
     if (!existing) {
@@ -51,7 +48,7 @@ export async function seedProviders(): Promise<void> {
 }
 
 async function envKeyOf(id: string): Promise<string> {
-  const { providers } = await catalog()
+  const { providers } = await catalog('en')
   const name = providers.find(p => p.id === id)?.envKey
   return name ? (process.env[name] ?? '') : ''
 }
@@ -66,9 +63,9 @@ async function runtimeOf(row: { id: string, kind: string, baseUrl: string, apiKe
   }
 }
 
-/** Vue des fournisseurs pour l'interface : jamais de clé en clair. */
+/** Vue des fournisseurs pour l'interface : jamais de clé en clair. Nom et note dans la langue de l'interface. */
 export async function listProviders() {
-  const { providers: defs } = await catalog()
+  const { providers: defs } = await catalog(uiLocale())
   const rows = await db().provider.findMany()
   return rows
     .sort((a, b) => PRIORITY.indexOf(a.id) - PRIORITY.indexOf(b.id))
@@ -78,13 +75,14 @@ export async function listProviders() {
       const fromEnv = !stored && def?.envKey ? Boolean(process.env[def.envKey]) : false
       return {
         id: row.id,
-        name: row.name,
+        name: def?.name ?? row.name,
         kind: row.kind,
         baseUrl: row.baseUrl,
         enabled: row.enabled,
         keyless: Boolean(def?.keyless) || row.kind === 'simulation',
         hasKey: Boolean(stored) || fromEnv,
-        keyPreview: stored ? mask(stored) : fromEnv ? `variable ${def?.envKey}` : '',
+        keyPreview: stored ? mask(stored) : '',
+        keyFromEnv: fromEnv,
         envKey: def?.envKey ?? '',
         note: def?.note ?? '',
         models: row.models as unknown as CatalogModel[],
@@ -130,7 +128,7 @@ export async function syncModels(id: string): Promise<CatalogModel[]> {
 export async function testProvider(id: string): Promise<{ ok: boolean, message: string, models?: number }> {
   try {
     const models = await syncModels(id)
-    return { ok: true, message: 'Connexion réussie.', models: models.length }
+    return { ok: true, message: t('gateway.connected'), models: models.length }
   }
   catch (error: any) {
     return { ok: false, message: error?.message ?? String(error) }
@@ -153,10 +151,11 @@ export const setRouting = (routing: Routing) => setSetting('routing.tiers', rout
 
 async function usableProviders() {
   const rows = await db().provider.findMany({ where: { enabled: true } })
+  const { providers } = await catalog('en')
   const usable = []
   for (const row of rows.sort((a, b) => PRIORITY.indexOf(a.id) - PRIORITY.indexOf(b.id))) {
     const runtime = await runtimeOf(row)
-    const def = (await catalog()).providers.find(p => p.id === row.id)
+    const def = providers.find(p => p.id === row.id)
     const ready = runtime.kind === 'simulation' || Boolean(runtime.apiKey) || Boolean(def?.keyless)
     if (ready) usable.push({ row, runtime, models: row.models as unknown as CatalogModel[] })
   }
@@ -171,6 +170,7 @@ function parseRef(ref: string): { provider: string, model: string } | null {
 /**
  * Choisit le modèle d'un agent : surcharge explicite > routage défini dans les
  * réglages > premier fournisseur réel disponible pour ce niveau > simulation.
+ * La raison est rédigée dans la langue de l'interface.
  */
 export async function resolveModel(tier: Tier, override = ''): Promise<Resolved> {
   const usable = await usableProviders()
@@ -183,13 +183,13 @@ export async function resolveModel(tier: Tier, override = ''): Promise<Resolved>
 
   if (override) {
     const hit = find(override)
-    if (hit) return { ...hit, reason: "Modèle choisi explicitement pour cet agent." }
+    if (hit) return { ...hit, reason: t('gateway.reasonOverride') }
   }
 
   const routing = await getRouting()
   if (routing[tier]) {
     const hit = find(routing[tier]!)
-    if (hit) return { ...hit, reason: `Routage défini dans les réglages pour le niveau « ${TIER_LABELS[tier].label} ».` }
+    if (hit) return { ...hit, reason: t('gateway.reasonRouting', { tier: tierName(tier) }) }
   }
 
   for (const entry of usable) {
@@ -200,14 +200,14 @@ export async function resolveModel(tier: Tier, override = ''): Promise<Resolved>
         provider: entry.runtime,
         model: model.id,
         info: model,
-        reason: `Meilleur modèle « ${TIER_LABELS[tier].label} » disponible chez ${entry.row.name} (${TIER_LABELS[tier].use.toLowerCase()}).`,
+        reason: t('gateway.reasonBest', { tier: tierName(tier), provider: entry.row.name }),
       }
     }
   }
 
   const simulation = usable.find(u => u.runtime.kind === 'simulation')
-  if (simulation) return { provider: simulation.runtime, model: 'simulation', info: simulation.models[0], reason: 'Aucun fournisseur LLM configuré : mode simulation.' }
-  throw new GatewayError('Aucun fournisseur LLM disponible. Activez-en un dans Réglages → Modèles.', 'no_provider')
+  if (simulation) return { provider: simulation.runtime, model: 'simulation', info: simulation.models[0], reason: t('gateway.reasonSimulation') }
+  throw new GatewayError(t('errors.noProvider'), 'no_provider')
 }
 
 export async function hasRealProvider(): Promise<boolean> {

@@ -1,21 +1,357 @@
 [
-  { "slug": "web-fetch", "name": "Lecture de pages web", "category": "Web", "kind": "native", "description": "Permet aux agents de lire des pages publiques (sites de prospects, de concurrents, documentation). Les adresses locales et privées sont refusées." },
-  { "slug": "tavily", "name": "Tavily (recherche web)", "category": "Web", "kind": "native", "description": "Recherche web pour les agents qui n'utilisent pas Claude. Nécessaire à la recherche de prospects et de concurrents avec les autres modèles.", "secretLabel": "Clé API Tavily", "docs": "https://tavily.com" },
-  { "slug": "brave-search", "name": "Brave Search (recherche web)", "category": "Web", "kind": "native", "description": "Alternative à Tavily pour la recherche web des agents.", "secretLabel": "Clé API Brave Search", "docs": "https://brave.com/search/api/" },
-  { "slug": "local-files", "name": "Dossiers locaux", "category": "Storage", "kind": "native", "description": "Lecture d'un dossier que vous désignez pendant la découverte du business : README, documentation, CLAUDE.md, .claude/agents, .claude/skills. Lecture seule, rien n'est exécuté." },
-  { "slug": "github", "name": "GitHub", "category": "Development", "kind": "native", "description": "Lecture des dépôts (description, README) pendant la découverte. Un jeton n'est utile que pour les dépôts privés.", "secretLabel": "Jeton d'accès GitHub (facultatif)", "docs": "https://github.com/settings/tokens" },
-  { "slug": "manual-publishing", "name": "Publication manuelle", "category": "Social Media", "kind": "manual", "description": "LinkedIn, Reddit, X, email… Les agents préparent, vous validez, vous publiez vous-même puis vous marquez l'action comme réalisée. C'est le mode par défaut, sans aucun accès à vos comptes." },
-  { "slug": "linkedin", "name": "LinkedIn", "category": "Social Media", "kind": "mcp", "description": "Publication via un serveur MCP de votre choix. Tant qu'il n'est pas configuré, la publication reste manuelle.", "config": { "transport": "http", "url": "" } },
-  { "slug": "reddit", "name": "Reddit", "category": "Social Media", "kind": "mcp", "description": "Lecture et publication via un serveur MCP de votre choix.", "config": { "transport": "http", "url": "" } },
-  { "slug": "gmail", "name": "Gmail", "category": "Communication", "kind": "mcp", "description": "Lecture et préparation d'emails via un serveur MCP. Tout envoi passe par votre validation.", "config": { "transport": "http", "url": "" } },
-  { "slug": "outlook", "name": "Outlook", "category": "Communication", "kind": "mcp", "description": "Lecture et préparation d'emails via un serveur MCP. Tout envoi passe par votre validation.", "config": { "transport": "http", "url": "" } },
-  { "slug": "notion", "name": "Notion", "category": "Productivity", "kind": "mcp", "description": "Lecture et mise à jour de vos pages et bases Notion via MCP.", "config": { "transport": "http", "url": "" } },
-  { "slug": "trello", "name": "Trello", "category": "Productivity", "kind": "mcp", "description": "Suivi des cartes et tableaux via MCP.", "config": { "transport": "http", "url": "" } },
-  { "slug": "linear", "name": "Linear", "category": "Productivity", "kind": "mcp", "description": "Suivi des tickets et projets via MCP.", "config": { "transport": "http", "url": "" } },
-  { "slug": "hubspot", "name": "HubSpot", "category": "CRM", "kind": "mcp", "description": "Lecture du CRM et préparation des mises à jour via MCP. Toute modification passe par votre validation.", "config": { "transport": "http", "url": "" } },
-  { "slug": "salesforce", "name": "Salesforce", "category": "CRM", "kind": "mcp", "description": "Lecture du CRM et préparation des mises à jour via MCP. Toute modification passe par votre validation.", "config": { "transport": "http", "url": "" } },
-  { "slug": "gitlab", "name": "GitLab", "category": "Development", "kind": "mcp", "description": "Dépôts, tickets et demandes de fusion via MCP.", "config": { "transport": "http", "url": "" } },
-  { "slug": "google-drive", "name": "Google Drive", "category": "Storage", "kind": "mcp", "description": "Lecture de vos documents via MCP.", "config": { "transport": "http", "url": "" } },
-  { "slug": "dropbox", "name": "Dropbox", "category": "Storage", "kind": "mcp", "description": "Lecture de vos documents via MCP.", "config": { "transport": "http", "url": "" } },
-  { "slug": "google-analytics", "name": "Google Analytics", "category": "Analytics", "kind": "mcp", "description": "Lecture des statistiques de fréquentation via MCP, pour alimenter la boucle de retour.", "config": { "transport": "http", "url": "" } }
+  {
+    "slug": "web-fetch",
+    "name": {
+      "en": "Web page reading",
+      "fr": "Lecture de pages web",
+      "ar": "قراءة صفحات الويب"
+    },
+    "category": "Web",
+    "kind": "native",
+    "description": {
+      "en": "Lets agents read public pages (prospect and competitor websites, documentation). Local and private addresses are refused.",
+      "fr": "Permet aux agents de lire des pages publiques (sites de prospects, de concurrents, documentation). Les adresses locales et privées sont refusées.",
+      "ar": "يتيح للوكلاء قراءة الصفحات العامة (مواقع العملاء المحتملين والمنافسين، والتوثيق). تُرفض العناوين المحلية والخاصة."
+    }
+  },
+  {
+    "slug": "tavily",
+    "name": {
+      "en": "Tavily (web search)",
+      "fr": "Tavily (recherche web)",
+      "ar": "Tavily (البحث على الويب)"
+    },
+    "category": "Web",
+    "kind": "native",
+    "description": {
+      "en": "Web search for agents that do not use Claude. Needed for prospect and competitor research with other models.",
+      "fr": "Recherche web pour les agents qui n'utilisent pas Claude. Nécessaire à la recherche de prospects et de concurrents avec les autres modèles.",
+      "ar": "بحث على الويب للوكلاء الذين لا يستخدمون Claude. ضروري للبحث عن العملاء المحتملين والمنافسين مع النماذج الأخرى."
+    },
+    "secretLabel": {
+      "en": "Tavily API key",
+      "fr": "Clé API Tavily",
+      "ar": "مفتاح Tavily API"
+    },
+    "docs": "https://tavily.com"
+  },
+  {
+    "slug": "brave-search",
+    "name": {
+      "en": "Brave Search (web search)",
+      "fr": "Brave Search (recherche web)",
+      "ar": "Brave Search (البحث على الويب)"
+    },
+    "category": "Web",
+    "kind": "native",
+    "description": {
+      "en": "Alternative to Tavily for the agents' web search.",
+      "fr": "Alternative à Tavily pour la recherche web des agents.",
+      "ar": "بديل لـ Tavily للبحث على الويب لدى الوكلاء."
+    },
+    "secretLabel": {
+      "en": "Brave Search API key",
+      "fr": "Clé API Brave Search",
+      "ar": "مفتاح Brave Search API"
+    },
+    "docs": "https://brave.com/search/api/"
+  },
+  {
+    "slug": "local-files",
+    "name": {
+      "en": "Local folders",
+      "fr": "Dossiers locaux",
+      "ar": "المجلدات المحلية"
+    },
+    "category": "Storage",
+    "kind": "native",
+    "description": {
+      "en": "Reads a folder you choose during business discovery: README, documentation, CLAUDE.md, .claude/agents, .claude/skills. Read-only, nothing is executed.",
+      "fr": "Lecture d'un dossier que vous désignez pendant la découverte du business : README, documentation, CLAUDE.md, .claude/agents, .claude/skills. Lecture seule, rien n'est exécuté.",
+      "ar": "قراءة مجلد تحدده أثناء اكتشاف النشاط: README والتوثيق وCLAUDE.md و.claude/agents و.claude/skills. قراءة فقط، ولا يُنفَّذ أي شيء."
+    }
+  },
+  {
+    "slug": "github",
+    "name": {
+      "en": "GitHub",
+      "fr": "GitHub",
+      "ar": "GitHub"
+    },
+    "category": "Development",
+    "kind": "native",
+    "description": {
+      "en": "Reads repositories (description, README) during discovery. A token is only needed for private repositories.",
+      "fr": "Lecture des dépôts (description, README) pendant la découverte. Un jeton n'est utile que pour les dépôts privés.",
+      "ar": "قراءة المستودعات (الوصف، README) أثناء الاكتشاف. لا حاجة إلى رمز إلا للمستودعات الخاصة."
+    },
+    "secretLabel": {
+      "en": "GitHub access token (optional)",
+      "fr": "Jeton d'accès GitHub (facultatif)",
+      "ar": "رمز الوصول إلى GitHub (اختياري)"
+    },
+    "docs": "https://github.com/settings/tokens"
+  },
+  {
+    "slug": "manual-publishing",
+    "name": {
+      "en": "Manual publishing",
+      "fr": "Publication manuelle",
+      "ar": "النشر اليدوي"
+    },
+    "category": "Social Media",
+    "kind": "manual",
+    "description": {
+      "en": "LinkedIn, Reddit, X, email… Agents prepare, you approve, you publish yourself and then mark the action as done. This is the default mode, with no access to your accounts.",
+      "fr": "LinkedIn, Reddit, X, email… Les agents préparent, vous validez, vous publiez vous-même puis vous marquez l'action comme réalisée. C'est le mode par défaut, sans aucun accès à vos comptes.",
+      "ar": "LinkedIn وReddit وX والبريد… يُعدّ الوكلاء المحتوى، وتوافق أنت، وتنشره بنفسك ثم تشير إلى أن الإجراء أُنجز. هذا هو الوضع الافتراضي، دون أي وصول إلى حساباتك."
+    }
+  },
+  {
+    "slug": "linkedin",
+    "name": {
+      "en": "LinkedIn",
+      "fr": "LinkedIn",
+      "ar": "LinkedIn"
+    },
+    "category": "Social Media",
+    "kind": "mcp",
+    "description": {
+      "en": "Publishing through an MCP server of your choice. Until it is configured, publishing stays manual.",
+      "fr": "Publication via un serveur MCP de votre choix. Tant qu'il n'est pas configuré, la publication reste manuelle.",
+      "ar": "النشر عبر خادم MCP من اختيارك. ما دام غير مُعَدّ، يبقى النشر يدويًا."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "reddit",
+    "name": {
+      "en": "Reddit",
+      "fr": "Reddit",
+      "ar": "Reddit"
+    },
+    "category": "Social Media",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading and publishing through an MCP server of your choice.",
+      "fr": "Lecture et publication via un serveur MCP de votre choix.",
+      "ar": "القراءة والنشر عبر خادم MCP من اختيارك."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "gmail",
+    "name": {
+      "en": "Gmail",
+      "fr": "Gmail",
+      "ar": "Gmail"
+    },
+    "category": "Communication",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading and drafting emails through an MCP server. Every send goes through your approval.",
+      "fr": "Lecture et préparation d'emails via un serveur MCP. Tout envoi passe par votre validation.",
+      "ar": "قراءة الرسائل وإعداد مسوداتها عبر خادم MCP. كل إرسال يمرّ بموافقتك."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "outlook",
+    "name": {
+      "en": "Outlook",
+      "fr": "Outlook",
+      "ar": "Outlook"
+    },
+    "category": "Communication",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading and drafting emails through an MCP server. Every send goes through your approval.",
+      "fr": "Lecture et préparation d'emails via un serveur MCP. Tout envoi passe par votre validation.",
+      "ar": "قراءة الرسائل وإعداد مسوداتها عبر خادم MCP. كل إرسال يمرّ بموافقتك."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "notion",
+    "name": {
+      "en": "Notion",
+      "fr": "Notion",
+      "ar": "Notion"
+    },
+    "category": "Productivity",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading and updating your Notion pages and databases through MCP.",
+      "fr": "Lecture et mise à jour de vos pages et bases Notion via MCP.",
+      "ar": "قراءة صفحات Notion وقواعد بياناتك وتحديثها عبر MCP."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "trello",
+    "name": {
+      "en": "Trello",
+      "fr": "Trello",
+      "ar": "Trello"
+    },
+    "category": "Productivity",
+    "kind": "mcp",
+    "description": {
+      "en": "Tracking cards and boards through MCP.",
+      "fr": "Suivi des cartes et tableaux via MCP.",
+      "ar": "متابعة البطاقات واللوحات عبر MCP."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "linear",
+    "name": {
+      "en": "Linear",
+      "fr": "Linear",
+      "ar": "Linear"
+    },
+    "category": "Productivity",
+    "kind": "mcp",
+    "description": {
+      "en": "Tracking issues and projects through MCP.",
+      "fr": "Suivi des tickets et projets via MCP.",
+      "ar": "متابعة التذاكر والمشاريع عبر MCP."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "hubspot",
+    "name": {
+      "en": "HubSpot",
+      "fr": "HubSpot",
+      "ar": "HubSpot"
+    },
+    "category": "CRM",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading the CRM and preparing updates through MCP. Every change goes through your approval.",
+      "fr": "Lecture du CRM et préparation des mises à jour via MCP. Toute modification passe par votre validation.",
+      "ar": "قراءة نظام إدارة العملاء وإعداد التحديثات عبر MCP. كل تعديل يمرّ بموافقتك."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "salesforce",
+    "name": {
+      "en": "Salesforce",
+      "fr": "Salesforce",
+      "ar": "Salesforce"
+    },
+    "category": "CRM",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading the CRM and preparing updates through MCP. Every change goes through your approval.",
+      "fr": "Lecture du CRM et préparation des mises à jour via MCP. Toute modification passe par votre validation.",
+      "ar": "قراءة نظام إدارة العملاء وإعداد التحديثات عبر MCP. كل تعديل يمرّ بموافقتك."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "gitlab",
+    "name": {
+      "en": "GitLab",
+      "fr": "GitLab",
+      "ar": "GitLab"
+    },
+    "category": "Development",
+    "kind": "mcp",
+    "description": {
+      "en": "Repositories, issues and merge requests through MCP.",
+      "fr": "Dépôts, tickets et demandes de fusion via MCP.",
+      "ar": "المستودعات والتذاكر وطلبات الدمج عبر MCP."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "google-drive",
+    "name": {
+      "en": "Google Drive",
+      "fr": "Google Drive",
+      "ar": "Google Drive"
+    },
+    "category": "Storage",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading your documents through MCP.",
+      "fr": "Lecture de vos documents via MCP.",
+      "ar": "قراءة مستنداتك عبر MCP."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "dropbox",
+    "name": {
+      "en": "Dropbox",
+      "fr": "Dropbox",
+      "ar": "Dropbox"
+    },
+    "category": "Storage",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading your documents through MCP.",
+      "fr": "Lecture de vos documents via MCP.",
+      "ar": "قراءة مستنداتك عبر MCP."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  },
+  {
+    "slug": "google-analytics",
+    "name": {
+      "en": "Google Analytics",
+      "fr": "Google Analytics",
+      "ar": "Google Analytics"
+    },
+    "category": "Analytics",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading traffic statistics through MCP, to feed the feedback loop.",
+      "fr": "Lecture des statistiques de fréquentation via MCP, pour alimenter la boucle de retour.",
+      "ar": "قراءة إحصاءات الزيارات عبر MCP، لتغذية حلقة التقييم."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
+  }
 ]

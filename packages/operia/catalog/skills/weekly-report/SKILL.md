@@ -1,24 +1,24 @@
 ---
 name: weekly-report
-title: Rapport hebdomadaire
-description: Synthèse factuelle de la semaine — réalisé, résultats, blocages, coûts — et priorités de la semaine suivante.
+title: Weekly report
+description: Factual summary of the week — work done, results, blockers, costs — and priorities for the following week.
 category: productivity
 tools: memory_search
 ---
-## Quand l'utiliser
-Chaque semaine (déclenché par un hook planifié) ou à la demande.
+## When to use it
+Every week (triggered by a scheduled hook) or on demand.
 
-## Procédure
-1. **Réalisé** : missions et tâches terminées, livrables produits.
-2. **Résultats** : ce qui a été publié ou envoyé, retours obtenus, prospects ajoutés.
-3. **En attente** : validations non traitées, questions ouvertes, informations manquantes.
-4. **Écarts** : ce qui était prévu et n'a pas été fait, et pourquoi.
-5. **Semaine suivante** : trois priorités, reliées aux objectifs.
+## Procedure
+1. **Done**: missions and tasks completed, deliverables produced.
+2. **Results**: what was published or sent, feedback received, prospects added.
+3. **Pending**: unprocessed approvals, open questions, missing information.
+4. **Gaps**: what was planned and not done, and why.
+5. **Next week**: three priorities, tied to the goals.
 
-## Critères de qualité
-- Uniquement des faits tirés de la mémoire et du contexte fourni.
-- Une page au plus.
-- Les priorités proposées sont réalisables en une semaine.
+## Quality criteria
+- Only facts taken from the memory and the context provided.
+- One page at most.
+- The proposed priorities can be achieved in one week.
 
-## Format attendu
-En bref (trois lignes) · Réalisé · Résultats · En attente de vous · Priorités de la semaine.
+## Expected format
+In short (three lines) · Done · Results · Waiting for you · Priorities for the week.

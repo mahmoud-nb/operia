@@ -1,5 +1,6 @@
 import { db } from './db'
 import { emit } from './bus'
+import { fail, t } from './i18n'
 
 // Gouvernance : trois niveaux d'autorisation, et validation humaine obligatoire
 // pour toute action qui sort du système.
@@ -7,27 +8,14 @@ import { emit } from './bus'
 //   prepare — préparer : écrire dans la mémoire interne, créer des tâches, soumettre
 //             un brouillon à validation. Rien ne sort.
 //   execute — agir réellement à l'extérieur. Toujours derrière une validation humaine.
+// Les libellés affichés sont traduits par l'interface à partir de ces identifiants.
 
 export type Level = 'read' | 'prepare' | 'execute'
 export const LEVELS: Level[] = ['read', 'prepare', 'execute']
-
-export const LEVEL_LABELS: Record<Level, { label: string, description: string }> = {
-  read: { label: 'Lecture', description: 'Consulter les informations, sans rien modifier.' },
-  prepare: { label: 'Préparation', description: 'Préparer une action et enrichir la mémoire interne, sans rien exécuter à l’extérieur.' },
-  execute: { label: 'Exécution', description: 'Demander l’exécution d’actions externes — chacune reste soumise à votre validation.' },
-}
+export const APPROVAL_TYPES = ['publication', 'email', 'crm', 'decision', 'system', 'tool'] as const
 
 export function allows(permission: string, level: Level): boolean {
   return LEVELS.indexOf(permission as Level) >= LEVELS.indexOf(level)
-}
-
-export const APPROVAL_TYPES: Record<string, string> = {
-  publication: 'Publication',
-  email: 'Email',
-  crm: 'Mise à jour CRM',
-  decision: 'Décision',
-  system: 'Évolution du système',
-  tool: 'Action via connecteur',
 }
 
 export interface ApprovalInput {
@@ -81,16 +69,16 @@ export async function decideApproval(
   const approval = await db().approval.findUniqueOrThrow({ where: { id } })
 
   if (action === 'manual_done') {
-    if (!['approved', 'failed'].includes(approval.status)) throw new Error('Seul un élément validé peut être marqué comme réalisé.')
+    if (!['approved', 'failed'].includes(approval.status)) fail('errors.approvalNotApproved')
     const updated = await db().approval.update({
       where: { id },
-      data: { status: 'done_manually', result: opts.note ?? 'Réalisé manuellement par l’utilisateur.', decidedAt: new Date() },
+      data: { status: 'done_manually', result: opts.note || t('governance.doneManually'), decidedAt: new Date() },
     })
     await emit('approval.completed', { id, type: approval.type, title: approval.title, mode: 'manual' }, { businessId: approval.businessId, actor: 'user' })
     return updated
   }
 
-  if (approval.status !== 'pending') throw new Error('Cet élément a déjà été traité.')
+  if (approval.status !== 'pending') fail('errors.approvalAlreadyHandled')
 
   if (action === 'reject') {
     const updated = await db().approval.update({ where: { id }, data: { status: 'rejected', note: opts.note ?? '', decidedAt: new Date() } })
@@ -118,11 +106,11 @@ export async function decideApproval(
  */
 export async function releaseApproval(id: string): Promise<{ executed: boolean, result: string }> {
   const approval = await db().approval.findUniqueOrThrow({ where: { id } })
-  if (approval.status !== 'approved') return { executed: false, result: 'Élément non validé.' }
+  if (approval.status !== 'approved') return { executed: false, result: t('governance.notApproved') }
   const payload = approval.payload as Record<string, any>
   const kind: string | undefined = payload.execution?.kind
   const executor = kind ? executors.get(kind) : undefined
-  if (!executor) return { executed: false, result: 'Aucune exécution automatique : à réaliser manuellement.' }
+  if (!executor) return { executed: false, result: t('governance.manual') }
 
   try {
     const result = await executor({ id, businessId: approval.businessId, type: approval.type, payload })

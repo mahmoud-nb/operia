@@ -1,26 +1,26 @@
 ---
 name: reddit-post
-title: Publication Reddit
-description: Rédiger une contribution Reddit qui respecte les règles de la communauté visée et apporte de la valeur avant toute mention du produit.
+title: Reddit post
+description: Write a Reddit contribution that follows the target community's rules and brings value before any mention of the product.
 category: marketing
 tools: web_fetch, submit_for_approval
 ---
-## Quand l'utiliser
-Pour présenter un projet, demander des retours ou partager un savoir-faire dans un subreddit.
+## When to use it
+To present a project, ask for feedback or share know-how in a subreddit.
 
-## Procédure
-1. **Lire les règles** du subreddit visé (page « rules », messages épinglés). Si l'autopromotion y est interdite ou encadrée, s'y conformer ou choisir une autre communauté.
-2. **Choisir le format** accepté : retour d'expérience, question, tutoriel, « Show » le jour autorisé.
-3. **Écrire comme un membre** : contexte personnel, problème rencontré, ce qui a été essayé, ce qui a marché, limites.
-4. **Mentionner le produit** une seule fois, à la fin ou sur demande, en signalant clairement le lien d'intérêt.
-5. **Anticiper les objections** : prévoir des réponses honnêtes aux critiques probables.
-6. Soumettre avec `submit_for_approval` (type `publication`, canal `Reddit — r/…`).
+## Procedure
+1. **Read the rules** of the target subreddit (rules page, pinned posts). If self-promotion is forbidden or restricted, comply or choose another community.
+2. **Choose an accepted format**: experience report, question, tutorial, "Show" on the allowed day.
+3. **Write as a member**: personal context, problem encountered, what was tried, what worked, limits.
+4. **Mention the product** only once, at the end or on request, clearly disclosing the conflict of interest.
+5. **Anticipate objections**: prepare honest answers to likely criticism.
+6. Submit with `submit_for_approval` (type `publication`, channel `Reddit — r/…`).
 
-## Critères de qualité
-- Le texte reste utile si l'on retire toute mention du produit.
-- Aucun ton marketing, aucun superlatif.
-- Les règles vérifiées sont citées dans les vérifications.
-- Titre descriptif, sans appât.
+## Quality criteria
+- The text stays useful if every mention of the product is removed.
+- No marketing tone, no superlatives.
+- The rules checked are cited in the checks.
+- A descriptive title, no clickbait.
 
-## Format attendu
-Titre · Corps · puis hors publication : subreddit visé, règles vérifiées, risques, réponses préparées aux trois objections les plus probables.
+## Expected format
+Title · Body · then outside the post: target subreddit, rules checked, risks, prepared answers to the three most likely objections.

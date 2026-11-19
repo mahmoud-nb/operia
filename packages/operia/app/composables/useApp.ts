@@ -1,4 +1,5 @@
-// État global de l'interface : business courant, appels API, événements en direct.
+// État global de l'interface : business courant, appels API, langue, événements en direct.
+import { applyLocale, currentLocale, isLocale, tr, type LocaleCode } from '~/i18n'
 
 export interface BusinessRef {
   id: string
@@ -7,12 +8,15 @@ export interface BusinessRef {
   status: string
   template: string
   activity: string
+  language: string
 }
 
 interface AppState {
   brand: { name: string, slug: string, version: string, tagline: string }
   home: string
   simulation: boolean
+  locale: string
+  localeChosen: boolean
   businesses: BusinessRef[]
 }
 
@@ -50,7 +54,7 @@ export function useApp() {
       })
     }
     catch (error: any) {
-      const message = error?.data?.message ?? error?.message ?? 'Erreur inattendue.'
+      const message = error?.data?.message ?? error?.message ?? tr('app.unexpectedError')
       if (!opts.silent) toast(message, 'error')
       throw new Error(message)
     }
@@ -58,6 +62,8 @@ export function useApp() {
 
   async function refresh() {
     state.value = await api<AppState>('/state')
+    // La préférence enregistrée sur le serveur fait foi.
+    if (isLocale(state.value.locale) && state.value.locale !== currentLocale()) applyLocale(state.value.locale)
     const stored = import.meta.client ? localStorage.getItem(STORAGE_KEY) ?? '' : ''
     const list = state.value.businesses
     if (!list.some(b => b.id === currentId.value)) {
@@ -71,7 +77,17 @@ export function useApp() {
     if (import.meta.client) localStorage.setItem(STORAGE_KEY, id)
   }
 
-  return { state, business, currentId, toasts, toast, api, refresh, select }
+  /** Change la langue de l'interface et l'enregistre côté serveur. */
+  async function setLocale(code: LocaleCode) {
+    applyLocale(code)
+    await api('/settings/locale', { method: 'PUT', body: { locale: code } })
+    if (state.value) {
+      state.value.locale = code
+      state.value.localeChosen = true
+    }
+  }
+
+  return { state, business, currentId, toasts, toast, api, refresh, select, setLocale }
 }
 
 // ───────────── Événements en direct (SSE) ─────────────

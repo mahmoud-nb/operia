@@ -54,10 +54,17 @@ const neighbours = computed(() => {
   return set
 })
 const dim = (id: string) => neighbours.value && !neighbours.value.has(id)
+
+// Les groupes (types d'entités) sont traduits ; les entités gardent leur nom.
+const labelOf = (node: Node) => (node.kind === 'group' && node.type ? entityTypeLabel(node.type, true) : node.label)
+const shortLabel = (node: Node) => {
+  const label = labelOf(node)
+  return label.length > 26 ? `${label.slice(0, 25)}…` : label
+}
 </script>
 
 <template>
-  <svg :viewBox="layout.box" class="h-[560px] w-full select-none" role="img" aria-label="Graphe de connaissance du business">
+  <svg :viewBox="layout.box" class="h-[560px] w-full select-none" role="img" :aria-label="$t('components.graph')">
     <g>
       <g v-for="link in layout.links" :key="link.edge.id" :opacity="neighbours && !(neighbours.has(link.source.id) && neighbours.has(link.target.id)) ? 0.12 : 1">
         <line
@@ -72,9 +79,9 @@ const dim = (id: string) => neighbours.value && !neighbours.value.has(id)
     <g v-for="node in layout.nodes" :key="node.id" :opacity="dim(node.id) ? 0.2 : 1" :transform="`translate(${node.x}, ${node.y})`" class="cursor-pointer" @mouseenter="hover = node.id" @mouseleave="hover = null" @click="emit('select', node)">
       <circle :r="radius(node)" :fill="color(node)" :fill-opacity="node.kind === 'group' ? 0.25 : 1" :stroke="color(node)" stroke-width="1.5" />
       <text :y="radius(node) + 11" text-anchor="middle" :font-size="node.kind === 'entity' ? 9 : 10.5" :font-weight="node.kind === 'entity' ? 400 : 600" fill="var(--text)">
-        {{ node.label.length > 26 ? `${node.label.slice(0, 25)}…` : node.label }}
+        {{ shortLabel(node) }}
       </text>
-      <title>{{ node.label }}{{ node.summary ? ` — ${node.summary}` : '' }}</title>
+      <title>{{ labelOf(node) }}{{ node.summary ? ` — ${node.summary}` : "" }}</title>
     </g>
   </svg>
 </template>

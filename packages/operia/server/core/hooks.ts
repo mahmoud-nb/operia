@@ -3,28 +3,33 @@ import { db } from './db'
 import { emit, onEvent, type BusEvent } from './bus'
 import { gapPayload } from './discovery'
 import { releaseApproval } from './governance'
+import { t } from './i18n'
 import { proposeFromWorkflow } from './orchestrator'
 
 // Hooks : le système nerveux. Des déclencheurs déterministes « événement → action »,
 // sans LLM pour décider quoi faire. Automatiser sans consommer de tokens.
 
-export const HOOK_EVENTS: Record<string, string> = {
-  'business.initialized': 'Business initialisé',
-  'business.activated': 'Business activé',
-  'product.added': 'Nouveau produit ou service ajouté',
-  'prospect.discovered': 'Prospect découvert',
-  'competitor.identified': 'Concurrent identifié',
-  'approval.requested': 'Validation demandée',
-  'approval.approved': 'Contenu ou action validé',
-  'approval.rejected': 'Contenu ou action refusé',
-  'task.completed': 'Tâche terminée',
-  'mission.completed': 'Mission terminée',
-  'mission.failed': 'Mission en échec',
-  'context.incomplete': 'Contexte incomplet',
-  'schedule.daily': 'Planification quotidienne',
-  'schedule.weekly': 'Planification hebdomadaire',
-}
+export const HOOK_EVENTS: string[] = [
+  'business.initialized',
+  'business.activated',
+  'product.added',
+  'prospect.discovered',
+  'competitor.identified',
+  'approval.requested',
+  'approval.approved',
+  'approval.rejected',
+  'task.completed',
+  'mission.completed',
+  'mission.failed',
+  'context.incomplete',
+  'schedule.daily',
+  'schedule.weekly',
+]
 
+/** Clé de traduction d'un identifiant d'événement ou d'action (« . », « : » et « - » deviennent « _ »). */
+export const keyOf = (id: string) => id.replace(/[.:-]/g, '_')
+export const hookEventLabel = (event: string) => t(`hookEvents.${keyOf(event)}`)
+export const hookActionLabel = (action: string) => t(`hookActions.${keyOf(action)}`)
 function template(value: any, payload: Record<string, any>): any {
   if (typeof value === 'string') return value.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, key) => String(payload[key] ?? ''))
   if (Array.isArray(value)) return value.map(v => template(v, payload))
@@ -34,58 +39,53 @@ function template(value: any, payload: Record<string, any>): any {
 
 type Action = (event: BusEvent, params: Record<string, any>) => Promise<string>
 
-export const HOOK_ACTIONS: Record<string, { label: string, description: string, run: Action }> = {
+export const HOOK_ACTIONS: Record<string, { run: Action }> = {
   'advisor.scan': {
-    label: 'Analyser le contexte',
-    description: 'Relance le Business Advisor : informations manquantes, risques, opportunités.',
+
     async run(event) {
       scheduleScan(event.businessId!)
-      return 'Analyse planifiée.'
+      return t('hooks.scanScheduled')
     },
   },
   'workflow.propose': {
-    label: 'Préparer une mission (workflow)',
-    description: 'Instancie un workflow du catalogue. Par défaut la mission attend votre validation ; « autoApprove » la lance directement (travail interne uniquement).',
+
     async run(event, params) {
       const mission = await proposeFromWorkflow(event.businessId!, String(params.workflow), template(params.params ?? {}, event.payload), { autoApprove: Boolean(params.autoApprove) })
-      return `Mission ${params.autoApprove ? 'lancée' : 'proposée'} : ${mission.title}`
+      return t(params.autoApprove ? 'hooks.missionStarted' : 'hooks.missionProposed', { title: mission.title })
     },
   },
   'approval.release': {
-    label: "Autoriser l'exécution",
-    description: "Après votre validation : exécute l'action via son connecteur s'il existe, sinon la laisse « à réaliser manuellement ».",
+
     async run(event) {
       const result = await releaseApproval(String(event.payload.id))
       return result.result
     },
   },
   'roadmap.refresh': {
-    label: 'Actualiser le roadmap',
-    description: "Quand l'horizon « maintenant » est vide, y fait remonter les chantiers prioritaires de l'horizon suivant.",
+
     async run(event) {
       const businessId = event.businessId!
       const open = await db().task.count({ where: { businessId, horizon: 'now', status: { in: ['todo', 'in_progress'] } } })
-      if (open > 0) return 'Roadmap inchangé.'
+      if (open > 0) return t('hooks.roadmapUnchanged')
       const next = await db().task.findMany({ where: { businessId, horizon: 'next', status: 'todo' }, orderBy: [{ priority: 'asc' }, { order: 'asc' }], take: 3 })
-      if (!next.length) return 'Aucun chantier à faire remonter.'
+      if (!next.length) return t('hooks.roadmapNothing')
       await db().task.updateMany({ where: { id: { in: next.map(t => t.id) } }, data: { horizon: 'now' } })
       await emit('roadmap.updated', { promoted: next.map(t => t.title) }, { businessId })
-      return `${next.length} chantier(s) passé(s) à l'horizon « maintenant ».`
+      return t('hooks.roadmapPromoted', { n: next.length })
     },
   },
   'insight.create': {
-    label: 'Créer un conseil',
-    description: "Ajoute un conseil dans l'Advisor à partir de l'événement.",
+
     async run(event, params) {
       const data = template(params, event.payload)
       const fingerprint = `hook:${String(data.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80)}`
       await db().insight.upsert({
         where: { businessId_fingerprint: { businessId: event.businessId!, fingerprint } },
-        create: { businessId: event.businessId!, kind: data.kind ?? 'opportunity', priority: Number(data.priority ?? 2), title: String(data.title), detail: String(data.detail ?? ''), why: String(data.why ?? `Événement ${event.type}`), fingerprint, origin: 'hook' },
+        create: { businessId: event.businessId!, kind: data.kind ?? 'opportunity', priority: Number(data.priority ?? 2), title: String(data.title), detail: String(data.detail ?? ''), why: String(data.why ?? t('hooks.eventWhy', { event: hookEventLabel(event.type) })), fingerprint, origin: 'hook' },
         update: { detail: String(data.detail ?? ''), status: 'new' },
       })
       await emit('insights.updated', {}, { businessId: event.businessId })
-      return 'Conseil créé.'
+      return t('hooks.insightCreated')
     },
   },
 }

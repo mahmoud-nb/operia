@@ -1,25 +1,25 @@
 ---
 name: web-presence-audit
-title: Audit de présence en ligne
-description: Évaluer comment l'entreprise se présente sur son site et ses réseaux, et lister les améliorations par ordre d'impact.
+title: Online presence audit
+description: Assess how the company presents itself on its website and social networks, and list improvements by order of impact.
 category: marketing
 tools: web_fetch, web_search
 ---
-## Quand l'utiliser
-Pour guider l'entreprise sur sa présentation en ligne : au lancement, avant une campagne, ou quand les visites ne se transforment pas en contacts.
+## When to use it
+To guide the company on how it presents itself online: at launch, before a campaign, or when visits do not turn into contacts.
 
-## Procédure
-1. **Test des cinq secondes** sur la page d'accueil : comprend-on ce qui est vendu, pour qui, et quoi faire ensuite ?
-2. **Cohérence** : le site dit-il la même chose que le positionnement en mémoire ? Les mêmes mots que ceux du client ?
-3. **Preuves** : références, chiffres, témoignages, démonstration — présents, crédibles, à jour ?
-4. **Parcours** : appel à l'action clair, tarifs trouvables, contact simple.
-5. **Profils sociaux** : complets, cohérents entre eux, actifs.
-6. **Comparaison** rapide avec deux concurrents.
+## Procedure
+1. **Five-second test** on the home page: do you understand what is sold, to whom, and what to do next?
+2. **Consistency**: does the website say the same thing as the positioning in the memory? In the customer's own words?
+3. **Proof**: references, figures, testimonials, demo — present, credible, up to date?
+4. **Journey**: clear call to action, prices easy to find, simple contact.
+5. **Social profiles**: complete, consistent with each other, active.
+6. **Quick comparison** with two competitors.
 
-## Critères de qualité
-- Chaque constat cite la page concernée.
-- Chaque recommandation propose une formulation ou une action concrète.
-- Classement par impact, les gains rapides en premier.
+## Quality criteria
+- Each finding cites the page concerned.
+- Each recommendation proposes concrete wording or a concrete action.
+- Ranked by impact, quick wins first.
 
-## Format attendu
-Note globale sur 10 · trois forces · tableau des améliorations (constat, page, recommandation, impact, effort) · plan d'action en trois étapes.
+## Expected format
+Overall score out of 10 · three strengths · improvements table (finding, page, recommendation, impact, effort) · three-step action plan.

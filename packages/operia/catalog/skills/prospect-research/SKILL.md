@@ -1,25 +1,25 @@
 ---
 name: prospect-research
-title: Recherche de prospects
-description: Trouver et classer des organisations susceptibles d'acheter l'offre, à partir des segments cibles et de signaux vérifiables.
+title: Prospect research
+description: Find and rank organisations likely to buy the offer, based on the target segments and verifiable signals.
 category: sales
 tools: web_search, web_fetch, entity_save
 ---
-## Quand l'utiliser
-Pour constituer une liste de prospects sur un segment donné, ou tester l'intérêt d'un nouveau segment.
+## When to use it
+To build a list of prospects for a given segment, or to test interest in a new segment.
 
-## Procédure
-1. **Cadrer** : segment visé, zone géographique, nombre de prospects attendu (10 par défaut). Reprendre la définition du client idéal dans la mémoire.
-2. **Définir les signaux** d'un bon prospect pour cette offre : secteur, taille, technologie utilisée, événement récent (levée de fonds, recrutement, refonte), problème visible.
-3. **Chercher** par requêtes croisées : « secteur + signal », annuaires professionnels, pages « clients » des concurrents, classements, communautés.
-4. **Vérifier** chaque organisation sur son propre site : elle existe, elle correspond au segment, le signal est réel.
-5. **Scorer** sur 100 : adéquation au segment (40), intensité du besoin (40), accessibilité (20).
-6. **Enregistrer** chaque prospect retenu : `entity_save` type `prospect`, data = { site, secteur, taille, score, signaux, source }.
+## Procedure
+1. **Frame**: target segment, geographic area, expected number of prospects (10 by default). Use the ideal customer definition from the memory.
+2. **Define the signals** of a good prospect for this offer: sector, size, technology used, recent event (fundraising, hiring, redesign), visible problem.
+3. **Search** with crossed queries: "sector + signal", business directories, competitors' "customers" pages, rankings, communities.
+4. **Check** each organisation on its own website: it exists, it matches the segment, the signal is real.
+5. **Score** out of 100: segment fit (40), intensity of the need (40), accessibility (20).
+6. **Save** each selected prospect: `entity_save` type `prospect`, data = { website, sector, size, score, signals, source }.
 
-## Critères de qualité
-- Chaque prospect a au moins deux signaux vérifiables, avec leur source.
-- Aucun contact, email ou chiffre inventé.
-- Le classement permet de savoir par qui commencer.
+## Quality criteria
+- Each prospect has at least two verifiable signals, with their source.
+- No invented contact, email or figure.
+- The ranking shows where to start.
 
-## Format attendu
-Tableau trié par score : Organisation · Site · Pourquoi elle · Signaux · Score. Puis trois lignes : enseignements sur le segment, segments voisins à explorer, prochaine action recommandée.
+## Expected format
+Table sorted by score: Organisation · Website · Why it · Signals · Score. Then three lines: lessons about the segment, neighbouring segments to explore, recommended next action.

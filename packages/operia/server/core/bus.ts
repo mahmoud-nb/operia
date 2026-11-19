@@ -71,7 +71,7 @@ export async function emit(
   for (const handler of handlers) {
     Promise.resolve()
       .then(() => handler(event))
-      .catch(error => console.error(`[bus] traitement en échec pour ${type}`, error))
+      .catch(error => console.error(`[bus] handler failed for ${type}`, error))
   }
 
   return event

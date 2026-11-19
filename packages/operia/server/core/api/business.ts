@@ -1,8 +1,9 @@
 import fs from 'node:fs'
 import { scan } from '../advisor'
-import { DEPARTMENTS } from '../agents'
+import { departmentsView } from '../agents'
 import { catalog } from '../catalog'
-import { db } from '../db'
+import { db, getSetting } from '../db'
+import { fail, uiLocale } from '../i18n'
 import { emit } from '../bus'
 import { addSource, answerQuestion, extractKnowledge, importClaude, scanSource } from '../discovery'
 import { hasRealProvider } from '../gateway'
@@ -18,11 +19,15 @@ export function registerBusiness(r: Router): void {
     brand: BRAND,
     home: homeDir(),
     simulation: !(await hasRealProvider()),
-    businesses: await db().business.findMany({ orderBy: { createdAt: 'asc' }, select: { id: true, code: true, name: true, status: true, template: true, activity: true } }),
+    locale: uiLocale(),
+    // Première utilisation : la langue n'a encore jamais été choisie.
+    localeChosen: Boolean(await getSetting('ui.locale', '')),
+    businesses: await db().business.findMany({ orderBy: { createdAt: 'asc' }, select: { id: true, code: true, name: true, status: true, template: true, activity: true, language: true } }),
   })))
 
   r.get('/templates', h(async ({ query }) => {
-    const { templates, agents } = await catalog()
+    // Noms et descriptions dans la langue de l'interface (le business n'existe pas encore).
+    const { templates, agents } = await catalog(uiLocale())
     return {
       suggested: query.activity ? await suggestTemplate(query.activity) : 'generic',
       templates: templates.map(t => ({ ...t, agentNames: t.agents.map(slug => agents.find(a => a.slug === slug)?.name ?? slug) })),
@@ -46,9 +51,10 @@ export function registerBusiness(r: Router): void {
 
   r.post('/business/status', h(async ({ business, body }) => setStatus((await business()).id, body.status)))
 
+
   r.delete('/business', h(async ({ business, query }) => {
     const b = await business()
-    if (query.confirm !== b.code) throw new Error('Confirmation invalide : indiquez le code du business.')
+    if (query.confirm !== b.code) fail('business.confirmInvalid')
     await db().business.delete({ where: { id: b.id } })
     await db().eventLog.deleteMany({ where: { businessId: b.id } })
     // La mémoire Markdown et les livrables sont archivés, jamais effacés.
@@ -154,11 +160,11 @@ export function registerBusiness(r: Router): void {
 
   r.get('/onboarding/config', h(async ({ business }) => {
     const b = await business()
-    const { agents, templates } = await catalog()
+    const { agents, templates } = await catalog(b.language)
     const installed = await db().agent.findMany({ where: { businessId: b.id } })
     const full = await db().business.findUniqueOrThrow({ where: { id: b.id } })
     return {
-      departments: DEPARTMENTS,
+      departments: departmentsView(),
       template: templates.find(t => t.id === full.template) ?? null,
       agents: agents.filter(a => a.slug !== 'orchestrator').map(a => ({
         slug: a.slug, name: a.name, department: a.department, mission: a.mission, modelTier: a.modelTier, skills: a.skills,

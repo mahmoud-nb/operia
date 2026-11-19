@@ -1,0 +1,33 @@
+import type en from '../en/approvals'
+
+export default {
+  approvals: {
+    title: 'Validations',
+    subtitle: "Les agents préparent ; vous décidez. Toute publication, tout email, toute modification d'un outil externe et toute évolution du système attend ici votre accord.",
+    tabs: { pending: 'En attente', todo: 'Validé, à réaliser', history: 'Historique' },
+    reasonRequired: "Indiquez la raison du refus : elle sert à améliorer l'agent.",
+    toast: { approve: 'Validé.', reject: 'Refusé : le retour est enregistré.', manual_done: 'Marqué comme réalisé.' },
+    emptyPending: 'Aucune action en attente',
+    empty: 'Rien ici pour le moment',
+    emptyText: 'Quand un agent prépare une publication, un email ou une décision, elle apparaît ici avec les vérifications effectuées.',
+    toDoManually: 'À réaliser manuellement',
+    channel: 'Canal : {channel}',
+    target: 'Cible : {target}',
+    preparedBy: 'Préparé par {agent}',
+    checks: 'Vérifications effectuées avant présentation',
+    executionMcp: 'Exécution via le connecteur {connector} (outil {tool}) dès votre validation.',
+    executionSystem: 'Évolution du système appliquée dès votre validation. La version précédente est conservée.',
+    content: 'Contenu',
+    editable: '(modifiable avant validation)',
+    previous: 'Voir la version actuelle (avant modification)',
+    note: 'Note',
+    commentLabel: 'Commentaire (obligatoire en cas de refus)',
+    linkLabel: 'Lien ou précision (facultatif)',
+    commentPlaceholder: 'Ex. : ton trop commercial, chiffre à vérifier…',
+    linkPlaceholder: 'Ex. : adresse de la publication',
+    reject: 'Refuser',
+    approve: 'Valider',
+    runNow: 'Exécuter maintenant',
+    markDone: 'Marquer comme réalisé',
+  },
+} satisfies typeof en

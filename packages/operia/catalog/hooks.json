@@ -1,8 +1,16 @@
 [
   {
     "slug": "business-analysis",
-    "name": "Business initialisé → analyser le contexte",
-    "description": "Dès qu'un business est créé, l'Advisor recense les informations manquantes et les premiers points d'attention.",
+    "name": {
+      "en": "Business created → analyse the context",
+      "fr": "Business initialisé → analyser le contexte",
+      "ar": "إنشاء نشاط ← تحليل السياق"
+    },
+    "description": {
+      "en": "As soon as a business is created, the Advisor lists the missing information and the first points of attention.",
+      "fr": "Dès qu'un business est créé, l'Advisor recense les informations manquantes et les premiers points d'attention.",
+      "ar": "فور إنشاء نشاط، يحصر المستشار المعلومات الناقصة ونقاط الانتباه الأولى."
+    },
     "event": "business.initialized",
     "action": "advisor.scan",
     "params": {},
@@ -10,17 +18,39 @@
   },
   {
     "slug": "product-marketing",
-    "name": "Nouveau produit → proposer une analyse marketing",
-    "description": "Quand un produit ou service est ajouté à un business actif, une mission d'analyse marketing vous est proposée.",
+    "name": {
+      "en": "New product → propose a marketing analysis",
+      "fr": "Nouveau produit → proposer une analyse marketing",
+      "ar": "منتج جديد ← اقتراح تحليل تسويقي"
+    },
+    "description": {
+      "en": "When a product or service is added to an active business, a marketing analysis mission is proposed to you.",
+      "fr": "Quand un produit ou service est ajouté à un business actif, une mission d'analyse marketing vous est proposée.",
+      "ar": "عند إضافة منتج أو خدمة إلى نشاط مفعَّل، تُقترح عليك مهمة تحليل تسويقي."
+    },
     "event": "product.added",
     "action": "workflow.propose",
-    "params": { "workflow": "product-marketing-analysis", "params": { "product": "{{name}}" }, "onlyWhenActive": true },
+    "params": {
+      "workflow": "product-marketing-analysis",
+      "params": {
+        "product": "{{name}}"
+      },
+      "onlyWhenActive": true
+    },
     "enabled": true
   },
   {
     "slug": "prospect-qualification",
-    "name": "Prospect découvert → déclencher sa qualification",
-    "description": "Chaque nouveau prospect est signalé dans les conseils, avec le lancement de son étude ciblée en un clic.",
+    "name": {
+      "en": "Prospect discovered → trigger its qualification",
+      "fr": "Prospect découvert → déclencher sa qualification",
+      "ar": "اكتشاف عميل محتمل ← بدء تأهيله"
+    },
+    "description": {
+      "en": "Each new prospect is flagged in the advice, with its in-depth research one click away.",
+      "fr": "Chaque nouveau prospect est signalé dans les conseils, avec le lancement de son étude ciblée en un clic.",
+      "ar": "يُشار إلى كل عميل محتمل جديد في النصائح، مع إمكانية إطلاق دراسته المعمّقة بنقرة واحدة."
+    },
     "event": "prospect.discovered",
     "action": "advisor.scan",
     "params": {},
@@ -28,8 +58,16 @@
   },
   {
     "slug": "release-approved",
-    "name": "Contenu ou action validé → autoriser l'exécution",
-    "description": "Après votre validation, l'action est exécutée par son connecteur s'il existe ; sinon elle reste « à réaliser manuellement ».",
+    "name": {
+      "en": "Content or action approved → allow execution",
+      "fr": "Contenu ou action validé → autoriser l'exécution",
+      "ar": "الموافقة على محتوى أو إجراء ← السماح بالتنفيذ"
+    },
+    "description": {
+      "en": "After your approval, the action is executed by its connector if there is one; otherwise it stays \"to do manually\".",
+      "fr": "Après votre validation, l'action est exécutée par son connecteur s'il existe ; sinon elle reste « à réaliser manuellement ».",
+      "ar": "بعد موافقتك، يُنفَّذ الإجراء عبر الموصل الخاص به إن وُجد؛ وإلا يبقى «للتنفيذ يدويًا»."
+    },
     "event": "approval.approved",
     "action": "approval.release",
     "params": {},
@@ -37,8 +75,16 @@
   },
   {
     "slug": "roadmap-refresh",
-    "name": "Tâche terminée → actualiser le roadmap",
-    "description": "Quand l'horizon « maintenant » est vidé, les chantiers prioritaires suivants y remontent.",
+    "name": {
+      "en": "Task completed → refresh the roadmap",
+      "fr": "Tâche terminée → actualiser le roadmap",
+      "ar": "إنجاز مهمة ← تحديث خارطة الطريق"
+    },
+    "description": {
+      "en": "When the \"now\" horizon is empty, the next priority workstreams move up into it.",
+      "fr": "Quand l'horizon « maintenant » est vidé, les chantiers prioritaires suivants y remontent.",
+      "ar": "عندما يفرغ أفق «الآن»، تنتقل إليه محاور العمل التالية ذات الأولوية."
+    },
     "event": "task.completed",
     "action": "roadmap.refresh",
     "params": {},
@@ -46,8 +92,16 @@
   },
   {
     "slug": "context-alert",
-    "name": "Contexte incomplet → alerter l'utilisateur",
-    "description": "Quand une information nécessaire manque (tarif d'un produit, cible, concurrents…), un conseil priorisé vous le signale.",
+    "name": {
+      "en": "Incomplete context → alert the user",
+      "fr": "Contexte incomplet → alerter l'utilisateur",
+      "ar": "سياق غير مكتمل ← تنبيه المستخدم"
+    },
+    "description": {
+      "en": "When necessary information is missing (a product price, the target, competitors…), a prioritised piece of advice tells you.",
+      "fr": "Quand une information nécessaire manque (tarif d'un produit, cible, concurrents…), un conseil priorisé vous le signale.",
+      "ar": "عند نقص معلومة ضرورية (سعر منتج، الفئة المستهدفة، المنافسون…)، تنبّهك نصيحة ذات أولوية."
+    },
     "event": "context.incomplete",
     "action": "advisor.scan",
     "params": {},
@@ -55,8 +109,16 @@
   },
   {
     "slug": "mission-review",
-    "name": "Mission terminée → mettre à jour les conseils",
-    "description": "Après chaque mission, l'Advisor réévalue opportunités, risques et performance des agents.",
+    "name": {
+      "en": "Mission completed → update the advice",
+      "fr": "Mission terminée → mettre à jour les conseils",
+      "ar": "انتهاء مهمة ← تحديث النصائح"
+    },
+    "description": {
+      "en": "After each mission, the Advisor reassesses opportunities, risks and agent performance.",
+      "fr": "Après chaque mission, l'Advisor réévalue opportunités, risques et performance des agents.",
+      "ar": "بعد كل مهمة، يعيد المستشار تقييم الفرص والمخاطر وأداء الوكلاء."
+    },
     "event": "mission.completed",
     "action": "advisor.scan",
     "params": {},
@@ -64,11 +126,25 @@
   },
   {
     "slug": "weekly-report",
-    "name": "Chaque lundi → préparer le rapport hebdomadaire",
-    "description": "Lance automatiquement le rapport de la semaine (travail interne, aucune action externe). Désactivé par défaut car il consomme des tokens.",
+    "name": {
+      "en": "Every Monday → prepare the weekly report",
+      "fr": "Chaque lundi → préparer le rapport hebdomadaire",
+      "ar": "كل يوم اثنين ← إعداد التقرير الأسبوعي"
+    },
+    "description": {
+      "en": "Automatically starts the weekly report (internal work, no external action). Disabled by default because it uses tokens.",
+      "fr": "Lance automatiquement le rapport de la semaine (travail interne, aucune action externe). Désactivé par défaut car il consomme des tokens.",
+      "ar": "يطلق التقرير الأسبوعي تلقائيًا (عمل داخلي، دون أي إجراء خارجي). معطَّل افتراضيًا لأنه يستهلك رموزًا."
+    },
     "event": "schedule.weekly",
     "action": "workflow.propose",
-    "params": { "workflow": "weekly-report", "autoApprove": true, "day": 1, "hour": 8, "onlyWhenActive": true },
+    "params": {
+      "workflow": "weekly-report",
+      "autoApprove": true,
+      "day": 1,
+      "hour": 8,
+      "onlyWhenActive": true
+    },
     "enabled": false
   }
 ]

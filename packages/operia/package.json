@@ -32,9 +32,9 @@
     "prepack": "pnpm build",
     "db:migration": "node scripts/new-migration.mjs",
     "typecheck": "nuxt typecheck",
-    "setup": "pnpm generate && nuxt prepare"
+    "setup": "pnpm generate && nuxt prepare",
+    "i18n:check": "node scripts/check-i18n.mjs"
   },
-  "dependencies": {},
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -45,6 +45,7 @@
     "@types/node": "^24.0.0",
     "d3-force": "^3.0.1",
     "dompurify": "^3.4.18",
+    "jiti": "2.7.0",
     "lucide-vue-next": "^1.0.0",
     "marked": "^18.2.0",
     "node-html-parser": "^9.0.7",
@@ -53,6 +54,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.0",
     "vue": "^3.5.45",
+    "vue-i18n": "11.4.22",
     "vue-router": "^4.6.0",
     "vue-tsc": "^3.3.14",
     "yaml": "^2.8.0",

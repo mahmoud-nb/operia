@@ -1,0 +1,25 @@
+import agents from './agents'
+import approvals from './approvals'
+import business from './business'
+import chat from './chat'
+import common from './common'
+import dashboard from './dashboard'
+import integrations from './integrations'
+import onboarding from './onboarding'
+import pilot from './pilot'
+import shell from './shell'
+import tracking from './tracking'
+
+export default {
+  ...common,
+  ...shell,
+  ...dashboard,
+  ...chat,
+  ...approvals,
+  ...pilot,
+  ...business,
+  ...agents,
+  ...integrations,
+  ...tracking,
+  ...onboarding,
+}

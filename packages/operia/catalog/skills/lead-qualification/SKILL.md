@@ -1,28 +1,28 @@
 ---
 name: lead-qualification
-title: Qualification de prospect
-description: Évaluer si un prospect mérite un effort commercial, selon son adéquation à l'offre, son besoin et sa capacité à acheter.
+title: Lead qualification
+description: Assess whether a prospect deserves a sales effort, based on its fit with the offer, its need and its ability to buy.
 category: sales
 tools: memory_search, entity_save
 ---
-## Quand l'utiliser
-Dès qu'un prospect entre dans la mémoire, avant de préparer une prise de contact.
+## When to use it
+As soon as a prospect enters the memory, before preparing a first contact.
 
-## Procédure
-Évaluer quatre dimensions, chacune notée de 0 à 25 :
-1. **Adéquation** — le prospect appartient-il à un segment cible ?
-2. **Besoin** — a-t-il visiblement le problème que l'offre résout ? Quels indices ?
-3. **Capacité** — taille, budget probable, maturité : peut-il acheter cette offre à ce prix ?
-4. **Moment** — existe-t-il un déclencheur actuel (projet, changement, actualité) ?
+## Procedure
+Assess four dimensions, each scored from 0 to 25:
+1. **Fit** — does the prospect belong to a target segment?
+2. **Need** — does it visibly have the problem the offer solves? Which clues?
+3. **Capacity** — size, likely budget, maturity: can it buy this offer at this price?
+4. **Timing** — is there a current trigger (project, change, news)?
 
-Total sur 100 : 70 et plus = prioritaire · 40 à 69 = à nourrir · moins de 40 = écarter pour l'instant.
+Total out of 100: 70 and above = priority · 40 to 69 = nurture · below 40 = set aside for now.
 
-Mettre à jour l'entité : `entity_save` avec data = { score, qualification, raisons, prochaine_action }.
+Update the entity: `entity_save` with data = { score, qualification, reasons, next_action }.
 
-## Critères de qualité
-- Chaque note est justifiée par un fait, pas par une impression.
-- Les informations manquantes sont listées : elles deviennent les questions du premier échange.
-- La recommandation est tranchée.
+## Quality criteria
+- Every score is justified by a fact, not an impression.
+- Missing information is listed: it becomes the questions of the first conversation.
+- The recommendation is clear-cut.
 
-## Format attendu
-Fiche courte : verdict en une ligne, tableau des quatre dimensions, informations manquantes, prochaine action.
+## Expected format
+Short profile: one-line verdict, table of the four dimensions, missing information, next action.

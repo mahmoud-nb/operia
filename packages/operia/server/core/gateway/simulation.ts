@@ -1,11 +1,11 @@
+import { tl } from '../i18n'
 import type { Block, ChatRequest, ChatResponse } from './types'
 
 // Fournisseur « Simulation » : aucune clé, aucun appel réseau, aucun coût.
 // Il rejoue des scénarios déterministes pour que tout le circuit (plan, délégation,
 // validations, journal) soit utilisable et testable hors ligne. Les contenus
-// produits sont des gabarits clairement signalés, pas des analyses.
-
-const NOTICE = "> **Mode simulation** — aucun modèle IA n'a été appelé. Ce contenu est un gabarit de démonstration. Ajoutez une clé API dans **Réglages → Modèles** pour obtenir un vrai travail d'analyse."
+// produits sont des gabarits clairement signalés, rédigés dans la langue de travail
+// du business, comme le ferait un vrai modèle.
 
 let seq = 0
 const call = (name: string, input: Record<string, any>): Block => ({ type: 'tool_use', id: `sim_${Date.now()}_${++seq}`, name, input })
@@ -28,20 +28,31 @@ function calledTools(req: ChatRequest): string[] {
 }
 
 function firstClause(value: string, max = 60): string {
-  const clause = value.split(/[.\n;:!?]/)[0]?.trim() ?? ''
+  const clause = value.split(/[.\n;:!?،؟]/)[0]?.trim() ?? ''
   return (clause || value.trim()).slice(0, max)
+}
+
+// Intentions reconnues en anglais, français et arabe.
+const INTENTS = {
+  acquisition: /client|prospect|lead|acquisition|vend|customer|sell|عملاء|عميل|زبائن|مبيعات/i,
+  content: /post|contenu|content|linkedin|reddit|publication|réseau|reseau|social|منشور|محتوى|لينكد/i,
+  competitors: /concurren|compet|marché|marche|market|منافس|السوق/i,
+  roadmap: /roadmap|plan|priorit|objectif|goal|étape|etape|step|خارطة|خطة|أهداف/i,
 }
 
 export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
   const meta = req.meta ?? {}
+  const lang: string = meta.language ?? 'en'
+  const s = (key: string, params?: Record<string, unknown>) => tl(lang, `sim.${key}`, params)
+  const notice = s('notice')
   const purpose: string = meta.purpose ?? 'agent.step'
-  const business = meta.business ?? { name: 'Votre entreprise', activity: '' }
+  const business = meta.business ?? { name: '', activity: '' }
   const agents: { slug: string, name: string }[] = meta.agents ?? []
-  const has = (name: string) => Boolean(req.tools?.some(t => t.name === name))
+  const has = (name: string) => Boolean(req.tools?.some(tool => tool.name === name))
   const done = calledTools(req)
   const first = done.length === 0
   const user: string = meta.task ?? lastUserText(req)
-  const pick = (...slugs: string[]) => slugs.find(s => agents.some(a => a.slug === s))
+  const pick = (...slugs: string[]) => slugs.find(slug => agents.some(a => a.slug === slug))
 
   let content: Block[] = []
 
@@ -49,24 +60,24 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
     case 'discovery.extract': {
       if (first && has('knowledge_save')) {
         content = [call('knowledge_save', {
-          summary: `${business.name} — ${business.activity || 'activité à préciser'}`.slice(0, 400),
+          summary: `${business.name} — ${business.activity || s('extract.noActivity')}`.slice(0, 400),
           docs: {
-            identity: `## Positionnement (à compléter)\n${business.activity || 'Activité non décrite.'}\n\n${NOTICE}`,
+            identity: `## ${s('extract.positioning')}\n${business.activity || s('extract.noActivity')}\n\n${notice}`,
           },
           entities: business.activity
             ? [{ type: 'product', name: business.name, summary: business.activity.slice(0, 240), data: {} }]
             : [],
           relations: [],
           questions: [
-            { topic: 'customers', priority: 1, question: 'Qui sont vos clients cibles (type, taille, secteur, problème à résoudre) ?', why: 'Aucun segment de clientèle trouvé dans les sources.' },
-            { topic: 'market', priority: 1, question: 'Quels sont vos principaux concurrents ou alternatives ?', why: 'Aucun concurrent identifié dans les sources.' },
-            { topic: 'offer', priority: 1, question: 'Quel est votre modèle tarifaire ?', why: 'Les tarifs ne figurent pas dans les sources analysées.' },
-            { topic: 'market', priority: 2, question: 'Quels sont vos avantages par rapport aux solutions concurrentes ?', why: 'La différenciation est nécessaire aux contenus et à la prospection.' },
+            { topic: 'customers', priority: 1, question: s('extract.q1'), why: s('extract.w1') },
+            { topic: 'market', priority: 1, question: s('extract.q2'), why: s('extract.w2') },
+            { topic: 'offer', priority: 1, question: s('extract.q3'), why: s('extract.w3') },
+            { topic: 'market', priority: 2, question: s('extract.q4'), why: s('extract.w4') },
           ],
         })]
       }
       else {
-        content = [text('Extraction terminée (simulation) : résumé, première entité et questions ciblées enregistrés.')]
+        content = [text(s('extract.done'))]
       }
       break
     }
@@ -75,88 +86,83 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
       if (first && has('memory_write')) {
         const topic: string = meta.topic ?? 'identity'
         const answer: string = meta.answer ?? user
-        content = [call('memory_write', { section: topic, mode: 'append', content: `### ${meta.question ?? 'Précision'}\n${answer}`, reason: "Réponse de l'utilisateur" })]
+        content = [call('memory_write', { section: topic, mode: 'append', content: `### ${meta.question ?? s('integrate.heading')}\n${answer}`, reason: s('integrate.reason') })]
         const type = ({ customers: 'segment', market: 'competitor', offer: 'offer', goals: 'goal', resources: 'tool' } as Record<string, string>)[topic]
         if (type && has('entity_save') && answer.trim()) {
           content.push(call('entity_save', { type, name: firstClause(answer), summary: answer.slice(0, 300) }))
         }
       }
       else {
-        content = [text('Réponse intégrée à la mémoire.')]
+        content = [text(s('integrate.done'))]
       }
       break
     }
 
     case 'orchestrator.turn': {
       if (!first) {
-        content = [text(done.includes('mission_propose')
-          ? "Je vous propose le plan ci-dessus. Validez-le pour lancer les agents, ou dites-moi ce qu'il faut ajuster."
-          : "C'est noté et enregistré dans la mémoire du business.")]
+        content = [text(done.includes('mission_propose') ? s('turn.planProposed') : s('turn.noted'))]
         break
       }
-      const q = user.toLowerCase()
-      const step = (agent: string | undefined, title: string, task: string, why: string, skill?: string) =>
-        agent ? [{ agent, title, task, why, ...(skill ? { skill } : {}), expected: 'Livrable Markdown structuré.' }] : []
+      const step = (agent: string | undefined, key: string, skill?: string) =>
+        agent ? [{ agent, title: s(`${key}.title`), task: s(`${key}.task`), why: s(`${key}.why`), ...(skill ? { skill } : {}), expected: s('expected') }] : []
       let mission: Record<string, any> | null = null
 
-      if (/client|prospect|lead|acquisition|vend/.test(q)) {
+      if (INTENTS.acquisition.test(user)) {
         mission = {
-          title: 'Acquisition de nouveaux clients',
+          title: s('acquisition.title'),
           objective: user,
-          rationale: "Plan en entonnoir : clarifier l'offre, cibler le marché, qualifier des prospects, puis préparer l'approche.",
-          deliverables: ["Rapport d'opportunités", 'Liste de prospects qualifiés', "Stratégie d'approche", 'Contenus commerciaux'],
+          rationale: s('acquisition.rationale'),
+          deliverables: [s('acquisition.d1'), s('acquisition.d2'), s('acquisition.d3'), s('acquisition.d4')],
           steps: [
-            ...step(pick('product-strategist'), "Clarifier l'offre et ses avantages", 'Synthétiser le produit, ses bénéfices et son positionnement pour la prospection.', 'Connaît le produit et son positionnement.', 'positioning'),
-            ...step(pick('market-analyst'), 'Identifier les secteurs porteurs', "Lister les secteurs et types d'entreprises susceptibles d'avoir besoin de l'offre.", 'Spécialiste du marché et des concurrents.', 'market-analysis'),
-            ...step(pick('lead-researcher'), 'Rechercher et qualifier des prospects', 'Identifier des prospects correspondant aux segments cibles et les qualifier.', 'Responsable de la recherche de leads.', 'prospect-research'),
-            ...step(pick('social-media-manager', 'content-strategist'), "Préparer les contenus d'approche", 'Rédiger les messages et contenus adaptés aux prospects identifiés, et les soumettre à validation.', 'Rédige les contenus commerciaux et les soumet à validation.', 'linkedin-post'),
+            ...step(pick('product-strategist'), 'acquisition.s1', 'positioning'),
+            ...step(pick('market-analyst'), 'acquisition.s2', 'market-analysis'),
+            ...step(pick('lead-researcher'), 'acquisition.s3', 'prospect-research'),
+            ...step(pick('social-media-manager', 'content-strategist'), 'acquisition.s4', 'linkedin-post'),
           ],
         }
       }
-      else if (/post|contenu|linkedin|reddit|publication|réseau|reseau/.test(q)) {
+      else if (INTENTS.content.test(user)) {
         mission = {
-          title: 'Contenus pour les réseaux sociaux',
+          title: s('content.title'),
           objective: user,
-          rationale: 'Un angle éditorial clair, puis des brouillons soumis à votre validation avant toute publication.',
-          deliverables: ['Ligne éditoriale', 'Brouillons de publications à valider'],
+          rationale: s('content.rationale'),
+          deliverables: [s('content.d1'), s('content.d2')],
           steps: [
-            ...step(pick('content-strategist'), 'Définir les angles éditoriaux', 'Proposer 3 angles de contenu alignés sur le positionnement.', 'Responsable de la stratégie de contenu.', 'content-strategy'),
-            ...step(pick('social-media-manager', 'content-strategist'), 'Rédiger les publications', 'Rédiger les brouillons et les soumettre à validation.', 'Rédige pour chaque réseau en respectant ses codes.', 'linkedin-post'),
+            ...step(pick('content-strategist'), 'content.s1', 'content-strategy'),
+            ...step(pick('social-media-manager', 'content-strategist'), 'content.s2', 'linkedin-post'),
           ],
         }
       }
-      else if (/concurren|marché|marche|market/.test(q)) {
+      else if (INTENTS.competitors.test(user)) {
         mission = {
-          title: 'Analyse du marché et des concurrents',
+          title: s('competitors.title'),
           objective: user,
-          rationale: 'Cartographier les alternatives avant de préciser la différenciation.',
-          deliverables: ['Carte des concurrents', 'Axes de différenciation'],
+          rationale: s('competitors.rationale'),
+          deliverables: [s('competitors.d1'), s('competitors.d2')],
           steps: [
-            ...step(pick('market-analyst'), 'Cartographier les concurrents', 'Identifier les concurrents et comparer offres et tarifs.', 'Spécialiste du marché.', 'competitor-analysis'),
-            ...step(pick('product-strategist'), 'Préciser la différenciation', "Formuler les avantages concurrentiels à partir de l'analyse.", 'Garant du positionnement.', 'positioning'),
+            ...step(pick('market-analyst'), 'competitors.s1', 'competitor-analysis'),
+            ...step(pick('product-strategist'), 'competitors.s2', 'positioning'),
           ],
         }
       }
-      else if (/roadmap|plan|priorit|objectif|étape|etape/.test(q)) {
+      else if (INTENTS.roadmap.test(user)) {
         mission = {
-          title: 'Plan de travail et roadmap',
+          title: s('roadmap.title'),
           objective: user,
-          rationale: 'Partir des objectifs pour ordonner les actions par horizon.',
-          deliverables: ['Roadmap priorisé', 'Tâches assignées'],
-          steps: [
-            ...step(pick('planner'), 'Construire le roadmap', 'Décliner les objectifs en chantiers, jalons et tâches priorisées.', 'Responsable de la planification.', 'roadmap-planning'),
-          ],
+          rationale: s('roadmap.rationale'),
+          deliverables: [s('roadmap.d1'), s('roadmap.d2')],
+          steps: [...step(pick('planner'), 'roadmap.s1', 'roadmap-planning')],
         }
       }
 
       if (mission && mission.steps.length && has('mission_propose')) {
         content = [call('mission_propose', mission)]
       }
-      else if (user.length > 60 && !user.includes('?') && has('memory_write')) {
-        content = [call('memory_write', { section: 'results', mode: 'append', content: `### Note de l'utilisateur\n${user}`, reason: 'Information communiquée dans la conversation' })]
+      else if (user.length > 60 && !/[?؟]/.test(user) && has('memory_write')) {
+        content = [call('memory_write', { section: 'results', mode: 'append', content: `### ${s('turn.noteHeading')}\n${user}`, reason: s('turn.noteReason') })]
       }
       else {
-        content = [text(`Je suis l'orchestrateur de **${business.name}**.\n\n${NOTICE}\n\nEn simulation, je sais déjà dérouler le circuit complet. Essayez par exemple :\n- « Je veux trouver de nouveaux clients »\n- « Prépare des posts LinkedIn »\n- « Analyse mes concurrents »\n- « Construis mon roadmap »`)]
+        content = [text(`${s('turn.intro', { name: business.name })}\n\n${notice}\n\n${s('turn.examples')}`)]
       }
       break
     }
@@ -164,49 +170,43 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
     case 'mission.consolidate': {
       const tasks: { id: string, title: string }[] = meta.tasks ?? []
       if (first && has('step_review') && tasks.length) {
-        content = tasks.map(t => call('step_review', { task_id: t.id, score: 4, comment: 'Livrable conforme au gabarit de simulation.' }))
+        content = tasks.map(task => call('step_review', { task_id: task.id, score: 4, comment: s('consolidate.review') }))
       }
       else {
-        content = [text(`## Synthèse de la mission\n\n${NOTICE}\n\n${tasks.map(t => `- **${t.title}** — livrable disponible.`).join('\n')}\n\n### Prochaines étapes suggérées\n1. Relire les livrables dans le centre d'activité.\n2. Traiter les éléments en attente dans **Validations**.\n3. Configurer un fournisseur LLM pour remplacer ces gabarits par un vrai travail.`)]
+        content = [text(`## ${s('consolidate.title')}\n\n${notice}\n\n${tasks.map(task => `- **${task.title}** — ${s('consolidate.available')}`).join('\n')}\n\n### ${s('consolidate.next')}\n1. ${s('consolidate.n1')}\n2. ${s('consolidate.n2')}\n3. ${s('consolidate.n3')}`)]
       }
       break
     }
 
     case 'onboarding.activate': {
       if (first && has('activation_save')) {
+        const goal = (n: number, target: string, deadline: number) => ({ name: s(`activation.g${n}`), metric: s(`activation.m${n}`), target, deadline: s('activation.days', { n: deadline }) })
+        const item = (n: number, horizon: string, agent: string, skill: string | undefined, priority: number) =>
+          ({ title: s(`activation.r${n}`), description: s(`activation.r${n}d`), horizon, agent, ...(skill ? { skill } : {}), priority })
         content = [call('activation_save', {
-          goals: [
-            { name: 'Clarifier le positionnement', metric: 'Proposition de valeur validée', target: '1 page', deadline: '30 jours' },
-            { name: 'Obtenir les premiers prospects qualifiés', metric: 'Prospects qualifiés', target: '20', deadline: '60 jours' },
-            { name: 'Installer une présence régulière', metric: 'Publications par semaine', target: '2', deadline: '90 jours' },
-          ],
+          goals: [goal(1, '1', 30), goal(2, '20', 60), goal(3, '2', 90)],
           roadmap: [
-            { title: 'Compléter le contexte du business', description: "Répondre aux questions ouvertes de l'orchestrateur.", horizon: 'now', agent: '', priority: 1 },
-            { title: 'Formaliser le positionnement', description: 'Proposition de valeur, cibles, différenciation.', horizon: 'now', agent: pick('product-strategist') ?? '', skill: 'positioning', priority: 1 },
-            { title: 'Cartographier les concurrents', description: 'Offres, tarifs, forces et faiblesses.', horizon: 'now', agent: pick('market-analyst') ?? '', skill: 'competitor-analysis', priority: 2 },
-            { title: 'Définir la ligne éditoriale', description: 'Angles, formats, rythme de publication.', horizon: 'next', agent: pick('content-strategist') ?? '', skill: 'content-strategy', priority: 2 },
-            { title: 'Lancer la recherche de prospects', description: 'Première liste qualifiée sur le segment prioritaire.', horizon: 'next', agent: pick('lead-researcher') ?? '', skill: 'prospect-research', priority: 2 },
-            { title: 'Mettre en place le suivi des résultats', description: 'Indicateurs et rapport hebdomadaire.', horizon: 'later', agent: pick('reporting-analyst', 'planner') ?? '', skill: 'weekly-report', priority: 3 },
+            item(1, 'now', '', undefined, 1),
+            item(2, 'now', pick('product-strategist') ?? '', 'positioning', 1),
+            item(3, 'now', pick('market-analyst') ?? '', 'competitor-analysis', 2),
+            item(4, 'next', pick('content-strategist') ?? '', 'content-strategy', 2),
+            item(5, 'next', pick('lead-researcher') ?? '', 'prospect-research', 2),
+            item(6, 'later', pick('reporting-analyst', 'planner') ?? '', 'weekly-report', 3),
           ],
         })]
       }
       else {
-        content = [text('Objectifs et roadmap initiaux proposés (simulation).')]
+        content = [text(s('activation.done'))]
       }
       break
     }
 
     case 'advisor.review': {
       if (first && has('insight_suggest')) {
-        content = [call('insight_suggest', {
-          kind: 'opportunity', priority: 2,
-          title: 'Passer du mode simulation à un vrai modèle',
-          detail: "La revue stratégique nécessite un modèle IA. Les conseils déterministes (informations manquantes, validations en attente, coûts) restent actifs.",
-          why: 'Aucun fournisseur LLM réel n’est configuré.',
-        })]
+        content = [call('insight_suggest', { kind: 'opportunity', priority: 2, title: s('advisor.title'), detail: s('advisor.detail'), why: s('advisor.why') })]
       }
       else {
-        content = [text('Revue terminée (simulation).')]
+        content = [text(s('advisor.done'))]
       }
       break
     }
@@ -214,12 +214,12 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
     case 'agent.improve': {
       if (first && has('agent_revision_save')) {
         content = [call('agent_revision_save', {
-          instructions: `${meta.instructions ?? ''}\n\n## Ajustements issus des retours (simulation)\n- Tenir compte des remarques : ${(meta.feedback ?? 'retours utilisateur').slice(0, 300)}`,
-          reason: 'Révision simulée à partir des retours enregistrés.',
+          instructions: `${meta.instructions ?? ''}\n\n## ${s('improve.heading')}\n- ${s('improve.line', { feedback: String(meta.feedback ?? '').slice(0, 300) })}`,
+          reason: s('improve.reason'),
         })]
       }
       else {
-        content = [text('Révision proposée.')]
+        content = [text(s('improve.done'))]
       }
       break
     }
@@ -234,21 +234,21 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
           content.push(call('submit_for_approval', {
             type: 'publication',
             channel: skill.includes('reddit') ? 'Reddit' : 'LinkedIn',
-            title: `Publication — ${business.name}`,
-            summary: 'Brouillon de publication (gabarit de simulation).',
-            content: `[Brouillon simulé]\n\nLe problème que nous voyons chez nos clients : …\n\nCe que ${business.name} change concrètement : …\n\nUn exemple en chiffres : …\n\n👉 Question ouverte pour lancer la discussion.`,
-            checks: ['Ton conforme aux règles de communication', 'Aucune promesse chiffrée non vérifiée', 'Appel à la discussion plutôt que promotion directe'],
+            title: s('step.postTitle', { name: business.name }),
+            summary: s('step.postSummary'),
+            content: s('step.postContent', { name: business.name }),
+            checks: [s('step.check1'), s('step.check2'), s('step.check3')],
           }))
         }
         else if (has('entity_save') && /lead|prospect/.test(`${agent} ${skill}`)) {
-          content.push(call('entity_save', { type: 'prospect', name: 'Exemple SARL (simulé)', summary: 'Prospect fictif généré par le mode simulation.', data: { score: 70, statut: 'à qualifier' } }))
+          content.push(call('entity_save', { type: 'prospect', name: s('step.prospectName'), summary: s('step.prospectSummary'), data: { score: 70 } }))
         }
         else if (has('entity_save') && /competitor/.test(skill)) {
-          content.push(call('entity_save', { type: 'competitor', name: 'Concurrent type (simulé)', summary: 'Concurrent fictif généré par le mode simulation.' }))
+          content.push(call('entity_save', { type: 'competitor', name: s('step.competitorName'), summary: s('step.competitorSummary') }))
         }
       }
       if (!content.length) {
-        content = [text(`## ${meta.title ?? 'Livrable'}\n\n${NOTICE}\n\n**Tâche reçue :** ${task.slice(0, 500)}\n\n### Ce que l'agent produirait\n- Une analyse fondée sur la mémoire du business (${business.name}).\n- Des recommandations priorisées et justifiées.\n- Les hypothèses et informations manquantes clairement signalées.\n\n### Prochaines étapes\n1. Valider ou corriger ce livrable.\n2. Compléter les informations manquantes dans la mémoire.`)]
+        content = [text(`## ${meta.title || s('step.deliverable')}\n\n${notice}\n\n**${s('step.received')}** ${task.slice(0, 500)}\n\n### ${s('step.wouldProduce')}\n- ${s('step.p1', { name: business.name })}\n- ${s('step.p2')}\n- ${s('step.p3')}\n\n### ${s('consolidate.next')}\n1. ${s('step.n1')}\n2. ${s('step.n2')}`)]
       }
     }
   }

@@ -1,5 +1,6 @@
 import type { Block, ChatRequest, ChatResponse, ProviderRuntime, StopReason } from './types'
 import { GatewayError } from './types'
+import { t } from '../i18n'
 
 // Adaptateur « Chat Completions » : le protocole commun à OpenAI, Mistral, Groq,
 // OpenRouter, Gemini (point d'accès compatible), DeepSeek, Ollama, LM Studio…
@@ -50,14 +51,14 @@ async function request(provider: ProviderRuntime, path: string, init: RequestIni
     response = await fetch(`${base}${path}`, { ...init, headers: headers(provider), signal: AbortSignal.timeout(10 * 60_000) })
   }
   catch (error: any) {
-    throw new GatewayError(`Impossible de joindre ${provider.id} (${base}) : ${error?.message ?? error}`, 'network', true)
+    throw new GatewayError(t('gateway.network', { provider: provider.id, detail: ` (${base}) : ${error?.message ?? error}` }), 'network', true)
   }
   if (!response.ok) {
     const detail = (await response.text().catch(() => '')).slice(0, 400)
-    if (response.status === 401 || response.status === 403) throw new GatewayError(`Clé API refusée par ${provider.id}.`, 'auth')
-    if (response.status === 404) throw new GatewayError(`Ressource introuvable chez ${provider.id} : ${detail}`, 'not_found')
-    if (response.status === 429) throw new GatewayError(`Limite de débit atteinte chez ${provider.id}.`, 'rate_limit', true)
-    throw new GatewayError(`Erreur ${provider.id} ${response.status} : ${detail}`, 'api', response.status >= 500)
+    if (response.status === 401 || response.status === 403) throw new GatewayError(t('gateway.authInvalid', { provider: provider.id }), 'auth')
+    if (response.status === 404) throw new GatewayError(t('gateway.notFound', { provider: provider.id, detail }), 'not_found')
+    if (response.status === 429) throw new GatewayError(t('gateway.rateLimit', { provider: provider.id }), 'rate_limit', true)
+    throw new GatewayError(t('gateway.apiError', { provider: provider.id, status: response.status, detail }), 'api', response.status >= 500)
   }
   return response.json()
 }
@@ -75,7 +76,7 @@ export async function openaiChat(provider: ProviderRuntime, req: ChatRequest): P
 
   const data = await request(provider, '/chat/completions', { method: 'POST', body: JSON.stringify(body) })
   const choice = data?.choices?.[0]
-  if (!choice) throw new GatewayError(`Réponse vide de ${provider.id}.`, 'api', true)
+  if (!choice) throw new GatewayError(t('gateway.empty', { provider: provider.id }), 'api', true)
 
   const content: Block[] = []
   const text = typeof choice.message?.content === 'string' ? choice.message.content : ''

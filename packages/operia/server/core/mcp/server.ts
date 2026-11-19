@@ -16,29 +16,29 @@ const text = (value: string) => ({ content: [{ type: 'text' as const, text: valu
 async function resolveBusiness(code?: string) {
   if (code) {
     const business = await db().business.findUnique({ where: { code } })
-    if (!business) throw new Error(`Business inconnu : ${code}. Utilisez list_businesses.`)
+    if (!business) throw new Error(`Unknown business: ${code}. Use list_businesses.`)
     return business
   }
   const all = await db().business.findMany({ orderBy: { createdAt: 'asc' } })
   if (all.length === 1) return all[0]!
-  throw new Error(all.length ? `Plusieurs business existent : précisez « business » (${all.map(b => b.code).join(', ')}).` : 'Aucun business créé dans Operia.')
+  throw new Error(all.length ? `Several businesses exist: specify "business" (${all.map(b => b.code).join(', ')}).` : 'No business has been created in Operia yet.')
 }
 
 // Outils de consultation : un client MCP peut les utiliser sans validation.
 const READ_ONLY = { readOnlyHint: true }
 
-const business = z.string().optional().describe('Code du business (facultatif s’il n’y en a qu’un)')
+const business = z.string().optional().describe('Business code (optional when there is only one)')
 
 export function buildMcpServer(): McpServer {
   const server = new McpServer({ name: BRAND.slug, version: BRAND.version })
 
-  server.registerTool('list_businesses', { description: 'Liste les business gérés dans Operia.', inputSchema: {}, annotations: READ_ONLY }, async () => {
+  server.registerTool('list_businesses', { description: 'Lists the businesses managed in Operia.', inputSchema: {}, annotations: READ_ONLY }, async () => {
     const all = await db().business.findMany()
-    return text(all.map(b => `${b.code} — ${b.name} (${b.status}) : ${b.activity.slice(0, 160)}`).join('\n') || 'Aucun business.')
+    return text(all.map(b => `${b.code} — ${b.name} (${b.status}) : ${b.activity.slice(0, 160)}`).join('\n') || 'No business.')
   })
 
   server.registerTool('get_business_brief', {
-    description: 'Fiche complète du business : identité, positionnement, offre, clients, marché, objectifs. À lire avant tout travail pour ce business.',
+    description: 'Full business profile: identity, positioning, offer, customers, market, goals. Read it before any work for this business.',
     inputSchema: { business },
     annotations: READ_ONLY,
   }, async (args) => {
@@ -47,65 +47,65 @@ export function buildMcpServer(): McpServer {
   })
 
   server.registerTool('search_memory', {
-    description: 'Recherche dans la mémoire du business (documents et entités).',
+    description: 'Searches the business memory (documents and entities).',
     inputSchema: { business, query: z.string() },
     annotations: READ_ONLY,
   }, async (args) => {
     const b = await resolveBusiness(args.business)
     const hits = await searchMemory(b, args.query, 10)
-    return text(hits.map(h => `[${h.kind}] ${h.title}\n${h.excerpt}`).join('\n\n') || 'Aucun résultat.')
+    return text(hits.map(h => `[${h.kind}] ${h.title}\n${h.excerpt}`).join('\n\n') || 'No result.')
   })
 
   server.registerTool('read_memory', {
-    description: `Lit un document de mémoire. Sections : ${SECTIONS.map(s => s.id).join(', ')}.`,
+    description: `Reads a memory document. Sections: ${SECTIONS.map(s => s.id).join(', ')}.`,
     inputSchema: { business, section: z.string() },
     annotations: READ_ONLY,
   }, async (args) => {
     const b = await resolveBusiness(args.business)
-    return text(readDoc(b.code, args.section) || 'Document vide.')
+    return text(readDoc(b.code, args.section) || 'Empty document.')
   })
 
   server.registerTool('list_tasks', {
-    description: 'Liste les tâches et le roadmap du business.',
+    description: 'Lists the tasks and roadmap of the business.',
     inputSchema: { business, status: z.string().optional().describe('todo, in_progress, done…') },
     annotations: READ_ONLY,
   }, async (args) => {
     const b = await resolveBusiness(args.business)
     const tasks = await db().task.findMany({ where: { businessId: b.id, ...(args.status ? { status: args.status } : {}) }, orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }], take: 60 })
-    return text(tasks.map(t => `- [${t.status}] ${t.title}${t.agentSlug ? ` (agent : ${t.agentSlug})` : ' (utilisateur)'}${t.horizon ? ` · ${t.horizon}` : ''}`).join('\n') || 'Aucune tâche.')
+    return text(tasks.map(t => `- [${t.status}] ${t.title}${t.agentSlug ? ` (agent: ${t.agentSlug})` : ' (user)'}${t.horizon ? ` · ${t.horizon}` : ''}`).join('\n') || 'No task.')
   })
 
   server.registerTool('create_task', {
-    description: 'Ajoute une tâche au roadmap du business.',
+    description: 'Adds a task to the business roadmap.',
     inputSchema: { business, title: z.string(), description: z.string().optional(), horizon: z.enum(['now', 'next', 'later']).optional() },
   }, async (args) => {
     const b = await resolveBusiness(args.business)
     const task = await db().task.create({ data: { businessId: b.id, title: args.title, description: args.description ?? '', horizon: args.horizon ?? 'next' } })
     await emit('task.created', { id: task.id, title: task.title }, { businessId: b.id, actor: 'mcp' })
-    return text(`Tâche créée : ${task.title}`)
+    return text(`Task created: ${task.title}`)
   })
 
   server.registerTool('save_entity', {
-    description: 'Enregistre une entité dans la mémoire (prospect, concurrent, produit, segment, opportunité…).',
+    description: 'Saves an entity in the memory (prospect, competitor, product, segment, opportunity…).',
     inputSchema: { business, type: z.string(), name: z.string(), summary: z.string().optional(), data: z.record(z.string(), z.any()).optional() },
   }, async (args) => {
     const b = await resolveBusiness(args.business)
     const entity = await saveEntity(b.id, { type: args.type, name: args.name, summary: args.summary, data: args.data }, 'mcp')
-    return text(`Entité enregistrée : ${entity.type} « ${entity.name} »`)
+    return text(`Entity saved: ${entity.type} "${entity.name}"`)
   })
 
   server.registerTool('list_approvals', {
-    description: 'Liste les éléments en attente de validation humaine.',
+    description: 'Lists the items awaiting human approval.',
     inputSchema: { business },
     annotations: READ_ONLY,
   }, async (args) => {
     const b = await resolveBusiness(args.business)
     const approvals = await db().approval.findMany({ where: { businessId: b.id, status: 'pending' }, orderBy: { createdAt: 'desc' } })
-    return text(approvals.map(a => `- ${a.title} [${a.type}] — ${a.summary}`).join('\n') || 'Rien en attente.')
+    return text(approvals.map(a => `- ${a.title} [${a.type}] — ${a.summary}`).join('\n') || 'Nothing pending.')
   })
 
   server.registerTool('submit_for_approval', {
-    description: "Soumet une action externe (publication, email, décision) à la validation de l'utilisateur dans Operia. Rien n'est publié : l'utilisateur valide dans l'interface.",
+    description: 'Submits an external action (publication, email, decision) for the user\'s approval in Operia. Nothing is published: the user approves in the interface.',
     inputSchema: {
       business,
       type: z.enum(['publication', 'email', 'crm', 'decision']),
@@ -116,17 +116,17 @@ export function buildMcpServer(): McpServer {
     },
   }, async (args) => {
     const b = await resolveBusiness(args.business)
-    const approval = await createApproval({ businessId: b.id, type: args.type, title: args.title, summary: args.summary ?? 'Soumis depuis un client MCP.', payload: { content: args.content, channel: args.channel ?? '' }, agentSlug: 'mcp' })
-    return text(`Soumis à validation (référence ${approval.id}).`)
+    const approval = await createApproval({ businessId: b.id, type: args.type, title: args.title, summary: args.summary ?? 'Submitted from an MCP client.', payload: { content: args.content, channel: args.channel ?? '' }, agentSlug: 'mcp' })
+    return text(`Submitted for approval (reference ${approval.id}).`)
   })
 
   server.registerTool('record_decision', {
-    description: 'Consigne une décision dans le journal du business.',
+    description: 'Records a decision in the business log.',
     inputSchema: { business, title: z.string(), decision: z.string(), rationale: z.string().optional() },
   }, async (args) => {
     const b = await resolveBusiness(args.business)
     await db().decision.create({ data: { businessId: b.id, title: args.title, decision: args.decision, rationale: args.rationale ?? '', madeBy: 'mcp' } })
-    return text('Décision consignée.')
+    return text('Decision recorded.')
   })
 
   return server

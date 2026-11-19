@@ -10,12 +10,16 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: 'Operia',
-      htmlAttrs: { lang: 'fr' },
       meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
     },
   },
+  // useI18n disponible partout sans import explicite.
+  imports: {
+    presets: [{ from: 'vue-i18n', imports: ['useI18n'] }],
+  },
   vite: {
     plugins: [tailwindcss()],
+    optimizeDeps: { include: ['vue-i18n', 'd3-force', 'dompurify', 'lucide-vue-next', 'marked'] },
   },
   nitro: {
     // Le catalogue (agents, skills, templates…) et les migrations SQL sont embarqués

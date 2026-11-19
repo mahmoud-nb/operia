@@ -1,15 +1,23 @@
 {
   "id": "local",
-  "name": "Commerce local & restauration",
-  "description": "Restaurant, commerce, artisan, cabinet de proximité : visibilité locale, fidélisation, communication régulière.",
-  "keywords": ["restaurant", "cafe", "bar", "boulangerie", "commerce", "magasin", "artisan", "salon", "coiffure", "institut", "hotel", "local", "quartier", "proximite", "traiteur", "garage"],
+  "name": { "en": "Local business & food service", "fr": "Commerce local & restauration", "ar": "التجارة المحلية والمطاعم" },
+  "description": {
+    "en": "Restaurant, shop, craftsperson, local practice: local visibility, customer loyalty, regular communication.",
+    "fr": "Restaurant, commerce, artisan, cabinet de proximité : visibilité locale, fidélisation, communication régulière.",
+    "ar": "مطعم، متجر، حرفي، عيادة أو مكتب محلي: الظهور المحلي، وولاء العملاء، والتواصل المنتظم."
+  },
+  "keywords": {
+    "en": ["restaurant", "cafe", "bar", "bakery", "shop", "store", "craftsman", "salon", "hairdresser", "beauty", "hotel", "local", "neighbourhood", "catering", "garage"],
+    "fr": ["restaurant", "cafe", "bar", "boulangerie", "commerce", "magasin", "artisan", "salon", "coiffure", "institut", "hotel", "local", "quartier", "proximite", "traiteur", "garage"],
+    "ar": ["مطعم", "مقهى", "مخبز", "محل", "متجر", "حرفي", "صالون", "حلاقة", "تجميل", "فندق", "محلي", "حي", "تموين", "ورشة"]
+  },
   "agents": ["product-strategist", "market-analyst", "content-strategist", "social-media-manager", "seo-specialist", "planner", "finance-analyst"],
   "extraSkills": ["web-presence-audit", "budget-planning"],
   "kpis": [
-    { "name": "Fréquentation", "metric": "clients / semaine", "hint": "Nombre de clients servis." },
-    { "name": "Ticket moyen", "metric": "€", "hint": "Dépense moyenne par client." },
-    { "name": "Avis en ligne", "metric": "note / 5", "hint": "Note moyenne sur les plateformes d'avis." },
-    { "name": "Clients fidèles", "metric": "%", "hint": "Part des clients qui reviennent." }
+    { "name": { "en": "Footfall", "fr": "Fréquentation", "ar": "عدد الزبائن" }, "metric": { "en": "customers / week", "fr": "clients / semaine", "ar": "زبون / أسبوع" }, "hint": { "en": "Number of customers served.", "fr": "Nombre de clients servis.", "ar": "عدد الزبائن الذين خُدموا." } },
+    { "name": { "en": "Average ticket", "fr": "Ticket moyen", "ar": "متوسط الإنفاق" }, "metric": { "en": "amount", "fr": "€", "ar": "المبلغ" }, "hint": { "en": "Average spend per customer.", "fr": "Dépense moyenne par client.", "ar": "متوسط إنفاق الزبون الواحد." } },
+    { "name": { "en": "Online reviews", "fr": "Avis en ligne", "ar": "التقييمات على الإنترنت" }, "metric": { "en": "rating / 5", "fr": "note / 5", "ar": "التقييم / 5" }, "hint": { "en": "Average rating on review platforms.", "fr": "Note moyenne sur les plateformes d'avis.", "ar": "متوسط التقييم على منصات المراجعات." } },
+    { "name": { "en": "Loyal customers", "fr": "Clients fidèles", "ar": "الزبائن الأوفياء" }, "metric": { "en": "%", "fr": "%", "ar": "%" }, "hint": { "en": "Share of customers who come back.", "fr": "Part des clients qui reviennent.", "ar": "نسبة الزبائن الذين يعودون." } }
   ],
   "workflows": ["content-week", "web-presence", "competitor-watch", "roadmap-review"],
   "memoryHints": {}

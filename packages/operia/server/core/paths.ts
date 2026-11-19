@@ -6,7 +6,7 @@ export const BRAND = {
   name: 'Operia',
   slug: 'operia',
   version: '0.1.0',
-  tagline: "Le système d'exploitation de votre business",
+  tagline: 'The operating system for your business',
 }
 
 export function ensureDir(dir: string): string {

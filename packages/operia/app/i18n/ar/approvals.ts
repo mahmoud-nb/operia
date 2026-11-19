@@ -1,0 +1,33 @@
+import type en from '../en/approvals'
+
+export default {
+  approvals: {
+    title: 'الموافقات',
+    subtitle: 'الوكلاء يحضّرون، وأنت تقرّر. كل منشور وكل رسالة وكل تعديل على أداة خارجية وكل تطوير للنظام ينتظر هنا موافقتك.',
+    tabs: { pending: 'بالانتظار', todo: 'تمت الموافقة، للإنجاز', history: 'السجل' },
+    reasonRequired: 'اذكر سبب الرفض: يُستخدم لتحسين الوكيل.',
+    toast: { approve: 'تمت الموافقة.', reject: 'رُفض: سُجّلت الملاحظة.', manual_done: 'وُضعت علامة «أُنجز».' },
+    emptyPending: 'لا يوجد إجراء بالانتظار',
+    empty: 'لا شيء هنا حالياً',
+    emptyText: 'عندما يحضّر وكيل منشوراً أو رسالة أو قراراً، يظهر هنا مع عمليات التحقق التي أُجريت.',
+    toDoManually: 'للإنجاز يدوياً',
+    channel: 'القناة: {channel}',
+    target: 'الجمهور: {target}',
+    preparedBy: 'من إعداد {agent}',
+    checks: 'عمليات التحقق قبل العرض',
+    executionMcp: 'يُنفَّذ عبر الموصّل {connector} (الأداة {tool}) فور موافقتك.',
+    executionSystem: 'يُطبَّق تطوير النظام فور موافقتك. تُحفظ النسخة السابقة.',
+    content: 'المحتوى',
+    editable: '(قابل للتعديل قبل الموافقة)',
+    previous: 'عرض النسخة الحالية (قبل التعديل)',
+    note: 'ملاحظة',
+    commentLabel: 'تعليق (إلزامي عند الرفض)',
+    linkLabel: 'رابط أو توضيح (اختياري)',
+    commentPlaceholder: 'مثلاً: نبرة تسويقية مبالغ فيها، رقم يحتاج إلى تحقق…',
+    linkPlaceholder: 'مثلاً: رابط المنشور',
+    reject: 'رفض',
+    approve: 'موافقة',
+    runNow: 'التنفيذ الآن',
+    markDone: 'وضع علامة «أُنجز»',
+  },
+} satisfies typeof en

@@ -1,5 +1,6 @@
 import { createError, defineEventHandler, getQuery, getRequestHeader, getRouterParam, isError, readBody, type H3Event, type Router } from 'h3'
 import { db } from '../db'
+import { t } from '../i18n'
 
 export type { Router }
 
@@ -27,7 +28,7 @@ export function h(fn: (ctx: Ctx) => unknown) {
         business: async () => {
           const id = getRequestHeader(event, 'x-business') ?? ''
           const business = id ? await db().business.findUnique({ where: { id } }) : null
-          if (!business) throw createError({ statusCode: 404, statusMessage: 'Not Found', message: 'Business introuvable. Sélectionnez ou créez un business.' })
+          if (!business) throw createError({ statusCode: 404, statusMessage: 'Not Found', message: t('errors.businessNotFound') })
           return business
         },
       }
@@ -40,7 +41,7 @@ export function h(fn: (ctx: Ctx) => unknown) {
       throw createError({
         statusCode: notFound ? 404 : 400,
         statusMessage: notFound ? 'Not Found' : 'Bad Request',
-        message: notFound ? 'Élément introuvable.' : (error?.message ?? 'Erreur inattendue.'),
+        message: notFound ? t('errors.notFound') : (error?.message ?? t('errors.unexpected')),
       })
     }
   })

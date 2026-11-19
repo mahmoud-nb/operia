@@ -1,27 +1,26 @@
 import { catalog } from './catalog'
 import { db } from './db'
 import { emit } from './bus'
-import { TIER_LABELS, resolveModel, type Tier } from './gateway'
+import { resolveModel, type Tier } from './gateway'
 import { registerExecutor } from './governance'
+import { fail, t } from './i18n'
 
 // Agent Registry : installation depuis le catalogue, modifications versionnées,
 // retour arrière, statistiques et recommandations de modèle.
 
-export const DEPARTMENTS: Record<string, { label: string, focus: string }> = {
-  orchestrator: { label: 'Direction', focus: 'Comprendre · Planifier · Déléguer · Contrôler · Apprendre' },
-  sales: { label: 'Ventes', focus: 'Recherche de leads · Prospection · CRM' },
-  marketing: { label: 'Marketing', focus: 'Contenu · SEO · Réseaux sociaux' },
-  product: { label: 'Produit', focus: 'Stratégie produit · Analyse de marché' },
-  productivity: { label: 'Productivité', focus: 'Planification · Gestion de projet' },
-  it: { label: 'IT', focus: 'Développement · DevOps · Support' },
-  finance: { label: 'Finance', focus: 'Budget · Reporting · Analyse' },
-}
+export const DEPARTMENTS = ['orchestrator', 'sales', 'marketing', 'product', 'productivity', 'it', 'finance']
 
+/** Départements et leur libellé dans la langue de l'interface. */
+export function departmentsView(): Record<string, { label: string }> {
+  return Object.fromEntries(DEPARTMENTS.map(id => [id, { label: t(`departments.${id}`) }]))
+}
 const EDITABLE = ['name', 'role', 'mission', 'instructions', 'modelTier', 'model', 'skills', 'tools', 'connectors', 'permission', 'criteria', 'enabled'] as const
 
 /** Installe (ou complète) les agents et skills du catalogue pour un business. */
 export async function installCatalog(businessId: string, agentSlugs: string[], extraSkills: string[] = []): Promise<void> {
-  const { agents, skills } = await catalog()
+  // Les agents et skills sont installés dans la langue de travail du business.
+  const business = await db().business.findUnique({ where: { id: businessId }, select: { language: true } })
+  const { agents, skills } = await catalog(business?.language)
   const wanted = agents.filter(a => a.slug === 'orchestrator' || agentSlugs.includes(a.slug))
   const skillSlugs = new Set([...wanted.flatMap(a => a.skills), ...extraSkills])
 
@@ -54,7 +53,7 @@ export async function installCatalog(businessId: string, agentSlugs: string[], e
   }
 }
 
-export async function updateAgent(businessId: string, slug: string, patch: Record<string, any>, reason = 'Modification manuelle') {
+export async function updateAgent(businessId: string, slug: string, patch: Record<string, any>, reason = t('agents.manualEdit')) {
   const agent = await db().agent.findUniqueOrThrow({ where: { businessId_slug: { businessId, slug } } })
   const data: Record<string, any> = {}
   for (const key of EDITABLE) if (patch[key] !== undefined) data[key] = patch[key]
@@ -75,16 +74,16 @@ export async function updateAgent(businessId: string, slug: string, patch: Recor
 export async function rollbackAgent(businessId: string, slug: string, version: number) {
   const agent = await db().agent.findUniqueOrThrow({ where: { businessId_slug: { businessId, slug } } })
   const target = await db().agentVersion.findFirst({ where: { agentId: agent.id, version } })
-  if (!target) throw new Error(`Version ${version} introuvable pour cet agent.`)
+  if (!target) fail('agents.versionNotFound', { version })
   const snapshot = target.snapshot as Record<string, any>
   const patch: Record<string, any> = {}
   for (const key of EDITABLE) if (snapshot[key] !== undefined && key !== 'enabled') patch[key] = snapshot[key]
-  return updateAgent(businessId, slug, patch, `Retour à la version ${version}`)
+  return updateAgent(businessId, slug, patch, t('agents.rollback', { version }))
 }
 
 export async function createAgent(businessId: string, input: Record<string, any>, origin = 'custom') {
   const slug = String(input.slug || input.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  if (!slug) throw new Error('Un agent exige un nom.')
+  if (!slug) fail('agents.nameRequired')
   const agent = await db().agent.create({
     data: {
       businessId,
@@ -138,6 +137,7 @@ export async function agentStats(businessId: string) {
 export async function modelRecommendations(businessId: string) {
   const agents = await db().agent.findMany({ where: { businessId } })
   const out: Record<string, { provider: string, model: string, label: string, tier: Tier, tierLabel: string, reason: string }> = {}
+  const tierLabel = (tier: Tier) => t(`tiers.${tier}`)
   for (const agent of agents) {
     const tier = agent.modelTier as Tier
     try {
@@ -147,12 +147,12 @@ export async function modelRecommendations(businessId: string) {
         model: resolved.model,
         label: resolved.info?.label ?? resolved.model,
         tier,
-        tierLabel: TIER_LABELS[tier]?.label ?? tier,
+        tierLabel: tierLabel(tier),
         reason: resolved.reason,
       }
     }
     catch (error: any) {
-      out[agent.slug] = { provider: '', model: '', label: 'Indisponible', tier, tierLabel: TIER_LABELS[tier]?.label ?? tier, reason: error?.message ?? '' }
+      out[agent.slug] = { provider: '', model: '', label: t('agents.unavailable'), tier, tierLabel: tierLabel(tier), reason: error?.message ?? '' }
     }
   }
   return out
@@ -162,12 +162,12 @@ export async function modelRecommendations(businessId: string) {
 export function registerSystemExecutors(): void {
   registerExecutor('agent_revision', async ({ businessId, payload }) => {
     const { agentSlug, instructions, reason } = payload.execution
-    const updated = await updateAgent(businessId, agentSlug, { instructions }, reason || 'Révision issue des retours')
-    return `Instructions de l'agent mises à jour (version ${updated.version}). Retour arrière possible depuis sa fiche.`
+    const updated = await updateAgent(businessId, agentSlug, { instructions }, reason || t('agents.revisionReason'))
+    return t('agents.revised', { version: updated.version })
   })
   registerExecutor('agent_create', async ({ businessId, payload }) => {
     const agent = await createAgent(businessId, payload.execution.agent, 'custom')
-    return `Agent « ${agent.name} » créé.`
+    return t('agents.created', { name: agent.name })
   })
   registerExecutor('skill_create', async ({ businessId, payload }) => {
     const input = payload.execution.skill
@@ -181,9 +181,9 @@ export function registerSystemExecutors(): void {
       const agent = await db().agent.findUnique({ where: { businessId_slug: { businessId, slug: input.agent } } })
       if (agent) {
         const skills = new Set([...(agent.skills as unknown as string[]), slug])
-        await updateAgent(businessId, agent.slug, { skills: [...skills] }, `Ajout du skill ${slug}`)
+        await updateAgent(businessId, agent.slug, { skills: [...skills] }, t('agents.skillAdded', { slug }))
       }
     }
-    return `Skill « ${slug} » créé.`
+    return t('agents.skillCreated', { slug })
   })
 }

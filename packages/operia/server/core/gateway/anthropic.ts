@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import type { CatalogModel } from '../catalog'
 import type { Block, ChatRequest, ChatResponse, ProviderRuntime, StopReason } from './types'
 import { GatewayError } from './types'
+import { t } from '../i18n'
 
 // Adaptateur Claude : SDK officiel, streaming (pas de timeout sur les longues
 // réponses), réflexion adaptative (paramètre `thinking` omis), profondeur réglée
@@ -94,18 +95,18 @@ export async function anthropicChat(provider: ProviderRuntime, req: ChatRequest,
         cacheWrite: usage.cache_creation_input_tokens ?? 0,
       },
       note: stop === 'refusal'
-        ? `Demande refusée par le modèle${message.stop_details?.category ? ` (${message.stop_details.category})` : ''}.`
+        ? t('gateway.refused', { category: message.stop_details?.category ? ` (${message.stop_details.category})` : '' })
         : undefined,
     }
   }
   catch (error) {
-    if (error instanceof Anthropic.AuthenticationError) throw new GatewayError('Clé API Anthropic invalide ou absente.', 'auth')
-    if (error instanceof Anthropic.PermissionDeniedError) throw new GatewayError(`Accès refusé par Anthropic : ${error.message}`, 'permission')
-    if (error instanceof Anthropic.NotFoundError) throw new GatewayError(`Modèle introuvable chez Anthropic : ${req.model}`, 'not_found')
-    if (error instanceof Anthropic.RateLimitError) throw new GatewayError('Limite de débit Anthropic atteinte, réessayez dans un instant.', 'rate_limit', true)
-    if (error instanceof Anthropic.BadRequestError) throw new GatewayError(`Requête refusée par Anthropic : ${error.message}`, 'bad_request')
-    if (error instanceof Anthropic.APIConnectionError) throw new GatewayError("Impossible de joindre l'API Anthropic (réseau).", 'network', true)
-    if (error instanceof Anthropic.APIError) throw new GatewayError(`Erreur Anthropic ${error.status ?? ''} : ${error.message}`, 'api', (error.status ?? 0) >= 500)
+    if (error instanceof Anthropic.AuthenticationError) throw new GatewayError(t('gateway.authInvalid', { provider: 'Anthropic' }), 'auth')
+    if (error instanceof Anthropic.PermissionDeniedError) throw new GatewayError(t('gateway.permission', { provider: 'Anthropic', detail: error.message }), 'permission')
+    if (error instanceof Anthropic.NotFoundError) throw new GatewayError(t('gateway.notFound', { provider: 'Anthropic', detail: req.model }), 'not_found')
+    if (error instanceof Anthropic.RateLimitError) throw new GatewayError(t('gateway.rateLimit', { provider: 'Anthropic' }), 'rate_limit', true)
+    if (error instanceof Anthropic.BadRequestError) throw new GatewayError(t('gateway.badRequest', { provider: 'Anthropic', detail: error.message }), 'bad_request')
+    if (error instanceof Anthropic.APIConnectionError) throw new GatewayError(t('gateway.network', { provider: 'Anthropic', detail: '' }), 'network', true)
+    if (error instanceof Anthropic.APIError) throw new GatewayError(t('gateway.apiError', { provider: 'Anthropic', status: error.status ?? '', detail: error.message }), 'api', (error.status ?? 0) >= 500)
     throw error
   }
 }

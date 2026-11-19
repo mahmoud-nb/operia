@@ -1,6 +1,7 @@
 import { db } from './db'
 import { emit } from './bus'
 import { hasRealProvider } from './gateway'
+import { t, tl } from './i18n'
 import { completeness } from './memory'
 import { runAgent } from './runtime'
 import { searchAvailable } from './web'
@@ -9,6 +10,7 @@ import { searchAvailable } from './web'
 // La détection est déterministe (aucun LLM, aucun coût) : chaque conseil est
 // dédoublonné par empreinte, priorisé, justifié (« pourquoi ») et se referme
 // seul quand sa cause disparaît. Pas de fabrique à notifications.
+// Les conseils sont rédigés dans la langue de l'interface et régénérés quand elle change.
 
 interface Finding {
   fingerprint: string
@@ -22,6 +24,15 @@ interface Finding {
 
 const DAY = 86_400_000
 
+/** Titre, détail et justification d'un conseil à partir de ses clés de traduction. */
+function texts(key: string, params: { title?: Record<string, unknown>, detail?: Record<string, unknown>, why?: Record<string, unknown> } = {}) {
+  return {
+    title: t(`advisor.${key}.title`, params.title),
+    detail: t(`advisor.${key}.detail`, params.detail),
+    why: t(`advisor.${key}.why`, params.why),
+  }
+}
+
 async function detect(businessId: string): Promise<Finding[]> {
   const findings: Finding[] = []
   const business = await db().business.findUniqueOrThrow({ where: { id: businessId } })
@@ -34,7 +45,7 @@ async function detect(businessId: string): Promise<Finding[]> {
       fingerprint: `gap:${check.id}`,
       kind: 'gap',
       priority: check.weight >= 3 ? 1 : check.weight === 2 ? 2 : 3,
-      title: `Information manquante : ${check.label}`,
+      title: t('advisor.gapTitle', { label: check.label }),
       detail: check.question,
       why: check.why,
       action: { type: 'ask', topic: check.section, question: check.question },
@@ -47,10 +58,8 @@ async function detect(businessId: string): Promise<Finding[]> {
       fingerprint: 'system:no-provider',
       kind: 'system',
       priority: 1,
-      title: 'Aucun modèle IA configuré',
-      detail: "Operia fonctionne en mode simulation : le circuit est complet, mais les livrables sont des gabarits. Ajoutez une clé API (Claude, OpenAI, Gemini, Mistral…) ou un modèle local Ollama.",
-      why: 'Seul le fournisseur « Simulation » est actif.',
-      action: { type: 'open', to: '/settings' },
+      ...texts('noProvider'),
+      action: { type: 'open', to: '/settings?tab=models' },
     })
   }
   const agents = await db().agent.findMany({ where: { businessId, enabled: true } })
@@ -62,9 +71,7 @@ async function detect(businessId: string): Promise<Finding[]> {
         fingerprint: 'system:no-web-search',
         kind: 'system',
         priority: 2,
-        title: 'Recherche web indisponible pour les agents',
-        detail: `${searchers.map(a => a.name).join(', ')} ont besoin de chercher sur le web (prospects, concurrents). Activez Claude (recherche web native) ou un connecteur Tavily / Brave Search.`,
-        why: `${searchers.length} agent(s) disposent de l'outil de recherche sans moyen de l'utiliser.`,
+        ...texts('noWebSearch', { detail: { agents: searchers.map(a => a.name).join(', ') }, why: { n: searchers.length } }),
         action: { type: 'open', to: '/connectors' },
       })
     }
@@ -77,9 +84,7 @@ async function detect(businessId: string): Promise<Finding[]> {
       fingerprint: 'risk:stale-approvals',
       kind: 'risk',
       priority: 2,
-      title: `${stale} validation(s) en attente depuis plus de 3 jours`,
-      detail: 'Des contenus ou actions préparés par les agents attendent votre décision. Un contenu qui tarde perd de sa pertinence.',
-      why: `${stale} élément(s) créés il y a plus de 3 jours sont encore « en attente ».`,
+      ...texts('staleApprovals', { title: { n: stale }, why: { n: stale } }),
       action: { type: 'open', to: '/approvals' },
     })
   }
@@ -89,9 +94,7 @@ async function detect(businessId: string): Promise<Finding[]> {
       fingerprint: 'risk:approved-not-published',
       kind: 'risk',
       priority: 3,
-      title: `${toPublish} contenu(s) validé(s) à publier`,
-      detail: 'Ces contenus sont validés mais pas encore marqués comme publiés. Publiez-les, puis indiquez-le pour que le résultat soit enregistré.',
-      why: 'Sans connecteur de publication, la mise en ligne reste manuelle.',
+      ...texts('toPublish', { title: { n: toPublish } }),
       action: { type: 'open', to: '/approvals' },
     })
   }
@@ -103,9 +106,7 @@ async function detect(businessId: string): Promise<Finding[]> {
       fingerprint: `risk:mission-failed:${mission.id}`,
       kind: 'risk',
       priority: 2,
-      title: `Mission interrompue : ${mission.title}`,
-      detail: "Une étape a échoué. Consultez l'erreur dans le centre d'activité, puis relancez ou annulez la mission.",
-      why: 'La mission est à l’état « échec ».',
+      ...texts('missionFailed', { title: { title: mission.title } }),
       action: { type: 'open', to: '/activity' },
     })
   }
@@ -116,15 +117,13 @@ async function detect(businessId: string): Promise<Finding[]> {
     const own = runs.filter(r => r.agentSlug === agent.slug)
     const scores = own.flatMap(r => [r.rating, r.autoScore].filter((v): v is number => v != null))
     if (scores.length >= 3) {
-      const average = scores.reduce((a, b) => a + b, 0) / scores.length
-      if (average < 3.2) {
+      const average = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1)
+      if (Number(average) < 3.2) {
         findings.push({
           fingerprint: `improvement:agent-quality:${agent.slug}`,
           kind: 'improvement',
           priority: 2,
-          title: `L'agent ${agent.name} obtient des résultats moyens`,
-          detail: `Note moyenne ${average.toFixed(1)}/5. L'orchestrateur peut proposer une révision de ses instructions à partir des retours ; vous validez avant application, avec retour arrière possible.`,
-          why: `${scores.length} évaluation(s) sur 30 jours, moyenne ${average.toFixed(1)}/5.`,
+          ...texts('agentQuality', { title: { name: agent.name }, detail: { average }, why: { n: scores.length, average } }),
           action: { type: 'improve_agent', slug: agent.slug },
         })
       }
@@ -135,9 +134,7 @@ async function detect(businessId: string): Promise<Finding[]> {
         fingerprint: `risk:agent-failures:${agent.slug}`,
         kind: 'risk',
         priority: 2,
-        title: `L'agent ${agent.name} échoue souvent`,
-        detail: `${failures} exécution(s) sur ${own.length} ont échoué. Vérifiez son modèle et ses outils dans l'Agent Studio.`,
-        why: `Taux d'échec de ${Math.round((failures / own.length) * 100)} % sur 30 jours.`,
+        ...texts('agentFailures', { title: { name: agent.name }, detail: { failed: failures, total: own.length }, why: { rate: Math.round((failures / own.length) * 100) } }),
         action: { type: 'open', to: `/agents/${agent.slug}` },
       })
     }
@@ -156,9 +153,7 @@ async function detect(businessId: string): Promise<Finding[]> {
         fingerprint: `cost:agent:${top}`,
         kind: 'cost',
         priority: 3,
-        title: `${agent.name} concentre ${Math.round((cost / total) * 100)} % des coûts`,
-        detail: `${cost.toFixed(2)} $ sur 7 jours avec un modèle de niveau « Raisonnement ». Un modèle « Équilibré » suffit souvent pour ce rôle : testez-le et comparez les notes.`,
-        why: `Coût total sur 7 jours : ${total.toFixed(2)} $.`,
+        ...texts('cost', { title: { name: agent.name, share: Math.round((cost / total) * 100) }, detail: { cost: cost.toFixed(2) }, why: { total: total.toFixed(2) } }),
         action: { type: 'open', to: `/agents/${agent.slug}` },
       })
     }
@@ -168,13 +163,12 @@ async function detect(businessId: string): Promise<Finding[]> {
   const prospects = await db().entity.findMany({ where: { businessId, type: 'prospect' } })
   const unqualified = prospects.filter(p => !(p.data as Record<string, any>)?.qualification && !(p.data as Record<string, any>)?.qualified)
   if (unqualified.length) {
+    const names = `${unqualified.slice(0, 5).map(p => p.name).join(', ')}${unqualified.length > 5 ? '…' : ''}`
     findings.push({
       fingerprint: 'opportunity:prospects-to-qualify',
       kind: 'opportunity',
       priority: 2,
-      title: `${unqualified.length} prospect(s) à qualifier`,
-      detail: `Prospects identifiés mais pas encore étudiés : ${unqualified.slice(0, 5).map(p => p.name).join(', ')}${unqualified.length > 5 ? '…' : ''}. Lancez une étude ciblée pour vérifier leur adéquation à votre offre.`,
-      why: 'Ces prospects n’ont pas de fiche de qualification dans la mémoire.',
+      ...texts('prospects', { title: { n: unqualified.length }, detail: { names } }),
       action: { type: 'workflow', workflow: 'prospect-qualification', params: { prospect: unqualified[0]!.name } },
     })
   }
@@ -184,9 +178,7 @@ async function detect(businessId: string): Promise<Finding[]> {
       fingerprint: `opportunity:new-competitors:${competitors.map(c => c.id).sort().join('-').slice(0, 60)}`,
       kind: 'opportunity',
       priority: 3,
-      title: `Nouveau(x) concurrent(s) identifié(s) : ${competitors.map(c => c.name).join(', ')}`,
-      detail: 'Un agent a repéré un concurrent absent de votre mémoire. Une analyse comparative permettrait de préciser votre différenciation.',
-      why: 'Entité « concurrent » créée par un agent ces 7 derniers jours.',
+      ...texts('competitors', { title: { names: competitors.map(c => c.name).join(', ') } }),
       action: { type: 'workflow', workflow: 'competitor-watch', params: {} },
     })
   }
@@ -201,9 +193,7 @@ async function detect(businessId: string): Promise<Finding[]> {
         fingerprint: `improvement:automate:${workflow}`,
         kind: 'improvement',
         priority: 3,
-        title: `Tâche récurrente à automatiser : ${workflow}`,
-        detail: `Vous avez lancé ce workflow ${count} fois en 30 jours. Un hook planifié peut le préparer automatiquement chaque semaine ; les validations restent entre vos mains.`,
-        why: `${count} exécutions manuelles du même workflow sur 30 jours.`,
+        ...texts('automate', { title: { workflow }, detail: { n: count }, why: { n: count } }),
         action: { type: 'open', to: '/automation' },
       })
     }
@@ -214,9 +204,7 @@ async function detect(businessId: string): Promise<Finding[]> {
       fingerprint: 'system:onboarding',
       kind: 'system',
       priority: 1,
-      title: "L'initialisation du business n'est pas terminée",
-      detail: 'Terminez le parcours pour que les agents disposent des objectifs et du roadmap.',
-      why: `Étape actuelle : ${business.status}.`,
+      ...texts('onboarding', { why: { status: t(`advisor.steps.${business.status}`) } }),
       action: { type: 'open', to: '/onboarding' },
     })
   }
@@ -228,6 +216,7 @@ export async function scan(businessId: string): Promise<{ created: number, resol
   const existing = await db().insight.findMany({ where: { businessId, origin: 'advisor' } })
   let created = 0
   let resolved = 0
+  let rewritten = 0
 
   for (const finding of findings) {
     const current = existing.find(e => e.fingerprint === finding.fingerprint)
@@ -242,6 +231,7 @@ export async function scan(businessId: string): Promise<{ created: number, resol
       created++
     }
     else {
+      if (current.title !== data.title || current.detail !== data.detail || current.why !== data.why) rewritten++
       await db().insight.update({ where: { id: current.id }, data })
     }
   }
@@ -254,7 +244,8 @@ export async function scan(businessId: string): Promise<{ created: number, resol
       resolved++
     }
   }
-  if (created || resolved) await emit('insights.updated', { created, resolved }, { businessId })
+  // Un changement de langue réécrit les textes sans rien créer : l'interface doit aussi se rafraîchir.
+  if (created || resolved || rewritten) await emit('insights.updated', { created, resolved }, { businessId })
   return { created, resolved }
 }
 
@@ -264,13 +255,14 @@ export function scheduleScan(businessId: string, delay = 1500): void {
   clearTimeout(timers.get(businessId))
   timers.set(businessId, setTimeout(() => {
     timers.delete(businessId)
-    scan(businessId).catch(error => console.error('[advisor] analyse en échec', error))
+    scan(businessId).catch(error => console.error('[advisor] scan failed', error))
   }, delay))
 }
 
 /** Revue stratégique par le modèle, à la demande : opportunités, incohérences, améliorations de l'outil. */
 export async function strategicReview(businessId: string) {
-  const [approvals, missions, decisions] = await Promise.all([
+  const [business, approvals, missions, decisions] = await Promise.all([
+    db().business.findUniqueOrThrow({ where: { id: businessId }, select: { language: true } }),
     db().approval.findMany({ where: { businessId }, orderBy: { createdAt: 'desc' }, take: 10 }),
     db().mission.findMany({ where: { businessId }, orderBy: { createdAt: 'desc' }, take: 8 }),
     db().decision.findMany({ where: { businessId }, orderBy: { createdAt: 'desc' }, take: 8 }),
@@ -279,17 +271,17 @@ export async function strategicReview(businessId: string) {
     businessId,
     agentSlug: 'orchestrator',
     purpose: 'advisor.review',
-    title: 'Revue stratégique',
+    title: tl(business.language, 'advisor.reviewTitle'),
     effort: 'high',
     task: [
-      "Fais une revue stratégique du business à partir de sa mémoire et de l'activité récente. Signale au plus 5 points réellement utiles avec insight_suggest, chacun justifié par des faits observés :",
-      '- opportunité commerciale ou segment sous-exploité ;',
-      '- incohérence entre le positionnement et les contenus récents ;',
-      "- risque ou angle mort ;",
-      "- amélioration de l'outil lui-même : agent manquant, skill à créer, tâche automatisable, processus trop coûteux en appels au modèle.",
-      "Ne répète pas les informations manquantes déjà signalées par ailleurs. Si rien d'important ne ressort, dis-le simplement.",
-      `\n## Activité récente\nMissions : ${missions.map(m => `${m.title} (${m.status})`).join(' ; ') || 'aucune'}\nContenus et actions soumis : ${approvals.map(a => `${a.title} [${a.status}]`).join(' ; ') || 'aucun'}\nDécisions : ${decisions.map(d => d.title).join(' ; ') || 'aucune'}`,
-      approvals.filter(a => a.type === 'publication').slice(0, 3).map(a => `\n### Contenu récent — ${a.title}\n${String((a.payload as Record<string, any>).content ?? '').slice(0, 1200)}`).join('\n'),
+      'Carry out a strategic review of the business from its memory and recent activity. Flag at most 5 genuinely useful points with insight_suggest, each backed by observed facts:',
+      '- a commercial opportunity or under-served segment;',
+      '- an inconsistency between the positioning and recent content;',
+      '- a risk or blind spot;',
+      '- an improvement to the tool itself: a missing agent, a skill to create, a task that could be automated, a process that costs too many model calls.',
+      'Do not repeat missing information already flagged elsewhere. If nothing important stands out, simply say so.',
+      `\n## Recent activity\nMissions: ${missions.map(m => `${m.title} (${m.status})`).join('; ') || 'none'}\nSubmitted content and actions: ${approvals.map(a => `${a.title} [${a.status}]`).join('; ') || 'none'}\nDecisions: ${decisions.map(d => d.title).join('; ') || 'none'}`,
+      approvals.filter(a => a.type === 'publication').slice(0, 3).map(a => `\n### Recent content — ${a.title}\n${String((a.payload as Record<string, any>).content ?? '').slice(0, 1200)}`).join('\n'),
     ].join('\n'),
     onlyTools: ['insight_suggest', 'memory_search', 'memory_read'],
   })

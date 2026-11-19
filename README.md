@@ -62,7 +62,8 @@ packages/
       hooks.json           Hooks par défaut
       connectors.json      Catalogue de connecteurs
       providers.json       Fournisseurs LLM, modèles, tarifs
-      docs/*.md            Guides de la documentation intégrée
+      docs/<langue>/*.md   Guides de la documentation intégrée (en, fr, ar)
+      locales/<langue>/    Traductions des agents et skills (titre, rôle, description…)
     prisma/                Schéma et migrations SQL
     scripts/               Outils de build et de migration
   create-operia/           `npx create-operia` : crée un workspace
@@ -75,6 +76,13 @@ packages/
 - **Un template métier** : ajoutez `catalog/templates/<id>.json` (agents, skills, indicateurs, workflows, mots-clés de suggestion).
 - **Un workflow** : ajoutez une entrée à `catalog/workflows.json` (étapes, agent et skill par étape, paramètres `{{nom}}`).
 - **Un fournisseur LLM compatible OpenAI** : ajoutez une entrée à `catalog/providers.json`.
+
+## Traductions
+
+- **Interface** : `app/i18n/<langue>/*.ts` (anglais = référence). **Messages du serveur** : `server/core/i18n/<langue>.ts`.
+- **Catalogue** : la version anglaise fait foi (`catalog/agents`, `catalog/skills`). Les traductions vivent dans `catalog/locales/<langue>/agents/<nom>.md` et `catalog/locales/<langue>/skills/<nom>.md` : leur frontmatter remplace titre, rôle, description et critères ; un corps non vide remplace les instructions. Dans les fichiers JSON, un texte traduit s'écrit `{ "en": "…", "fr": "…", "ar": "…" }`.
+- Les prompts envoyés aux modèles restent en anglais ; la langue des livrables est imposée par la langue de travail du business.
+- `pnpm --filter operia i18n:check` vérifie que chaque clé utilisée existe dans les trois langues, avec les mêmes paramètres.
 
 ## Base de données
 
@@ -92,6 +100,7 @@ Le moteur est le SQLite intégré à Node (`node:sqlite`), relié à Prisma par 
 
 ```bash
 pnpm typecheck
+pnpm --filter operia i18n:check
 ```
 
 Scénarios de bout en bout, à lancer depuis `packages/operia` avec le serveur démarré. Ils tournent en mode simulation : aucun appel externe, aucun coût. Ils créent des business de test.
@@ -99,7 +108,7 @@ Scénarios de bout en bout, à lancer depuis `packages/operia` avec le serveur d
 | Script | Ce qu'il couvre |
 |---|---|
 | `node tests/e2e.mjs` | Création d'un business, lecture d'un dossier, extraction, questions, activation, conversation, plan, mission à 4 agents, validation d'une publication, conseils, journal |
-| `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du roadmap, hook personnalisé, graphe, client MCP, suppression |
+| `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du roadmap, hook personnalisé, graphe, client MCP, suppression, langues (contenu installé en français et en arabe, langue de l'interface, messages du serveur) |
 | `node tests/fake-llm.mjs` puis `node tests/adapters.mjs` | Adaptateurs Claude et compatible OpenAI contre un faux fournisseur local : boucle d'outils, tokens, coût, erreurs |
 
 ## Renommer le produit
