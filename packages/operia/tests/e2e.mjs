@@ -81,6 +81,20 @@ if (approvals.items[0]) {
   step('validé, à publier manuellement', todo.items.map(a => a.status))
   await api('POST', `/approvals/${todo.items[0].id}/decide`, { action: 'manual_done', note: 'Publié sur LinkedIn' })
   step('marqué comme publié')
+
+  // Résultat réel de la publication : créé à la réalisation, saisi ensuite.
+  let outcome
+  for (let i = 0; i < 20 && !outcome; i++) {
+    await sleep(300)
+    outcome = (await api('GET', '/outcomes')).items.find(o => o.approvalId === todo.items[0].id)
+  }
+  if (!outcome) throw new Error('aucun résultat à mesurer créé pour la publication')
+  step('résultat à mesurer créé', { kind: outcome.kind, channel: outcome.channel, dueAt: outcome.dueAt.slice(0, 10) })
+  const empty = await api('POST', `/outcomes/${outcome.id}`, { metrics: {} }).catch(e => e.message)
+  if (!String(empty).includes('400')) throw new Error('résultat vide accepté')
+  const recorded = await api('POST', `/outcomes/${outcome.id}`, { metrics: { impressions: 1200, reactions: 30, comments: 8, shares: 2, leads: 1, invalid: 5 }, note: 'Un éditeur de site a demandé une démo' })
+  if (recorded.status !== 'measured' || recorded.metrics.invalid !== undefined) throw new Error('résultat mal enregistré')
+  step('résultat enregistré', recorded.metrics)
 }
 
 await sleep(2500)

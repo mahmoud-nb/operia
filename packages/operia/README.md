@@ -24,6 +24,7 @@ Node.js 22.16 ou plus récent. Aucune autre dépendance : la base de données es
 - **Skills** — des compétences réutilisables au format `SKILL.md` (procédure, critères de qualité, format attendu).
 - **Mémoire** — la connaissance de l'entreprise : documents Markdown et graphe d'entités, avec une recherche hybride (sens + mots-clés) sur les documents, entités, sources, livrables et décisions.
 - **Gouvernance** — trois niveaux (lecture, préparation, exécution) et validation humaine de toute action externe.
+- **Résultats réels** — l'engagement des publications et les réponses aux emails sont mesurés après coup : la boucle d'amélioration repose sur des faits.
 - **Hooks** — des automatisations déterministes : un événement déclenche une action, sans appel au modèle.
 - **Connecteurs** — un catalogue centralisé fondé sur MCP ; Operia est lui-même un serveur MCP pour Claude Code, Claude Desktop ou Cowork.
 

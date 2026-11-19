@@ -1,28 +1,101 @@
 <script setup lang="ts">
-import { Check, CheckCheck, Copy, Play, X } from 'lucide-vue-next'
+import { BarChart3, Check, CheckCheck, Copy, Play, X } from 'lucide-vue-next'
 
 // Validation humaine : rien ne sort du système sans passer par ici.
 const { api, currentId, toast } = useApp()
 const { t } = useI18n()
 
-const tab = ref('pending')
+const route = useRoute()
+const tab = ref(String(route.query.tab ?? 'pending'))
 const data = ref<any>({ items: [], counts: {}, agents: [] })
 const selected = ref<any>(null)
 const draft = ref('')
 const note = ref('')
 const busy = ref(false)
 
+// Résultats réels des publications et emails réalisés.
+const results = ref<any>({ items: [], counts: {}, agents: [] })
+const measuring = ref<any>(null)
+const form = ref<Record<string, any>>({})
+const formNote = ref('')
+
 const tabs = computed(() => [
   { id: 'pending', label: t('approvals.tabs.pending'), count: data.value.counts.pending ?? 0 },
   { id: 'todo', label: t('approvals.tabs.todo'), count: (data.value.counts.approved ?? 0) + (data.value.counts.failed ?? 0) },
+  { id: 'results', label: t('approvals.tabs.results'), count: results.value.counts.due ?? 0 },
   { id: 'history', label: t('approvals.tabs.history') },
 ])
-const agentName = (slug: string) => data.value.agents.find((a: any) => a.slug === slug)?.name ?? slug
+const agentName = (slug: string) => [...data.value.agents, ...results.value.agents].find((a: any) => a.slug === slug)?.name ?? slug
 
 async function load() {
   if (!currentId.value) return
-  data.value = await api('/approvals', { query: { status: tab.value } })
+  // Le compteur de l'onglet « Résultats » reste à jour quel que soit l'onglet affiché.
+  const [approvals, outcomes] = await Promise.all([
+    tab.value === 'results' ? Promise.resolve(null) : api('/approvals', { query: { status: tab.value } }),
+    api('/outcomes'),
+  ])
+  if (approvals) data.value = approvals
+  results.value = outcomes
   if (selected.value) selected.value = data.value.items.find((i: any) => i.id === selected.value.id) ?? null
+}
+
+/** Résultats à mesurer d'abord (échus en tête), puis mesurés, puis non mesurables. */
+const resultItems = computed(() => {
+  const rank = (item: any) => (item.due ? 0 : item.status === 'pending' ? 1 : item.status === 'measured' ? 2 : 3)
+  return [...results.value.items].sort((a: any, b: any) => rank(a) - rank(b) || new Date(b.measuredAt ?? b.dueAt).getTime() - new Date(a.measuredAt ?? a.dueAt).getTime())
+})
+
+const COUNTERS = ['impressions', 'reactions', 'comments', 'shares', 'clicks', 'leads'] as const
+
+function openMeasure(item: any) {
+  measuring.value = item
+  const metrics = item.metrics ?? {}
+  form.value = item.kind === 'email'
+    ? { replied: metrics.replied ?? null, sentiment: metrics.sentiment ?? 'neutral', meeting: Boolean(metrics.meeting) }
+    : Object.fromEntries(COUNTERS.map(key => [key, metrics[key] ?? '']))
+  formNote.value = item.note ?? ''
+}
+
+async function saveMeasure() {
+  const kind = measuring.value.kind
+  const metrics = kind === 'email'
+    ? { replied: form.value.replied, ...(form.value.replied ? { sentiment: form.value.sentiment } : {}), meeting: form.value.replied ? form.value.meeting : false }
+    : Object.fromEntries(COUNTERS.filter(key => form.value[key] !== '' && form.value[key] != null).map(key => [key, Number(form.value[key])]))
+  if (kind === 'email' && form.value.replied == null) return toast(t('approvals.results.replyRequired'), 'error')
+  busy.value = true
+  try {
+    await api(`/outcomes/${measuring.value.id}`, { method: 'POST', body: { metrics, note: formNote.value } })
+    toast(t('approvals.results.saved'), 'success')
+    measuring.value = null
+    await load()
+  }
+  finally {
+    busy.value = false
+  }
+}
+
+async function skipMeasure() {
+  await api(`/outcomes/${measuring.value.id}/skip`, { method: 'POST' })
+  toast(t('approvals.results.skippedToast'), 'info')
+  measuring.value = null
+  await load()
+}
+
+const interactions = (m: any) => (m?.reactions ?? 0) + (m?.comments ?? 0) + (m?.shares ?? 0)
+
+/** Résumé lisible des chiffres saisis. */
+function summary(item: any): string {
+  const m = item.metrics ?? {}
+  if (item.kind === 'email') {
+    const parts = [m.replied ? t(`approvals.results.sentiments.${m.sentiment ?? 'neutral'}Reply`) : t('approvals.results.noReply')]
+    if (m.meeting) parts.push(t('approvals.results.meetingBooked'))
+    return parts.join(' · ')
+  }
+  const parts = [t('approvals.results.interactions', { n: interactions(m), reactions: m.reactions ?? 0, comments: m.comments ?? 0, shares: m.shares ?? 0 })]
+  if (m.impressions) parts.push(t('approvals.results.rate', { rate: formatNumber((interactions(m) / m.impressions) * 100) }))
+  if (m.clicks) parts.push(t('approvals.results.clicks', { n: m.clicks }))
+  if (m.leads) parts.push(t('approvals.results.leads', { n: m.leads }))
+  return parts.join(' · ')
 }
 
 function open(item: any) {
@@ -68,7 +141,7 @@ async function copy() {
 
 onMounted(load)
 watch([tab, currentId], load)
-useLive(['approval.'], load)
+useLive(['approval.', 'outcome.'], load)
 </script>
 
 <template>
@@ -76,9 +149,37 @@ useLive(['approval.'], load)
     <PageHeader :title="t('approvals.title')" :subtitle="t('approvals.subtitle')" />
     <Tabs v-model="tab" :tabs="tabs" />
 
-    <EmptyState v-if="!data.items.length" :title="tab === 'pending' ? t('approvals.emptyPending') : t('approvals.empty')" :text="t('approvals.emptyText')" />
+    <!-- Résultats réels des actions -->
+    <template v-if="tab === 'results'">
+      <p class="muted mb-4 max-w-3xl text-sm">{{ t('approvals.results.intro') }}</p>
+      <EmptyState v-if="!resultItems.length" :title="t('approvals.results.empty')" :text="t('approvals.results.emptyText')" />
+      <div class="space-y-3">
+        <div v-for="item in resultItems" :key="item.id" class="card px-4 py-3" :class="item.status === 'skipped' ? 'opacity-60' : ''">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="badge">{{ approvalTypeLabel(item.kind) }}</span>
+            <span v-if="item.channel" class="badge">{{ item.channel }}</span>
+            <StatusBadge v-if="item.due" :label="t('approvals.results.due')" tone="amber" />
+            <StatusBadge v-else-if="item.status === 'pending'" :label="t('approvals.results.upcoming', { date: formatDay(item.dueAt) })" tone="gray" />
+            <StatusBadge v-else-if="item.status === 'measured'" :label="t('approvals.results.measured', { date: formatDay(item.measuredAt) })" tone="green" />
+            <StatusBadge v-else :label="t('approvals.results.skipped')" tone="gray" />
+            <span class="muted ms-auto text-xs">{{ agentName(item.agentSlug) }}<template v-if="item.publishedAt"> · {{ t('approvals.results.done', { date: formatDay(item.publishedAt) }) }}</template></span>
+          </div>
+          <p class="mt-1.5 text-sm font-medium" dir="auto">{{ item.title }}</p>
+          <p v-if="item.target" class="muted text-xs">{{ t('approvals.target', { target: item.target }) }}</p>
+          <p v-if="item.status === 'measured'" class="mt-1 text-sm">{{ summary(item) }}</p>
+          <p v-if="item.note" class="muted text-xs" dir="auto">{{ item.note }}</p>
+          <div v-if="item.status !== 'skipped'" class="mt-2">
+            <button class="btn !py-1 text-xs" :class="item.due ? 'btn-primary' : ''" type="button" @click="openMeasure(item)">
+              <BarChart3 class="size-3.5" /> {{ item.status === 'measured' ? t('approvals.results.update') : t('approvals.results.record') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </template>
 
-    <div class="space-y-3">
+    <EmptyState v-else-if="!data.items.length" :title="tab === 'pending' ? t('approvals.emptyPending') : t('approvals.empty')" :text="t('approvals.emptyText')" />
+
+    <div v-if="tab !== 'results'" class="space-y-3">
       <button v-for="item in data.items" :key="item.id" class="card block w-full px-4 py-3 text-start transition hover:border-brand-400" @click="open(item)">
         <div class="flex flex-wrap items-center gap-2">
           <span class="badge">{{ approvalTypeLabel(item.type) }}</span>
@@ -149,6 +250,60 @@ useLive(['approval.'], load)
           <button class="btn btn-primary" :disabled="busy" @click="decide('manual_done')"><CheckCheck class="size-4" /> {{ t('approvals.markDone') }}</button>
         </template>
         <button v-else class="btn" @click="selected = null">{{ t('actions.close') }}</button>
+      </template>
+    </Modal>
+
+    <!-- Saisie des résultats -->
+    <Modal :open="Boolean(measuring)" size="lg" :title="t('approvals.results.formTitle')" @close="measuring = null">
+      <div v-if="measuring" class="space-y-4">
+        <div>
+          <p class="text-sm font-medium" dir="auto">{{ measuring.title }}</p>
+          <p class="muted text-xs">{{ approvalTypeLabel(measuring.kind) }}<template v-if="measuring.channel"> · {{ measuring.channel }}</template><template v-if="measuring.target"> · {{ measuring.target }}</template></p>
+          <p v-if="measuring.link" class="muted mt-1 break-all text-xs" dir="auto">{{ measuring.link }}</p>
+        </div>
+        <details v-if="measuring.excerpt">
+          <summary class="label cursor-pointer">{{ t('approvals.content') }}</summary>
+          <p class="mt-1 whitespace-pre-wrap rounded-lg p-3 text-xs" dir="auto" style="background: var(--surface-2)">{{ measuring.excerpt }}</p>
+        </details>
+
+        <template v-if="measuring.kind === 'email'">
+          <fieldset>
+            <legend class="label">{{ t('approvals.results.fields.replied') }}</legend>
+            <div class="flex gap-4 text-sm">
+              <label class="flex items-center gap-2"><input v-model="form.replied" type="radio" :value="true" name="replied"> {{ t('approvals.results.yes') }}</label>
+              <label class="flex items-center gap-2"><input v-model="form.replied" type="radio" :value="false" name="replied"> {{ t('approvals.results.no') }}</label>
+            </div>
+          </fieldset>
+          <div v-if="form.replied" class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="label" for="result-sentiment">{{ t('approvals.results.fields.sentiment') }}</label>
+              <select id="result-sentiment" v-model="form.sentiment" class="input">
+                <option v-for="value in ['positive', 'neutral', 'negative']" :key="value" :value="value">{{ t(`approvals.results.sentiments.${value}`) }}</option>
+              </select>
+            </div>
+            <label class="flex items-center gap-2 self-end pb-2 text-sm"><input v-model="form.meeting" type="checkbox"> {{ t('approvals.results.fields.meeting') }}</label>
+          </div>
+          <p class="muted text-xs">{{ t('approvals.results.emailHint') }}</p>
+        </template>
+
+        <template v-else>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div v-for="key in COUNTERS" :key="key">
+              <label class="label" :for="`result-${key}`">{{ t(`approvals.results.fields.${key}`) }}</label>
+              <input :id="`result-${key}`" v-model="form[key]" type="number" min="0" step="1" class="input">
+            </div>
+          </div>
+          <p class="muted text-xs">{{ t('approvals.results.publicationHint') }}</p>
+        </template>
+
+        <div>
+          <label class="label" for="result-note">{{ t('approvals.results.fields.note') }}</label>
+          <input id="result-note" v-model="formNote" class="input" :placeholder="t('approvals.results.notePlaceholder')">
+        </div>
+      </div>
+      <template #footer>
+        <button v-if="measuring?.status === 'pending'" class="btn btn-ghost me-auto" :disabled="busy" @click="skipMeasure">{{ t('approvals.results.skip') }}</button>
+        <button class="btn btn-primary" :disabled="busy" @click="saveMeasure"><Check class="size-4" /> {{ t('actions.save') }}</button>
       </template>
     </Modal>
   </div>

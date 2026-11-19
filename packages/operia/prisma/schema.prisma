@@ -47,6 +47,7 @@ model Business {
   hooks         Hook[]
   questions     Question[]
   chunks        MemoryChunk[]
+  outcomes      Outcome[]
 }
 
 // Source de connaissance autorisée par l'utilisateur (site, dossier, dépôt…).
@@ -349,6 +350,39 @@ model Approval {
   result     String   @default("")
   createdAt  DateTime @default(now())
   decidedAt  DateTime?
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, status])
+}
+
+// Résultat réel d'une action sortie du système (publication, email…), mesuré
+// quelques jours plus tard : la boucle d'amélioration repose sur des faits.
+model Outcome {
+  id         String    @id @default(cuid())
+  businessId String
+  approvalId String?   @unique
+  // publication | email
+  kind       String
+  channel    String    @default("")
+  title      String    @default("")
+  agentSlug  String    @default("")
+  skillSlug  String    @default("")
+  // « fournisseur:modèle » qui a produit le contenu
+  model      String    @default("")
+  // pending | measured | skipped
+  status     String    @default("pending")
+  // publication : impressions, reactions, comments, shares, clicks, leads
+  // email : replied, sentiment (positive | neutral | negative), meeting
+  metrics    Json      @default("{}")
+  note       String    @default("")
+  // manual | mcp
+  source     String    @default("")
+  dueAt      DateTime
+  notifiedAt DateTime?
+  measuredAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 

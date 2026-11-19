@@ -8,6 +8,7 @@ import type { ChatMessage } from './gateway/types'
 import { createApproval } from './governance'
 import { fail, t, tl } from './i18n'
 import { completeness } from './memory'
+import { outcomeFeedback } from './outcomes'
 import { outputsDir } from './paths'
 import { runAgent } from './runtime'
 import type { ToolImpl } from './tools'
@@ -513,7 +514,10 @@ export async function proposeAgentRevision(businessId: string, slug: string) {
     take: 15,
   })
   const rejected = await db().approval.findMany({ where: { businessId, agentSlug: slug, status: 'rejected', note: { not: '' } }, orderBy: { createdAt: 'desc' }, take: 10 })
+  // Les résultats mesurés (engagement, réponses) priment sur les impressions : ce sont des faits.
+  const results = await outcomeFeedback(businessId, slug)
   const feedback = [
+    ...results,
     ...runs.map(r => `- Run of ${r.startedAt.toISOString().slice(0, 10)} — user score: ${r.rating ?? 'n/a'}/5 · orchestrator score: ${r.autoScore ?? 'n/a'}/5${r.feedback ? ` · comment: ${r.feedback}` : ''}`),
     ...rejected.map(a => `- Rejected proposal "${a.title}": ${a.note}`),
   ].join('\n')
@@ -525,7 +529,7 @@ export async function proposeAgentRevision(businessId: string, slug: string) {
     agentSlug: 'orchestrator',
     purpose: 'agent.improve',
     title: tl(language, 'orchestrator.revisionTitle', { name: agent.name }),
-    task: `Revise the instructions of the agent "${agent.name}" (${agent.mission}) based on the feedback below. Keep what works, fix what the feedback points out, stay concise. Keep the instructions in the language they are written in. Save the proposal with agent_revision_save.\n\n## Current instructions\n${agent.instructions}\n\n## Feedback\n${feedback}`,
+    task: `Revise the instructions of the agent "${agent.name}" (${agent.mission}) based on the feedback below. Measured results (real engagement, replies) weigh more than scores: compare what worked with what did not, and turn the difference into concrete instructions. Keep what works, fix what the feedback points out, stay concise. Keep the instructions in the language they are written in. Save the proposal with agent_revision_save.\n\n## Current instructions\n${agent.instructions}\n\n## Feedback\n${feedback}`,
     onlyTools: ['agent_revision_save'],
     extraTools: [tool({
       name: 'agent_revision_save',
@@ -554,7 +558,7 @@ export async function proposeAgentRevision(businessId: string, slug: string) {
       previous: agent.instructions,
       execution: { kind: 'agent_revision', agentSlug: slug, instructions: proposal.instructions, reason: proposal.reason },
     },
-    checks: [t('orchestrator.revisionCheck1'), t('orchestrator.revisionCheck2', { n: runs.length + rejected.length })],
+    checks: [t('orchestrator.revisionCheck1'), t('orchestrator.revisionCheck2', { n: runs.length + rejected.length + results.length })],
     agentSlug: 'orchestrator',
   })
 }

@@ -36,6 +36,36 @@ await api('POST', `/missions/${wf.id}/approve`)
 const done = await waitMission(wf.id)
 ok('mission workflow', { status: done.status, steps: done.tasks.map(t => `${t.agentSlug}:${t.status}`), approvals: done.approvals.map(a => a.type) })
 
+// Résultats réels : email de prospection envoyé → réponse mesurée → statistiques, contexte et révision.
+const emailApproval = done.approvals.find(a => a.type === 'email')
+if (!emailApproval) throw new Error('la prise de contact devrait être un email')
+await api('POST', `/approvals/${emailApproval.id}/decide`, { action: 'approve' })
+await sleep(500)
+await api('POST', `/approvals/${emailApproval.id}/decide`, { action: 'manual_done', note: 'Envoyé' })
+let emailOutcome
+for (let i = 0; i < 20 && !emailOutcome; i++) {
+  await sleep(300)
+  emailOutcome = (await api('GET', '/outcomes?status=pending')).items.find(o => o.approvalId === emailApproval.id)
+}
+if (!emailOutcome) throw new Error('aucun résultat à mesurer pour l’email')
+ok('email : résultat à mesurer', { channel: emailOutcome.channel, agent: emailOutcome.agentSlug, skill: emailOutcome.skillSlug, model: emailOutcome.model, due: emailOutcome.due })
+if (emailOutcome.due) {
+  // Échéance immédiate (OPERIA_OUTCOME_DELAY_DAYS=0) : le conseil « résultats à saisir » apparaît.
+  let insights = []
+  for (let i = 0; i < 10 && !insights.some(x => x.fingerprint === 'outcome:due'); i++) {
+    await sleep(500)
+    insights = await api('GET', '/insights?status=new')
+  }
+  if (!insights.some(x => x.fingerprint === 'outcome:due')) throw new Error('conseil « résultats à saisir » absent')
+  ok('conseil : résultats à saisir', insights.find(x => x.fingerprint === 'outcome:due').title)
+}
+await api('POST', `/outcomes/${emailOutcome.id}`, { metrics: { replied: true, sentiment: 'positive', meeting: true } })
+const prospector = await api('GET', `/agents/${emailOutcome.agentSlug}`)
+if (prospector.outcomes?.emails?.replies !== 1) throw new Error('statistiques de résultats absentes de la fiche agent')
+ok('fiche agent : résultats', prospector.outcomes.emails)
+const brief = await api('POST', '/chat', { text: 'Quels résultats avons-nous obtenus ?' })
+ok('conversation après résultats', Boolean(brief.conversationId))
+
 // Boucle d'amélioration : note → proposition → validation → version → retour arrière
 const run = done.runs.find(r => r.agentSlug === 'account-analyst')
 await api('POST', `/runs/${run.id}/rate`, { rating: 2, feedback: 'Trop générique, pas assez de faits sur le prospect.' })

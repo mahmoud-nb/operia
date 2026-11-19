@@ -88,6 +88,9 @@ export default {
     truncated: 'Réponse tronquée : la limite de longueur a été atteinte.',
     retrieved: 'Extraits de mémoire fournis ({n}) : {titles}',
   },
+  outcomes: {
+    emptyMetrics: 'Saisissez au moins un chiffre, ou indiquez que le résultat ne peut pas être mesuré.',
+  },
   prices: {
     unreachable: 'Catalogue de tarifs injoignable (HTTP {status}).',
   },
@@ -151,6 +154,8 @@ export default {
     context_incomplete: 'Contexte incomplet',
     schedule_daily: 'Chaque jour',
     schedule_weekly: 'Chaque semaine',
+    outcome_due: 'Résultat à mesurer',
+    outcome_recorded: 'Résultat enregistré',
   },
   hookActions: {
     advisor_scan: 'Analyser le contexte',
@@ -316,6 +321,21 @@ export default {
       title: 'Recherche web indisponible pour les agents',
       detail: '{agents} ont besoin de chercher sur le web (prospects, concurrents). Activez Claude (recherche web native) ou un connecteur Tavily / Brave Search.',
       why: 'Agents disposant de l’outil de recherche sans moyen de l’utiliser : {n}.',
+    },
+    outcomesDue: {
+      title: 'Résultats à saisir : {n}',
+      detail: 'Des publications et des emails réalisés attendent leurs résultats réels (engagement, réponses). Dix secondes par élément suffisent : ces faits orientent les conseils et la révision des agents.',
+      why: 'La date de mesure de ces actions est passée.',
+    },
+    replyRate: {
+      title: 'Peu de réponses aux emails de {name}',
+      detail: 'Taux de réponse de {rate} % sur {n} emails mesurés. L’orchestrateur peut proposer une révision de ses instructions à partir des emails qui ont obtenu une réponse et de ceux qui n’en ont pas eu.',
+      why: '{replies} réponse(s) sur {n} emails mesurés.',
+    },
+    channelGap: {
+      title: 'Les publications {best} fonctionnent {ratio} fois mieux que sur {worst}',
+      detail: 'Envisagez de concentrer l’effort sur {best} et de revoir les angles utilisés sur {worst} (ou le choix de ce canal).',
+      why: '{best} : {bestAvg} interactions en moyenne sur {bestN} publications ; {worst} : {worstAvg} sur {worstN}.',
     },
     missingPrices: {
       title: 'Modèles utilisés sans tarif : {n}',
@@ -494,6 +514,9 @@ export default {
       postTitle: 'Publication — {name}',
       postSummary: 'Brouillon de publication (gabarit de simulation).',
       postContent: '[Brouillon simulé]\n\nLe problème que nous voyons chez nos clients : …\n\nCe que {name} change concrètement : …\n\nUn exemple en chiffres : …\n\n👉 Question ouverte pour lancer la discussion.',
+      emailTitle: 'Prise de contact — {name}',
+      emailSummary: 'Brouillon d’email de prise de contact (gabarit de simulation).',
+      emailContent: '[Brouillon simulé]\n\nObjet : Une question sur vos images\n\nBonjour,\n\nJ’ai remarqué … Ce que {name} change pour des équipes comme la vôtre : …\n\nUn échange de 15 minutes la semaine prochaine vous serait-il utile ?',
       check1: 'Ton conforme aux règles de communication',
       check2: 'Aucune promesse chiffrée non vérifiée',
       check3: 'Appel à la discussion plutôt que promotion directe',

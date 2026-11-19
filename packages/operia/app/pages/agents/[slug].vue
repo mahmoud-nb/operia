@@ -123,6 +123,19 @@ watch([currentId, slug], load)
       <div class="card p-3"><p class="muted text-xs">{{ t('agent.stats.cost') }}</p><p class="text-lg font-semibold">{{ formatCost(data.stats?.cost) }}</p></div>
     </div>
 
+    <!-- Résultats réels des publications et emails préparés par l'agent -->
+    <div v-if="data.outcomes" class="card mb-5 space-y-1 px-4 py-3 text-sm">
+      <p class="font-semibold">{{ t('agent.results.title') }}</p>
+      <p v-if="data.outcomes.publications.measured">
+        {{ t('agent.results.posts', { n: data.outcomes.publications.measured, avg: formatNumber(data.outcomes.publications.avgInteractions) }) }}<template v-if="data.outcomes.publications.leads"> · {{ t('agent.results.leads', { n: data.outcomes.publications.leads }) }}</template>
+      </p>
+      <p v-if="data.outcomes.publications.best" class="muted text-xs" dir="auto">{{ t('agent.results.best', { title: data.outcomes.publications.best.title, n: data.outcomes.publications.best.interactions }) }}</p>
+      <p v-if="data.outcomes.emails.measured">
+        {{ t('agent.results.emails', { n: data.outcomes.emails.measured, rate: Math.round(data.outcomes.emails.replyRate * 100) }) }}<template v-if="data.outcomes.emails.meetings"> · {{ t('agent.results.meetings', { n: data.outcomes.emails.meetings }) }}</template>
+      </p>
+      <NuxtLink to="/approvals?tab=results" class="muted inline-block text-xs hover:underline">{{ t('agent.results.link') }}</NuxtLink>
+    </div>
+
     <Tabs v-model="tab" :tabs="tabs" />
 
     <template v-if="tab === 'config'">

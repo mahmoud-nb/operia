@@ -20,6 +20,9 @@ A tool that acts on a real business must leave you in control. Operia distinguis
 4. You **approve**, edit or reject it (the reason for a rejection is used to improve the agent).
 5. It is **published**: by the connector if there is one, otherwise by you — you then mark the action as done.
 6. The **result is recorded** in the log.
+7. A few days later, you enter its **real results** in *Approvals › Results*: reactions, comments, shares and contacts for a post; reply, tone and meeting for an email. A reminder appears in the advice when the date comes, and an assistant connected through MCP can enter them for you (`record_result`).
+
+These facts close the loop: they appear in the context of every agent ("what worked"), on each agent's page, in the advice (low reply rate, channel that performs better) and in the revision of agents' instructions, where they weigh more than ratings.
 
 Human approval is mandatory for every external action: posts, emails, CRM updates, connector tool calls that change something, and changes to the system itself.
 

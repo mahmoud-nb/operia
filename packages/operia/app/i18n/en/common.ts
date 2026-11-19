@@ -80,6 +80,10 @@ export default {
     agent_improve: 'Agent revision',
   },
   events: {
+    outcome_scheduled: 'Result to measure scheduled',
+    outcome_due: 'Result to measure',
+    outcome_recorded: 'Result recorded',
+    outcome_skipped: 'Result not measurable',
     mission_proposed: 'Mission proposed',
     mission_approved: 'Mission approved',
     mission_started: 'Mission started',
@@ -188,6 +192,8 @@ export default {
     results: { title: 'Results & decisions', hint: 'What was tried, what worked, decisions already made.' },
   },
   hookEvents: {
+    outcome_due: 'Result to measure',
+    outcome_recorded: 'Result recorded',
     business_initialized: 'Business initialised',
     business_activated: 'Business activated',
     product_added: 'New product or service added',

@@ -81,6 +81,10 @@ export default {
     agent_improve: 'مراجعة وكيل',
   },
   events: {
+    outcome_scheduled: 'جدولة نتيجة للقياس',
+    outcome_due: 'نتيجة بانتظار القياس',
+    outcome_recorded: 'تسجيل نتيجة',
+    outcome_skipped: 'نتيجة غير قابلة للقياس',
     mission_proposed: 'اقتُرحت مهمة',
     mission_approved: 'تمت الموافقة على المهمة',
     mission_started: 'بدأت المهمة',
@@ -189,6 +193,8 @@ export default {
     results: { title: 'النتائج والقرارات', hint: 'ما جُرِّب، وما نجح، والقرارات المتخذة.' },
   },
   hookEvents: {
+    outcome_due: 'نتيجة بانتظار القياس',
+    outcome_recorded: 'تسجيل نتيجة',
     business_initialized: 'تهيئة النشاط',
     business_activated: 'تفعيل النشاط',
     product_added: 'إضافة منتج أو خدمة جديدة',

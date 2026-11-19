@@ -20,6 +20,9 @@ Un outil qui agit sur un vrai business doit vous laisser la maîtrise. Operia di
 4. Vous la **validez**, la corrigez ou la refusez (le motif du refus sert à améliorer l'agent).
 5. Elle est **publiée** : par le connecteur s'il existe, sinon par vous — vous marquez alors l'action comme réalisée.
 6. Le **résultat est enregistré** dans le journal.
+7. Quelques jours plus tard, vous saisissez ses **résultats réels** dans *Validations › Résultats* : réactions, commentaires, partages et contacts pour une publication ; réponse, ton et rendez-vous pour un email. Un rappel apparaît dans les conseils à l'échéance, et un assistant branché en MCP peut les saisir pour vous (`record_result`).
+
+Ces faits bouclent la boucle : ils figurent dans le contexte de chaque agent (« ce qui a marché »), sur la fiche de chaque agent, dans les conseils (taux de réponse faible, canal plus performant) et dans la révision des instructions des agents, où ils pèsent plus que les notes.
 
 La validation humaine est obligatoire pour toute action externe : publications, emails, mises à jour d'un CRM, appels d'outils de connecteurs qui modifient quelque chose, et évolutions du système lui-même.
 

@@ -8,6 +8,7 @@ import { HOOK_ACTIONS, HOOK_EVENTS, hookActionLabel, hookEventLabel } from '../h
 import { fail, t } from '../i18n'
 import { proposeAgentRevision } from '../orchestrator'
 import { toolCatalog } from '../tools'
+import { outcomeStatsByAgent } from '../outcomes'
 import { h, type Router } from './helpers'
 
 export function registerAgents(r: Router): void {
@@ -51,7 +52,8 @@ export function registerAgents(r: Router): void {
       agentStats(b.id),
       modelRecommendations(b.id),
     ])
-    return { agent, versions, runs, tasks, stats: stats[agent.slug] ?? null, model: models[agent.slug] ?? null }
+    const outcomes = (await outcomeStatsByAgent(b.id))[agent.slug] ?? null
+    return { agent, versions, runs, tasks, stats: stats[agent.slug] ?? null, model: models[agent.slug] ?? null, outcomes }
   }))
 
   r.post('/agents', h(async ({ business, body }) => {

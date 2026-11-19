@@ -4,6 +4,7 @@ import { resolveEmbedding } from './embeddings'
 import { hasRealProvider } from './gateway'
 import { t, tl } from './i18n'
 import { completeness } from './memory'
+import { channelStats, outcomeStatsByAgent } from './outcomes'
 import { runAgent } from './runtime'
 import { searchAvailable } from './web'
 
@@ -88,6 +89,50 @@ async function detect(businessId: string): Promise<Finding[]> {
         priority: 3,
         ...texts(embedding.fallback ? 'semanticUnavailable' : 'noSemanticSearch'),
         action: { type: 'open', to: '/settings?tab=models' },
+      })
+    }
+  }
+
+  // ── Résultats réels des actions (boucle de retour fondée sur des faits) ──
+  const due = await db().outcome.count({ where: { businessId, status: 'pending', dueAt: { lte: new Date(now) } } })
+  if (due) {
+    findings.push({
+      fingerprint: 'outcome:due',
+      kind: 'improvement',
+      priority: 2,
+      ...texts('outcomesDue', { title: { n: due } }),
+      action: { type: 'open', to: '/approvals?tab=results' },
+    })
+  }
+  const byAgent = await outcomeStatsByAgent(businessId)
+  for (const agent of agents) {
+    const emails = byAgent[agent.slug]?.emails
+    // Seuil de 8 emails : en dessous, l'écart peut tenir au hasard.
+    if (emails && emails.measured >= 8 && emails.replyRate! < 0.05) {
+      findings.push({
+        fingerprint: `improvement:reply-rate:${agent.slug}`,
+        kind: 'improvement',
+        priority: 2,
+        ...texts('replyRate', { title: { name: agent.name }, detail: { rate: Math.round(emails.replyRate! * 100), n: emails.measured }, why: { replies: emails.replies, n: emails.measured } }),
+        action: { type: 'improve_agent', slug: agent.slug },
+      })
+    }
+  }
+  const channels = (await channelStats(businessId)).filter(c => c.measured >= 3).sort((a, b) => b.avgInteractions - a.avgInteractions)
+  if (channels.length >= 2) {
+    const [best, worst] = [channels[0]!, channels.at(-1)!]
+    const ratio = worst.avgInteractions > 0 ? best.avgInteractions / worst.avgInteractions : Infinity
+    if (best.avgInteractions >= 5 && ratio >= 2) {
+      findings.push({
+        fingerprint: `opportunity:channel:${best.channel}:${worst.channel}`,
+        kind: 'opportunity',
+        priority: 3,
+        ...texts('channelGap', {
+          title: { best: best.channel, worst: worst.channel, ratio: Number.isFinite(ratio) ? Math.round(ratio * 10) / 10 : '∞' },
+          detail: { best: best.channel, worst: worst.channel },
+          why: { best: best.channel, bestAvg: best.avgInteractions.toFixed(1), bestN: best.measured, worst: worst.channel, worstAvg: worst.avgInteractions.toFixed(1), worstN: worst.measured },
+        }),
+        action: { type: 'open', to: '/approvals?tab=results' },
       })
     }
   }

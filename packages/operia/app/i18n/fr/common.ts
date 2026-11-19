@@ -81,6 +81,10 @@ export default {
     agent_improve: "Révision d'un agent",
   },
   events: {
+    outcome_scheduled: 'Résultat à mesurer programmé',
+    outcome_due: 'Résultat à mesurer',
+    outcome_recorded: 'Résultat enregistré',
+    outcome_skipped: 'Résultat non mesurable',
     mission_proposed: 'Mission proposée',
     mission_approved: 'Mission validée',
     mission_started: 'Mission démarrée',
@@ -189,6 +193,8 @@ export default {
     results: { title: 'Résultats & décisions', hint: 'Ce qui a été essayé, ce qui a marché, décisions déjà prises.' },
   },
   hookEvents: {
+    outcome_due: 'Résultat à mesurer',
+    outcome_recorded: 'Résultat enregistré',
     business_initialized: 'Business initialisé',
     business_activated: 'Business activé',
     product_added: 'Nouveau produit ou service ajouté',

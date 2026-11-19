@@ -230,7 +230,19 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
       const skill: string = meta.skill ?? ''
       const task: string = meta.task ?? user
       if (first) {
-        if (has('submit_for_approval') && /post|content|social|email|outreach/.test(`${agent} ${skill}`) && !/strategy/.test(skill)) {
+        if (has('submit_for_approval') && /email|outreach/.test(skill)) {
+          // Prise de contact : un email, dont on mesurera la réponse.
+          content.push(call('submit_for_approval', {
+            type: 'email',
+            channel: 'Email',
+            target: s('step.prospectName'),
+            title: s('step.emailTitle', { name: s('step.prospectName') }),
+            summary: s('step.emailSummary'),
+            content: s('step.emailContent', { name: business.name }),
+            checks: [s('step.check1'), s('step.check2'), s('step.check3')],
+          }))
+        }
+        else if (has('submit_for_approval') && /post|content|social|email|outreach/.test(`${agent} ${skill}`) && !/strategy/.test(skill)) {
           content.push(call('submit_for_approval', {
             type: 'publication',
             channel: skill.includes('reddit') ? 'Reddit' : 'LinkedIn',

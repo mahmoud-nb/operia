@@ -3,6 +3,7 @@ import path from 'node:path'
 import { db } from './db'
 import { emit } from './bus'
 import { fail, t, tl } from './i18n'
+import { outcomesBrief } from './outcomes'
 import { memoryDir } from './paths'
 
 // Business Memory : le cerveau métier.
@@ -182,6 +183,9 @@ export async function businessBrief(businessId: string, opts: { sections?: strin
       if (list.length > 25) lines.push(`- … and ${list.length - 25} more (use memory_search to find them)`)
     }
   }
+  // Résultats mesurés des actions passées : ce qui a marché, ce qui n'a pas marché.
+  const results = await outcomesBrief(businessId)
+  if (results) lines.push(`\n${results}`)
   return lines.join('\n')
 }
 

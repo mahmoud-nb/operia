@@ -43,6 +43,15 @@ export default {
     confirmDelete: 'Permanently delete the agent “{name}”?',
     version: 'version {n}',
     stats: { runs: 'Runs', success: 'Success rate', rating: 'Rating (you · orchestrator)', duration: 'Average duration', cost: 'Total cost' },
+    results: {
+      title: 'Real results',
+      posts: '{n} post(s) measured · {avg} interactions on average',
+      leads: '{n} contact(s) generated',
+      best: 'Best: “{title}” ({n} interactions)',
+      emails: '{n} email(s) measured · {rate}% replies',
+      meetings: '{n} meeting(s)',
+      link: 'See all results',
+    },
     fields: { role: 'Role', mission: 'Mission', criteria: 'Performance criteria (one per line)' },
     model: {
       title: 'Model',

@@ -44,6 +44,15 @@ export default {
     confirmDelete: "Supprimer définitivement l'agent « {name} » ?",
     version: 'version {n}',
     stats: { runs: 'Exécutions', success: 'Taux de réussite', rating: 'Note (vous · orchestrateur)', duration: 'Durée moyenne', cost: 'Coût cumulé' },
+    results: {
+      title: 'Résultats réels',
+      posts: '{n} publication(s) mesurée(s) · {avg} interactions en moyenne',
+      leads: '{n} contact(s) généré(s)',
+      best: 'Meilleure : « {title} » ({n} interactions)',
+      emails: '{n} email(s) mesuré(s) · {rate} % de réponses',
+      meetings: '{n} rendez-vous',
+      link: 'Voir tous les résultats',
+    },
     fields: { role: 'Rôle', mission: 'Mission', criteria: 'Critères de performance (un par ligne)' },
     model: {
       title: 'Modèle',

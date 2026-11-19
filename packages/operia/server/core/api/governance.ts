@@ -4,6 +4,7 @@ import { emit } from '../bus'
 import { APPROVAL_TYPES, decideApproval, releaseApproval } from '../governance'
 import { proposeAgentRevision, proposeFromWorkflow } from '../orchestrator'
 import { fail, t } from '../i18n'
+import { checkDue, recordOutcome, skipOutcome } from '../outcomes'
 import { h, type Router } from './helpers'
 
 export function registerGovernance(r: Router): void {
@@ -30,6 +31,40 @@ export function registerGovernance(r: Router): void {
 
   // Exécution manuelle d'une action validée (quand le hook d'exécution automatique est désactivé).
   r.post('/approvals/:id/release', h(async ({ param }) => releaseApproval(param('id'))))
+
+  // ───────────── Résultats des actions ─────────────
+
+  r.get('/outcomes', h(async ({ business, query }) => {
+    const b = await business()
+    await checkDue()
+    const status = ['pending', 'measured', 'skipped'].includes(query.status ?? '') ? query.status : undefined
+    const outcomes = await db().outcome.findMany({
+      where: { businessId: b.id, ...(status ? { status } : {}) },
+      orderBy: [{ status: 'asc' }, { dueAt: 'asc' }],
+      take: 200,
+    })
+    const approvals = await db().approval.findMany({
+      where: { id: { in: outcomes.map(o => o.approvalId).filter((id): id is string => Boolean(id)) } },
+      select: { id: true, payload: true, decidedAt: true, result: true },
+    })
+    const now = Date.now()
+    const items = outcomes.map((outcome) => {
+      const approval = approvals.find(a => a.id === outcome.approvalId)
+      const payload = (approval?.payload ?? {}) as Record<string, any>
+      return { ...outcome, due: outcome.status === 'pending' && outcome.dueAt.getTime() <= now, excerpt: String(payload.content ?? '').slice(0, 400), target: payload.target ?? '', link: approval?.result ?? '', publishedAt: approval?.decidedAt ?? null }
+    })
+    const counts = {
+      due: items.filter(i => i.due).length,
+      pending: items.filter(i => i.status === 'pending').length,
+      measured: items.filter(i => i.status === 'measured').length,
+    }
+    const agents = await db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true } })
+    return { items, counts, agents }
+  }))
+
+  r.post('/outcomes/:id', h(async ({ param, body }) => recordOutcome(param('id'), { metrics: body.metrics ?? {}, note: body.note })))
+
+  r.post('/outcomes/:id/skip', h(async ({ param }) => skipOutcome(param('id'))))
 
   // ───────────── Business Advisor ─────────────
 

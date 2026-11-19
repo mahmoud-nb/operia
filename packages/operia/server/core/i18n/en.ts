@@ -87,6 +87,9 @@ export default {
     truncated: 'Response truncated: the length limit was reached.',
     retrieved: 'Memory excerpts provided ({n}): {titles}',
   },
+  outcomes: {
+    emptyMetrics: 'Enter at least one figure, or mark the result as not measurable.',
+  },
   prices: {
     unreachable: 'Price catalogue unreachable (HTTP {status}).',
   },
@@ -150,6 +153,8 @@ export default {
     context_incomplete: 'Incomplete context',
     schedule_daily: 'Every day',
     schedule_weekly: 'Every week',
+    outcome_due: 'Result to measure',
+    outcome_recorded: 'Result recorded',
   },
   hookActions: {
     advisor_scan: 'Analyse the context',
@@ -315,6 +320,21 @@ export default {
       title: 'Web search unavailable for the agents',
       detail: '{agents} need to search the web (prospects, competitors). Enable Claude (native web search) or a Tavily / Brave Search connector.',
       why: 'Agents with the search tool but no way to use it: {n}.',
+    },
+    outcomesDue: {
+      title: 'Results to record: {n}',
+      detail: 'Published posts and sent emails are waiting for their real results (engagement, replies). Ten seconds per item are enough: these facts guide the advice and the revision of agents.',
+      why: 'The measurement date of these actions has passed.',
+    },
+    replyRate: {
+      title: 'Few replies to the emails of {name}',
+      detail: 'Reply rate of {rate}% over {n} measured emails. The orchestrator can propose a revision of its instructions based on the emails that got a reply and those that did not.',
+      why: '{replies} reply(ies) out of {n} measured emails.',
+    },
+    channelGap: {
+      title: '{best} posts perform {ratio} times better than {worst} posts',
+      detail: 'Consider putting more effort into {best} and reviewing the angles used on {worst} (or the choice of that channel).',
+      why: '{best}: {bestAvg} interactions on average over {bestN} posts; {worst}: {worstAvg} over {worstN} posts.',
     },
     missingPrices: {
       title: 'Models used without a price: {n}',
@@ -493,6 +513,9 @@ export default {
       postTitle: 'Post — {name}',
       postSummary: 'Draft post (simulation template).',
       postContent: '[Simulated draft]\n\nThe problem we see with our customers: …\n\nWhat {name} concretely changes: …\n\nAn example in figures: …\n\n👉 An open question to start the discussion.',
+      emailTitle: 'First contact — {name}',
+      emailSummary: 'Draft first-contact email (simulation template).',
+      emailContent: '[Simulated draft]\n\nSubject: A question about your images\n\nHello,\n\nI noticed … What {name} changes for teams like yours: …\n\nWould a 15-minute exchange next week be useful?',
       check1: 'Tone consistent with the communication rules',
       check2: 'No unverified figures promised',
       check3: 'Invites discussion rather than direct promotion',

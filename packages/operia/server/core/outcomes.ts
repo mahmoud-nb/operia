@@ -1,0 +1,233 @@
+import { db } from './db'
+import { emit, onEvent } from './bus'
+import { fail } from './i18n'
+
+// Résultats réels des actions sorties du système.
+//
+// Quand une publication ou un email est réalisé, un résultat « à mesurer » est créé
+// avec une échéance (quelques jours plus tard). À l'échéance, un événement
+// « outcome.due » est émis : il alimente les conseils et peut déclencher un hook.
+// Les chiffres sont saisis par l'utilisateur, ou par un assistant externe via le
+// serveur MCP. Ils servent ensuite aux conseils, aux révisions d'agents et au
+// contexte des agents : la boucle d'amélioration repose sur des faits.
+
+export type OutcomeKind = 'publication' | 'email'
+export const OUTCOME_KINDS: OutcomeKind[] = ['publication', 'email']
+
+const DAY = 86_400_000
+/** Délai avant mesure : l'engagement d'un post se stabilise en quelques jours, une réponse à un email en une semaine. */
+const DELAY_DAYS: Record<OutcomeKind, number> = { publication: 3, email: 5 }
+
+function delayDays(kind: OutcomeKind): number {
+  const override = process.env.OPERIA_OUTCOME_DELAY_DAYS
+  return override !== undefined && override !== '' && Number.isFinite(Number(override)) ? Number(override) : DELAY_DAYS[kind]
+}
+
+const COUNTERS = ['impressions', 'reactions', 'comments', 'shares', 'clicks', 'leads'] as const
+const SENTIMENTS = ['positive', 'neutral', 'negative'] as const
+
+export interface Metrics {
+  impressions?: number
+  reactions?: number
+  comments?: number
+  shares?: number
+  clicks?: number
+  leads?: number
+  replied?: boolean
+  sentiment?: (typeof SENTIMENTS)[number]
+  meeting?: boolean
+}
+
+/** Ne garde que des valeurs valides : entiers positifs, oui / non, sentiment connu. */
+export function cleanMetrics(kind: string, input: Record<string, any> = {}): Metrics {
+  const metrics: Metrics = {}
+  if (kind === 'email') {
+    if (typeof input.replied === 'boolean') metrics.replied = input.replied
+    if (metrics.replied && SENTIMENTS.includes(input.sentiment)) metrics.sentiment = input.sentiment
+    if (typeof input.meeting === 'boolean') metrics.meeting = input.meeting
+    if (metrics.meeting) metrics.replied = true
+    return metrics
+  }
+  for (const key of COUNTERS) {
+    const value = input[key]
+    if (value === '' || value === null || value === undefined) continue
+    const number = Math.floor(Number(value))
+    if (Number.isFinite(number) && number >= 0) metrics[key] = number
+  }
+  return metrics
+}
+
+/** Interactions d'une publication : réactions, commentaires et partages. */
+export const interactions = (metrics: Metrics) => (metrics.reactions ?? 0) + (metrics.comments ?? 0) + (metrics.shares ?? 0)
+
+// ───────────── Cycle de vie ─────────────
+
+/** Crée le résultat à mesurer d'une publication ou d'un email réalisé. */
+export async function trackApproval(approvalId: string) {
+  const approval = await db().approval.findUnique({ where: { id: approvalId } })
+  if (!approval || !OUTCOME_KINDS.includes(approval.type as OutcomeKind)) return null
+  const existing = await db().outcome.findUnique({ where: { approvalId } })
+  if (existing) return existing
+  const run = approval.runId ? await db().run.findUnique({ where: { id: approval.runId }, select: { skillSlug: true, provider: true, model: true } }) : null
+  const payload = (approval.payload ?? {}) as Record<string, any>
+  const kind = approval.type as OutcomeKind
+  const outcome = await db().outcome.create({
+    data: {
+      businessId: approval.businessId,
+      approvalId,
+      kind,
+      channel: String(payload.channel ?? (kind === 'email' ? 'Email' : '')),
+      title: approval.title,
+      agentSlug: approval.agentSlug,
+      skillSlug: run?.skillSlug ?? '',
+      model: run ? `${run.provider}:${run.model}` : '',
+      dueAt: new Date(Date.now() + delayDays(kind) * DAY),
+    },
+  })
+  await emit('outcome.scheduled', { id: outcome.id, kind, title: outcome.title, dueAt: outcome.dueAt.toISOString() }, { businessId: approval.businessId })
+  return outcome
+}
+
+export async function recordOutcome(id: string, input: { metrics?: Record<string, any>, note?: string, source?: string }) {
+  const outcome = await db().outcome.findUniqueOrThrow({ where: { id } })
+  const metrics = cleanMetrics(outcome.kind, input.metrics)
+  if (!Object.keys(metrics).length) fail('outcomes.emptyMetrics')
+  const updated = await db().outcome.update({
+    where: { id },
+    data: { status: 'measured', metrics: metrics as never, note: String(input.note ?? outcome.note).slice(0, 2000), source: input.source ?? 'manual', measuredAt: new Date() },
+  })
+  await emit('outcome.recorded', { id, kind: outcome.kind, channel: outcome.channel, title: outcome.title, agent: outcome.agentSlug, metrics }, { businessId: outcome.businessId, actor: input.source === 'mcp' ? 'mcp' : 'user' })
+  return updated
+}
+
+export async function skipOutcome(id: string) {
+  const outcome = await db().outcome.update({ where: { id }, data: { status: 'skipped', measuredAt: new Date() } })
+  await emit('outcome.skipped', { id, title: outcome.title }, { businessId: outcome.businessId, actor: 'user' })
+  return outcome
+}
+
+/** Résultats arrivés à échéance : un événement par résultat, une seule fois. */
+export async function checkDue(): Promise<number> {
+  const due = await db().outcome.findMany({ where: { status: 'pending', notifiedAt: null, dueAt: { lte: new Date() } } })
+  for (const outcome of due) {
+    await db().outcome.update({ where: { id: outcome.id }, data: { notifiedAt: new Date() } })
+    await emit('outcome.due', { id: outcome.id, kind: outcome.kind, channel: outcome.channel, title: outcome.title }, { businessId: outcome.businessId })
+  }
+  return due.length
+}
+
+let started = false
+export function startOutcomes(): void {
+  if (started) return
+  started = true
+  onEvent(async (event) => {
+    if (event.type === 'approval.completed' && event.payload.id) await trackApproval(String(event.payload.id))
+  })
+  const check = () => checkDue().catch(error => console.error('[outcomes] due check failed', error?.message ?? error))
+  setTimeout(check, 5000).unref()
+  setInterval(check, 10 * 60_000).unref()
+}
+
+// ───────────── Exploitation des résultats ─────────────
+
+type Row = { kind: string, channel: string, title: string, agentSlug: string, metrics: unknown, measuredAt: Date | null }
+
+export interface OutcomeStats {
+  publications: { measured: number, interactions: number, avgInteractions: number | null, leads: number, best: { title: string, channel: string, interactions: number } | null }
+  emails: { measured: number, replies: number, replyRate: number | null, positive: number, meetings: number }
+}
+
+function summarize(rows: Row[]): OutcomeStats {
+  const posts = rows.filter(r => r.kind === 'publication')
+  const emails = rows.filter(r => r.kind === 'email')
+  const scored = posts.map(r => ({ row: r, interactions: interactions(r.metrics as Metrics) }))
+  const total = scored.reduce((sum, item) => sum + item.interactions, 0)
+  const best = [...scored].sort((a, b) => b.interactions - a.interactions)[0]
+  const replies = emails.filter(r => (r.metrics as Metrics).replied).length
+  return {
+    publications: {
+      measured: posts.length,
+      interactions: total,
+      avgInteractions: posts.length ? total / posts.length : null,
+      leads: posts.reduce((sum, r) => sum + ((r.metrics as Metrics).leads ?? 0), 0),
+      best: best ? { title: best.row.title, channel: best.row.channel, interactions: best.interactions } : null,
+    },
+    emails: {
+      measured: emails.length,
+      replies,
+      replyRate: emails.length ? replies / emails.length : null,
+      positive: emails.filter(r => (r.metrics as Metrics).sentiment === 'positive').length,
+      meetings: emails.filter(r => (r.metrics as Metrics).meeting).length,
+    },
+  }
+}
+
+const measured = (businessId: string, where: Record<string, any> = {}) => db().outcome.findMany({
+  where: { businessId, status: 'measured', ...where },
+  orderBy: { measuredAt: 'desc' },
+  select: { kind: true, channel: true, title: true, agentSlug: true, metrics: true, measuredAt: true },
+})
+
+/** Résultats par agent (fiche de l'agent, conseils). */
+export async function outcomeStatsByAgent(businessId: string): Promise<Record<string, OutcomeStats>> {
+  const rows = await measured(businessId)
+  const agents = [...new Set(rows.map(r => r.agentSlug))]
+  return Object.fromEntries(agents.map(slug => [slug, summarize(rows.filter(r => r.agentSlug === slug))]))
+}
+
+/** Engagement moyen des publications par canal. */
+export async function channelStats(businessId: string): Promise<{ channel: string, measured: number, avgInteractions: number }[]> {
+  const rows = (await measured(businessId, { kind: 'publication' })).filter(r => r.channel)
+  const channels = [...new Set(rows.map(r => r.channel))]
+  return channels.map((channel) => {
+    const own = rows.filter(r => r.channel === channel)
+    return { channel, measured: own.length, avgInteractions: own.reduce((sum, r) => sum + interactions(r.metrics as Metrics), 0) / own.length }
+  })
+}
+
+function describe(row: Row): string {
+  const m = row.metrics as Metrics
+  if (row.kind === 'email') {
+    const reply = m.replied ? `replied${m.sentiment ? ` (${m.sentiment})` : ''}` : 'no reply'
+    return `Email "${row.title}": ${reply}${m.meeting ? ', meeting booked' : ''}`
+  }
+  const parts = [`${interactions(m)} interactions (${m.reactions ?? 0} reactions, ${m.comments ?? 0} comments, ${m.shares ?? 0} shares)`]
+  if (m.impressions) parts.push(`${m.impressions} impressions`)
+  if (m.clicks) parts.push(`${m.clicks} clicks`)
+  if (m.leads) parts.push(`${m.leads} inbound contacts`)
+  return `Post "${row.title}"${row.channel ? ` (${row.channel})` : ''}: ${parts.join(', ')}`
+}
+
+/**
+ * Résumé des résultats mesurés, ajouté au contexte de chaque agent : ce qui a
+ * marché, ce qui n'a pas marché. Vide tant qu'aucun résultat n'est mesuré.
+ */
+export async function outcomesBrief(businessId: string): Promise<string> {
+  const rows = await measured(businessId)
+  if (!rows.length) return ''
+  const stats = summarize(rows)
+  const lines: string[] = []
+  if (stats.publications.measured) {
+    const byChannel = await channelStats(businessId)
+    lines.push(`- Posts measured: ${stats.publications.measured}, ${stats.publications.avgInteractions!.toFixed(1)} interactions on average${byChannel.length > 1 ? ` (${byChannel.map(c => `${c.channel}: ${c.avgInteractions.toFixed(1)} over ${c.measured}`).join('; ')})` : ''}, ${stats.publications.leads} inbound contacts.`)
+    const posts = rows.filter(r => r.kind === 'publication').sort((a, b) => interactions(b.metrics as Metrics) - interactions(a.metrics as Metrics))
+    lines.push(...posts.slice(0, 3).map(r => `  - Best: ${describe(r)}`))
+    if (posts.length > 3) lines.push(...posts.slice(-2).map(r => `  - Weakest: ${describe(r)}`))
+  }
+  if (stats.emails.measured) {
+    lines.push(`- Emails measured: ${stats.emails.measured}, ${stats.emails.replies} replies (${Math.round(stats.emails.replyRate! * 100)}%), ${stats.emails.positive} positive, ${stats.emails.meetings} meetings.`)
+  }
+  const small = stats.publications.measured + stats.emails.measured < 10
+  return `## Measured results of past actions\n${lines.join('\n')}${small ? '\n(Small sample: treat these figures as indications, not proof.)' : ''}`
+}
+
+/** Résultats d'un agent, joints aux retours lors d'une révision de ses instructions. */
+export async function outcomeFeedback(businessId: string, agentSlug: string): Promise<string[]> {
+  const rows = await db().outcome.findMany({
+    where: { businessId, agentSlug, status: 'measured' },
+    orderBy: { measuredAt: 'desc' },
+    take: 15,
+    select: { kind: true, channel: true, title: true, agentSlug: true, metrics: true, measuredAt: true },
+  })
+  return rows.map(r => `- Measured result: ${describe(r)}`)
+}
