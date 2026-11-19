@@ -6,6 +6,8 @@ export default defineNuxtConfig({
   ssr: false,
   devtools: { enabled: false },
   telemetry: false,
+  // Dossier de build séparé pour lancer une instance de test à côté du serveur de développement.
+  ...(process.env.OPERIA_BUILD_DIR ? { buildDir: process.env.OPERIA_BUILD_DIR } : {}),
   css: ['~/assets/css/main.css'],
   app: {
     head: {

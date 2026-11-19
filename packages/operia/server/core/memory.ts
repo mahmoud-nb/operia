@@ -137,80 +137,9 @@ export async function linkEntities(
   })
 }
 
-// ───────────── Recherche ─────────────
-// Recherche lexicale pondérée : suffisante pour une mémoire d'entreprise (quelques
-// dizaines de documents) et sans dépendance. La recherche vectorielle pourra s'y
-// ajouter sans changer cette interface. Les lettres arabes sont conservées.
+// La recherche (index d'extraits, vecteurs et mots-clés) est dans search.ts.
 
-const STOP = new Set([
-  'les', 'des', 'une', 'pour', 'avec', 'dans', 'sur', 'par', 'que', 'qui', 'est', 'aux', 'nos', 'notre', 'vos', 'votre', 'ses', 'son', 'ces', 'cette', 'quel', 'quelle', 'quels', 'quelles', 'sont', 'pas', 'plus',
-  'the', 'and', 'for', 'with', 'our', 'your', 'are', 'what', 'which', 'this', 'that', 'from', 'how',
-  'من', 'في', 'على', 'إلى', 'عن', 'مع', 'هذا', 'هذه', 'التي', 'الذي', 'ما', 'هل',
-])
-
-function tokens(text: string): string[] {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ًͯ-ٟ]/g, '')
-    .split(/[^a-z0-9ء-ي]+/)
-    .filter(token => token.length > 2 && !STOP.has(token))
-}
-
-export interface SearchHit {
-  kind: 'doc' | 'entity'
-  ref: string
-  title: string
-  type?: string
-  name?: string
-  excerpt: string
-  score: number
-}
-
-export async function searchMemory(business: { id: string, code: string }, query: string, limit = 8): Promise<SearchHit[]> {
-  const terms = [...new Set(tokens(query))]
-  if (!terms.length) return []
-  const hits: SearchHit[] = []
-
-  for (const section of SECTIONS) {
-    const content = readDoc(business.code, section.id)
-    if (!content.trim()) continue
-    for (const paragraph of content.split(/\n{2,}/)) {
-      const words = tokens(paragraph)
-      if (!words.length) continue
-      const score = terms.reduce((sum, term) => sum + words.filter(w => w.startsWith(term) || term.startsWith(w)).length, 0)
-      if (score > 0) {
-        hits.push({ kind: 'doc', ref: section.id, title: section.title, excerpt: paragraph.trim().slice(0, 700), score: score / Math.sqrt(words.length) })
-      }
-    }
-  }
-
-  const entities = await db().entity.findMany({ where: { businessId: business.id } })
-  for (const entity of entities) {
-    const text = `${entity.name} ${entity.summary} ${JSON.stringify(entity.data)}`
-    const words = tokens(text)
-    const nameWords = tokens(entity.name)
-    const score = terms.reduce(
-      (sum, term) => sum + words.filter(w => w.startsWith(term)).length + (nameWords.some(w => w.startsWith(term)) ? 3 : 0),
-      0,
-    )
-    if (score > 0) {
-      hits.push({
-        kind: 'entity',
-        ref: entity.id,
-        type: entity.type,
-        name: entity.name,
-        title: `${ENTITY_TYPES[entity.type]?.label ?? entity.type} — ${entity.name}`,
-        excerpt: `${entity.summary} ${compactData(entity.data)}`.trim().slice(0, 500),
-        score: score / Math.sqrt(words.length + 1),
-      })
-    }
-  }
-
-  return hits.sort((a, b) => b.score - a.score).slice(0, limit)
-}
-
-function compactData(data: unknown): string {
+export function compactData(data: unknown): string {
   if (!data || typeof data !== 'object') return ''
   return Object.entries(data as Record<string, any>)
     .filter(([, v]) => v != null && v !== '')

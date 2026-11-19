@@ -23,6 +23,8 @@ export default {
     subtitle: 'The knowledge shared by all agents. Every answer, source and mission enriches it; you stay in control of all its content.',
     searchPlaceholder: 'Search the memory…',
     results: '{n} result(s) for “{query}”',
+    searchMode: { semantic: 'Semantic search · {label}', keyword: 'Keyword search (no embedding model)' },
+    match: { semantic: 'By meaning', keyword: 'Keywords', both: 'Meaning + keywords' },
     tabs: { overview: 'Overview', docs: 'Documents', entities: 'Entities', graph: 'Knowledge graph', sources: 'Sources', questions: 'Questions' },
     docSaved: 'Document saved.',
     invalidJson: 'Attributes must be a valid JSON object.',

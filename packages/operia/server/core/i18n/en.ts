@@ -85,6 +85,15 @@ export default {
   runtime: {
     modelReason: 'Model: {reason}',
     truncated: 'Response truncated: the length limit was reached.',
+    retrieved: 'Memory excerpts provided ({n}): {titles}',
+  },
+  prices: {
+    unreachable: 'Price catalogue unreachable (HTTP {status}).',
+  },
+  embeddings: {
+    local: 'Local search (keywords, no AI model)',
+    noModel: 'This provider offers no embedding model.',
+    invalid: 'Unknown embedding model.',
   },
   effects: {
     memory: 'Memory updated: {section}',
@@ -306,6 +315,21 @@ export default {
       title: 'Web search unavailable for the agents',
       detail: '{agents} need to search the web (prospects, competitors). Enable Claude (native web search) or a Tavily / Brave Search connector.',
       why: 'Agents with the search tool but no way to use it: {n}.',
+    },
+    missingPrices: {
+      title: 'Models used without a price: {n}',
+      detail: 'The cost of {models} is recorded as $0, so your spending is underestimated. In Settings › Models, use “Test and discover the models” to fetch the prices, or enter them yourself.',
+      why: 'Runs over the last 30 days used models that have no price.',
+    },
+    noSemanticSearch: {
+      title: 'Enable semantic search in the memory',
+      detail: 'Memory search currently matches keywords only. Add an embeddings provider (Voyage AI pairs well with Claude; OpenAI, Gemini, Mistral or a local Ollama model also work) so that agents find information by meaning, in any language.',
+      why: 'None of the configured providers offers embeddings.',
+    },
+    semanticUnavailable: {
+      title: 'The chosen embedding model is unavailable',
+      detail: 'Memory search has fallen back to keywords. Check the provider of the embedding model in Settings › Models, or switch back to automatic selection.',
+      why: 'The provider of the selected embedding model is disabled or has no key.',
     },
     staleApprovals: {
       title: 'Approvals waiting for more than 3 days: {n}',

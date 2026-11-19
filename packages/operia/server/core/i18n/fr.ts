@@ -86,6 +86,15 @@ export default {
   runtime: {
     modelReason: 'Modèle : {reason}',
     truncated: 'Réponse tronquée : la limite de longueur a été atteinte.',
+    retrieved: 'Extraits de mémoire fournis ({n}) : {titles}',
+  },
+  prices: {
+    unreachable: 'Catalogue de tarifs injoignable (HTTP {status}).',
+  },
+  embeddings: {
+    local: 'Recherche locale (mots-clés, sans modèle IA)',
+    noModel: 'Ce fournisseur ne propose aucun modèle d’embedding.',
+    invalid: 'Modèle d’embedding inconnu.',
   },
   effects: {
     memory: 'Mémoire mise à jour : {section}',
@@ -307,6 +316,21 @@ export default {
       title: 'Recherche web indisponible pour les agents',
       detail: '{agents} ont besoin de chercher sur le web (prospects, concurrents). Activez Claude (recherche web native) ou un connecteur Tavily / Brave Search.',
       why: 'Agents disposant de l’outil de recherche sans moyen de l’utiliser : {n}.',
+    },
+    missingPrices: {
+      title: 'Modèles utilisés sans tarif : {n}',
+      detail: 'Le coût de {models} est enregistré à 0 $ : vos dépenses sont sous-estimées. Dans Réglages › Modèles, utilisez « Tester et découvrir les modèles » pour récupérer les tarifs, ou saisissez-les.',
+      why: 'Des exécutions des 30 derniers jours ont utilisé des modèles sans tarif.',
+    },
+    noSemanticSearch: {
+      title: 'Activer la recherche sémantique dans la mémoire',
+      detail: 'La recherche dans la mémoire ne trouve pour l’instant que des mots-clés. Ajoutez un fournisseur d’embeddings (Voyage AI complète bien Claude ; OpenAI, Gemini, Mistral ou un modèle local Ollama conviennent aussi) pour que les agents trouvent l’information par le sens, dans toutes les langues.',
+      why: 'Aucun des fournisseurs configurés ne propose d’embeddings.',
+    },
+    semanticUnavailable: {
+      title: 'Le modèle d’embedding choisi est indisponible',
+      detail: 'La recherche dans la mémoire est revenue aux mots-clés. Vérifiez le fournisseur du modèle d’embedding dans Réglages › Modèles, ou revenez au choix automatique.',
+      why: 'Le fournisseur du modèle d’embedding sélectionné est désactivé ou n’a pas de clé.',
     },
     staleApprovals: {
       title: 'Validations en attente depuis plus de 3 jours : {n}',

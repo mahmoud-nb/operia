@@ -49,6 +49,15 @@ export function formatCost(value: number | null | undefined): string {
   return currency(cost)
 }
 
+/** Montant précis (tarifs, coût d'une exécution) : trois chiffres significatifs sous 1 $. */
+export function formatUnitPrice(value: number | null | undefined): string {
+  const amount = value ?? 0
+  const options: Intl.NumberFormatOptions = amount > 0 && amount < 1
+    ? { style: 'currency', currency: 'USD', maximumSignificantDigits: 3 }
+    : { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 }
+  return amount.toLocaleString(intlLocale(), options)
+}
+
 export function formatTokens(value: number | null | undefined): string {
   const tokens = value ?? 0
   if (tokens >= 1_000_000) return `${formatNumber(tokens / 1_000_000)} M`

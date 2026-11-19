@@ -1,5 +1,6 @@
 import { db } from './db'
 import { emit } from './bus'
+import { resolveEmbedding } from './embeddings'
 import { hasRealProvider } from './gateway'
 import { t, tl } from './i18n'
 import { completeness } from './memory'
@@ -73,6 +74,43 @@ async function detect(businessId: string): Promise<Finding[]> {
         priority: 2,
         ...texts('noWebSearch', { detail: { agents: searchers.map(a => a.name).join(', ') }, why: { n: searchers.length } }),
         action: { type: 'open', to: '/connectors' },
+      })
+    }
+  }
+
+  // Recherche dans la mémoire limitée aux mots-clés alors qu'un vrai modèle est configuré.
+  if (await hasRealProvider()) {
+    const embedding = await resolveEmbedding()
+    if (!embedding.semantic) {
+      findings.push({
+        fingerprint: 'system:no-semantic-search',
+        kind: 'system',
+        priority: 3,
+        ...texts(embedding.fallback ? 'semanticUnavailable' : 'noSemanticSearch'),
+        action: { type: 'open', to: '/settings?tab=models' },
+      })
+    }
+  }
+
+  // ── Coûts invisibles : modèles utilisés sans tarif ──
+  const used = await db().run.findMany({
+    where: { businessId, startedAt: { gt: new Date(now - 30 * DAY) }, provider: { not: 'simulation' } },
+    select: { provider: true, model: true },
+  })
+  if (used.length) {
+    const rows = await db().provider.findMany({ select: { id: true, name: true, models: true } })
+    const unpriced = [...new Set(used.map(r => `${r.provider}:${r.model}`))].filter((key) => {
+      const [provider, ...rest] = key.split(':')
+      const model = ((rows.find(p => p.id === provider)?.models ?? []) as any[]).find(m => m.id === rest.join(':'))
+      return !model || model.in == null || model.out == null
+    })
+    if (unpriced.length) {
+      findings.push({
+        fingerprint: `cost:missing-prices:${unpriced.sort().join(',').slice(0, 80)}`,
+        kind: 'cost',
+        priority: 2,
+        ...texts('missingPrices', { title: { n: unpriced.length }, detail: { models: unpriced.map(k => k.split(':').slice(1).join(':')).join(', ') } }),
+        action: { type: 'open', to: '/settings?tab=models' },
       })
     }
   }

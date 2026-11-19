@@ -24,6 +24,8 @@ export default {
     subtitle: "La connaissance commune à tous les agents. Chaque réponse, chaque source et chaque mission l'enrichit ; vous gardez la main sur tout son contenu.",
     searchPlaceholder: 'Rechercher dans la mémoire…',
     results: '{n} résultat(s) pour « {query} »',
+    searchMode: { semantic: 'Recherche sémantique · {label}', keyword: 'Recherche par mots-clés (aucun modèle d’embedding)' },
+    match: { semantic: 'Par le sens', keyword: 'Mots-clés', both: 'Sens + mots-clés' },
     tabs: { overview: "Vue d'ensemble", docs: 'Documents', entities: 'Entités', graph: 'Graphe de connaissance', sources: 'Sources', questions: 'Questions' },
     docSaved: 'Document enregistré.',
     invalidJson: 'Les attributs doivent être un objet JSON valide.',

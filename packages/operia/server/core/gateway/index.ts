@@ -4,6 +4,7 @@ import { db, getSetting, setSetting } from '../db'
 import { t, uiLocale } from '../i18n'
 import { anthropicChat, anthropicModels } from './anthropic'
 import { openaiChat, openaiModels } from './openai-compat'
+import { applyCatalogPrices, refreshPrices, withProvenance, type PriceSummary } from './prices'
 import { simulationChat } from './simulation'
 import type { ChatRequest, ChatResponse, ProviderRuntime } from './types'
 import { GatewayError } from './types'
@@ -15,7 +16,7 @@ import { GatewayError } from './types'
 export type Tier = 'reasoning' | 'balanced' | 'fast'
 export const TIERS: Tier[] = ['reasoning', 'balanced', 'fast']
 
-const PRIORITY = ['anthropic', 'openai', 'google', 'mistral', 'deepseek', 'groq', 'openrouter', 'ollama', 'custom', 'simulation']
+export const PRIORITY = ['anthropic', 'openai', 'google', 'mistral', 'deepseek', 'groq', 'openrouter', 'voyage', 'ollama', 'custom', 'simulation']
 
 const tierName = (tier: Tier) => t(`tiers.${tier}`)
 
@@ -32,20 +33,29 @@ export async function seedProviders(): Promise<void> {
           kind: provider.kind,
           baseUrl: provider.baseUrl,
           enabled: provider.kind === 'simulation',
-          models: provider.models as never,
+          models: provider.models.map(m => (hasCatalogPrice(m) ? { ...m, priceSource: 'catalog', priceUpdatedAt: new Date().toISOString() } : m)) as never,
           options: (provider.options ?? {}) as never,
         },
       })
     }
     else if (provider.models.length) {
-      // Conserve les ajouts et réglages de l'utilisateur, ajoute les nouveaux modèles du catalogue.
-      const current = existing.models as unknown as CatalogModel[]
-      const merged = [...current]
-      for (const model of provider.models) if (!merged.some(m => m.id === model.id)) merged.push(model)
-      if (merged.length !== current.length) await db().provider.update({ where: { id: provider.id }, data: { models: merged as never } })
+      // Conserve les ajouts et réglages de l'utilisateur, ajoute les nouveaux modèles du
+      // catalogue, et applique ses tarifs (absents, ou venant d'une version précédente
+      // du catalogue). Les tarifs saisis à la main ne sont jamais modifiés.
+      const merged = (existing.models as unknown as CatalogModel[]).map(m => ({ ...m }))
+      let changed = applyCatalogPrices(merged, provider)
+      for (const model of provider.models) {
+        if (!merged.some(m => m.id === model.id)) {
+          merged.push(hasCatalogPrice(model) ? { ...model, priceSource: 'catalog', priceUpdatedAt: new Date().toISOString() } : model)
+          changed = true
+        }
+      }
+      if (changed) await db().provider.update({ where: { id: provider.id }, data: { models: merged as never } })
     }
   }
 }
+
+const hasCatalogPrice = (model: CatalogModel) => model.in != null && model.out != null
 
 async function envKeyOf(id: string): Promise<string> {
   const { providers } = await catalog('en')
@@ -53,7 +63,7 @@ async function envKeyOf(id: string): Promise<string> {
   return name ? (process.env[name] ?? '') : ''
 }
 
-async function runtimeOf(row: { id: string, kind: string, baseUrl: string, apiKey: string, options: unknown }): Promise<ProviderRuntime> {
+export async function runtimeOf(row: { id: string, kind: string, baseUrl: string, apiKey: string, options: unknown }): Promise<ProviderRuntime> {
   return {
     id: row.id,
     kind: row.kind as ProviderRuntime['kind'],
@@ -85,6 +95,9 @@ export async function listProviders() {
         keyFromEnv: fromEnv,
         envKey: def?.envKey ?? '',
         note: def?.note ?? '',
+        embeddingsOnly: Boolean(def?.embeddingsOnly),
+        pricesAsOf: def?.pricesAsOf ?? '',
+        embeddings: def?.embeddings ?? [],
         models: row.models as unknown as CatalogModel[],
         options: row.options as Record<string, any>,
       }
@@ -96,7 +109,10 @@ export async function updateProvider(id: string, patch: { apiKey?: string, baseU
   if (patch.apiKey !== undefined) data.apiKey = encrypt(patch.apiKey.trim())
   if (patch.baseUrl !== undefined) data.baseUrl = patch.baseUrl.trim()
   if (patch.enabled !== undefined) data.enabled = patch.enabled
-  if (patch.models !== undefined) data.models = patch.models
+  if (patch.models !== undefined) {
+    const stored = (await db().provider.findUniqueOrThrow({ where: { id } })).models as unknown as CatalogModel[]
+    data.models = withProvenance(stored, patch.models)
+  }
   if (patch.options !== undefined) data.options = patch.options
   await db().provider.update({ where: { id }, data })
 }
@@ -125,10 +141,19 @@ export async function syncModels(id: string): Promise<CatalogModel[]> {
   return merged
 }
 
-export async function testProvider(id: string): Promise<{ ok: boolean, message: string, models?: number }> {
+export async function testProvider(id: string): Promise<{ ok: boolean, message: string, models?: number, prices?: PriceSummary }> {
   try {
+    const { providers } = await catalog('en')
+    if (providers.find(p => p.id === id)?.embeddingsOnly) {
+      // Pas de liste de modèles chez un fournisseur d'embeddings : on vectorise un mot.
+      const { testEmbeddings } = await import('../embeddings')
+      await testEmbeddings(id)
+      return { ok: true, message: t('gateway.connected') }
+    }
     const models = await syncModels(id)
-    return { ok: true, message: t('gateway.connected'), models: models.length }
+    // Même geste : vérifier ce que propose le fournisseur, modèles et tarifs.
+    const prices = await refreshPrices(id)
+    return { ok: true, message: t('gateway.connected'), models: models.length, prices }
   }
   catch (error: any) {
     return { ok: false, message: error?.message ?? String(error) }
@@ -149,7 +174,7 @@ type Routing = Partial<Record<Tier, string>> // "provider:model"
 export const getRouting = () => getSetting<Routing>('routing.tiers', {})
 export const setRouting = (routing: Routing) => setSetting('routing.tiers', routing)
 
-async function usableProviders() {
+export async function usableProviders() {
   const rows = await db().provider.findMany({ where: { enabled: true } })
   const { providers } = await catalog('en')
   const usable = []
@@ -211,14 +236,19 @@ export async function resolveModel(tier: Tier, override = ''): Promise<Resolved>
 }
 
 export async function hasRealProvider(): Promise<boolean> {
-  return (await usableProviders()).some(u => u.runtime.kind !== 'simulation')
+  return (await usableProviders()).some(u => u.runtime.kind !== 'simulation' && u.models.length > 0)
 }
 
 // ───────────── Appel ─────────────
 
+/**
+ * Coût d'un appel. `usage.input` exclut les tokens lus depuis le cache, comptés à
+ * part à leur propre tarif (Anthropic et adaptateur compatible OpenAI normalisés).
+ */
 export function costOf(usage: ChatResponse['usage'], info?: CatalogModel): number {
   if (!info || info.in == null || info.out == null) return 0
-  const input = usage.input * info.in + usage.cacheRead * info.in * 0.1 + usage.cacheWrite * info.in * 1.25
+  const cacheRead = info.cacheRead ?? info.in * 0.1
+  const input = usage.input * info.in + usage.cacheRead * cacheRead + usage.cacheWrite * info.in * 1.25
   return (input + usage.output * info.out) / 1_000_000
 }
 

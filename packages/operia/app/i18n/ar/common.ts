@@ -177,6 +177,7 @@ export default {
     tool: { label: 'أداة', plural: 'الأدوات' },
     channel: { label: 'قناة', plural: 'القنوات' },
   },
+  searchKinds: { doc: 'مستند', entity: 'كيان', source: 'مصدر', deliverable: 'مُخرَج', decision: 'قرار' },
   sections: {
     identity: { title: 'الهوية والتموضع', hint: 'من هي الشركة، وماذا تَعِد، ولمن، وما الذي يميّزها.' },
     market: { title: 'السوق والمنافسون', hint: 'حجم السوق وديناميكيته، المنافسون، البدائل، التميّز.' },

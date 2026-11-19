@@ -144,7 +144,8 @@ export function registerBusiness(r: Router): void {
   }))
 
   r.delete('/sources/:id', h(async ({ param }) => {
-    await db().source.delete({ where: { id: param('id') } })
+    const source = await db().source.delete({ where: { id: param('id') } })
+    await emit('source.deleted', { id: source.id }, { businessId: source.businessId, actor: 'user' })
   }))
 
   r.post('/sources/:id/import-claude', h(async ({ param, body }) => importClaude(param('id'), { agents: body.agents ?? [], skills: body.skills ?? [] })))

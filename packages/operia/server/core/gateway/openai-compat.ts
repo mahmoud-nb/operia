@@ -63,6 +63,17 @@ async function request(provider: ProviderRuntime, path: string, init: RequestIni
   return response.json()
 }
 
+/**
+ * Normalise l'usage : `prompt_tokens` inclut les tokens servis par le cache ; on les
+ * en retire pour les facturer à leur tarif (OpenAI : prompt_tokens_details.cached_tokens,
+ * DeepSeek : prompt_cache_hit_tokens).
+ */
+export function usageOf(usage: any): ChatResponse['usage'] {
+  const prompt = Number(usage?.prompt_tokens ?? 0)
+  const cached = Math.min(prompt, Number(usage?.prompt_tokens_details?.cached_tokens ?? usage?.prompt_cache_hit_tokens ?? 0))
+  return { input: prompt - cached, output: Number(usage?.completion_tokens ?? 0), cacheRead: cached, cacheWrite: 0 }
+}
+
 export async function openaiChat(provider: ProviderRuntime, req: ChatRequest): Promise<ChatResponse> {
   const maxParam = provider.options.maxTokensParam ?? 'max_tokens'
   const body: Record<string, any> = {
@@ -99,12 +110,7 @@ export async function openaiChat(provider: ProviderRuntime, req: ChatRequest): P
     content,
     stop: mapStop(choice.finish_reason, calls.length > 0),
     model: data.model ?? req.model,
-    usage: {
-      input: data.usage?.prompt_tokens ?? 0,
-      output: data.usage?.completion_tokens ?? 0,
-      cacheRead: data.usage?.prompt_tokens_details?.cached_tokens ?? 0,
-      cacheWrite: 0,
-    },
+    usage: usageOf(data.usage),
   }
 }
 

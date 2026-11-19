@@ -22,7 +22,7 @@ Node.js 22.16 ou plus récent. Aucune autre dépendance : la base de données es
 - **Orchestrateur** — votre seul interlocuteur : il comprend, propose un plan, délègue, contrôle la qualité, conseille.
 - **Agents** — des spécialistes répartis en six départements : ventes, marketing, produit, productivité, IT, finance.
 - **Skills** — des compétences réutilisables au format `SKILL.md` (procédure, critères de qualité, format attendu).
-- **Mémoire** — la connaissance de l'entreprise : documents Markdown et graphe d'entités.
+- **Mémoire** — la connaissance de l'entreprise : documents Markdown et graphe d'entités, avec une recherche hybride (sens + mots-clés) sur les documents, entités, sources, livrables et décisions.
 - **Gouvernance** — trois niveaux (lecture, préparation, exécution) et validation humaine de toute action externe.
 - **Hooks** — des automatisations déterministes : un événement déclenche une action, sans appel au modèle.
 - **Connecteurs** — un catalogue centralisé fondé sur MCP ; Operia est lui-même un serveur MCP pour Claude Code, Claude Desktop ou Cowork.
@@ -32,6 +32,8 @@ Node.js 22.16 ou plus récent. Aucune autre dépendance : la base de données es
 Operia fonctionne avec Claude (Anthropic), OpenAI, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama et tout service compatible « Chat Completions ». Chaque agent demande un *niveau* (raisonnement, équilibré, rapide) ; vous choisissez dans *Réglages* quel modèle sert chaque niveau.
 
 Sans clé API, le **mode simulation** permet de parcourir tout le circuit avec des gabarits, hors ligne et sans coût.
+
+Chaque tarif indique sa source (catalogue Operia vérifié, catalogue public d'OpenRouter, saisie manuelle, modèle local) et se met à jour avec « Tester et découvrir les modèles ». L'onglet *Comparatif des modèles* met côte à côte tarifs, coût d'une exécution type et résultats observés.
 
 ## Langues
 

@@ -3,6 +3,9 @@ import { catalog } from '../catalog'
 import { encrypt, mask, decrypt } from '../crypto'
 import { db, getSetting, setSetting } from '../db'
 import { emit } from '../bus'
+import { LOCAL_MODEL, embeddingOptions, getEmbeddingSetting, resolveEmbedding, setEmbeddingSetting } from '../embeddings'
+import { compareModels } from '../gateway/compare'
+import { scheduleAll } from '../search'
 import { TIERS, getRouting, listProviders, setRouting, testProvider, updateProvider } from '../gateway'
 import { LEVELS } from '../governance'
 import { HOOK_ACTIONS, HOOK_EVENTS, hookActionLabel, hookEventLabel } from '../hooks'
@@ -31,11 +34,41 @@ export function registerSettings(r: Router): void {
     return (await listProviders()).find(p => p.id === param('id'))
   }))
 
-  r.post('/providers/:id/test', h(async ({ param }) => testProvider(param('id'))))
+  r.post('/providers/:id/test', h(async ({ param }) => {
+    const result = await testProvider(param('id'))
+    // Modèles et tarifs ont pu changer : les conseils (tarifs manquants…) sont réévalués.
+    if (result.ok) for (const business of await db().business.findMany({ select: { id: true } })) await emit('provider.updated', { id: param('id') }, { businessId: business.id, actor: 'user' })
+    return result
+  }))
+
+  // Comparatif des modèles : tarifs, exécution type, observations du journal.
+  r.get('/models/compare', h(() => compareModels()))
 
   r.put('/routing', h(async ({ body }) => {
     await setRouting(body ?? {})
     return getRouting()
+  }))
+
+  // ───────────── Recherche sémantique (embeddings) ─────────────
+
+  const embeddingsView = async () => {
+    const choice = await resolveEmbedding()
+    return {
+      setting: await getEmbeddingSetting(),
+      current: { ref: choice.ref, label: choice.label, semantic: choice.semantic, fallback: Boolean(choice.fallback) },
+      options: await embeddingOptions(),
+    }
+  }
+
+  r.get('/embeddings', h(embeddingsView))
+
+  r.put('/embeddings', h(async ({ body }) => {
+    const model = String(body.model ?? '').trim()
+    if (!(model === 'auto' || model === LOCAL_MODEL || /^[\w-]+:\S+$/.test(model))) fail('embeddings.invalid')
+    await setEmbeddingSetting(model)
+    // Changer de modèle revectorise toute la mémoire : l'index se met à jour en arrière-plan.
+    await scheduleAll(300)
+    return embeddingsView()
   }))
 
   // ───────────── Connecteurs ─────────────

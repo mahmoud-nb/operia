@@ -24,6 +24,8 @@ export default {
     subtitle: 'المعرفة المشتركة بين جميع الوكلاء. كل إجابة وكل مصدر وكل مهمة تُثريها، وتبقى أنت المتحكّم في كامل محتواها.',
     searchPlaceholder: 'البحث في الذاكرة…',
     results: 'النتائج: {n} لـ «{query}»',
+    searchMode: { semantic: 'بحث دلالي · {label}', keyword: 'بحث بالكلمات المفتاحية (دون نموذج تضمين)' },
+    match: { semantic: 'بالمعنى', keyword: 'كلمات مفتاحية', both: 'المعنى + الكلمات المفتاحية' },
     tabs: { overview: 'نظرة عامة', docs: 'الوثائق', entities: 'الكيانات', graph: 'رسم المعرفة', sources: 'المصادر', questions: 'الأسئلة' },
     docSaved: 'حُفظت الوثيقة.',
     invalidJson: 'يجب أن تكون السمات كائن JSON صالحاً.',

@@ -23,6 +23,8 @@ const answers = ref<Record<string, string>>({})
 const answering = ref('')
 const query = ref('')
 const hits = ref<any[] | null>(null)
+const searchMode = ref<any>(null)
+const searching = ref(false)
 const newSource = ref({ type: 'website', uri: '', content: '' })
 const scanning = ref(false)
 
@@ -131,13 +133,41 @@ async function extract() {
 }
 
 async function search() {
-  hits.value = query.value.trim() ? await api('/memory/search', { query: { q: query.value } }) : null
+  if (!query.value.trim()) {
+    hits.value = null
+    return
+  }
+  searching.value = true
+  try {
+    const [results, status] = await Promise.all([api('/memory/search', { query: { q: query.value } }), api('/memory/index')])
+    hits.value = results
+    searchMode.value = status
+  }
+  finally {
+    searching.value = false
+  }
 }
 
-/** Titre d'un résultat : domaine de mémoire, ou « type — nom » pour une entité. */
+/** Titre d'un résultat : domaine de mémoire (et titre de la partie), « type — nom » pour une entité, sinon son titre. */
 function hitTitle(hit: any): string {
-  if (hit.kind === 'doc') return sectionTitle(hit.ref)
-  return hit.type ? `${entityTypeLabel(hit.type)} — ${hit.name}` : hit.title
+  if (hit.kind === 'doc') return hit.title ? `${sectionTitle(hit.ref)} › ${hit.title}` : sectionTitle(hit.ref)
+  if (hit.kind === 'entity') return hit.type ? `${entityTypeLabel(hit.type)} — ${hit.name}` : hit.title
+  return hit.title
+}
+
+/** Ouvre l'élément d'origine d'un résultat. */
+function openHit(hit: any) {
+  if (hit.kind === 'doc') {
+    section.value = hit.ref
+    tab.value = 'docs'
+  }
+  else if (hit.kind === 'entity') {
+    const found = data.value?.entities.find((e: any) => e.id === hit.ref)
+    if (found) openEntity(found)
+  }
+  else if (hit.kind === 'source') tab.value = 'sources'
+  else if (hit.kind === 'deliverable') navigateTo('/activity')
+  else if (hit.kind === 'decision') navigateTo('/journal')
 }
 
 function selectNode(node: any) {
@@ -168,10 +198,17 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
         <p class="text-sm font-semibold">{{ t('memory.results', { n: hits.length, query }) }}</p>
         <button class="btn btn-ghost !py-1 text-xs" @click="hits = null; query = ''">{{ t('actions.close') }}</button>
       </div>
-      <div v-for="hit in hits" :key="hit.ref + hit.excerpt" class="row-sep py-2">
-        <p class="text-sm font-medium">{{ hitTitle(hit) }}</p>
-        <p class="muted line-clamp-2 text-xs" dir="auto">{{ hit.excerpt }}</p>
-      </div>
+      <p v-if="searchMode" class="muted mb-2 text-xs">
+        {{ searchMode.semantic ? t('memory.searchMode.semantic', { label: searchMode.label }) : t('memory.searchMode.keyword') }}
+      </p>
+      <button v-for="hit in hits" :key="hit.kind + hit.ref + hit.excerpt" type="button" class="row-sep block w-full rounded px-1 py-2 text-start hover:bg-[var(--surface-2)]" @click="openHit(hit)">
+        <span class="flex flex-wrap items-center gap-2 text-sm font-medium">
+          <span class="badge">{{ t(`searchKinds.${hit.kind}`) }}</span>
+          <span dir="auto">{{ hitTitle(hit) }}</span>
+          <span class="muted ms-auto text-[11px] font-normal">{{ t(`memory.match.${hit.match}`) }}</span>
+        </span>
+        <span class="muted mt-0.5 line-clamp-2 text-xs" dir="auto">{{ hit.excerpt }}</span>
+      </button>
     </div>
 
     <Tabs v-model="tab" :tabs="tabs" />

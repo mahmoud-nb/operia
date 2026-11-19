@@ -46,6 +46,7 @@ model Business {
   insights      Insight[]
   hooks         Hook[]
   questions     Question[]
+  chunks        MemoryChunk[]
 }
 
 // Source de connaissance autorisée par l'utilisateur (site, dossier, dépôt…).
@@ -65,6 +66,32 @@ model Source {
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@index([businessId])
+}
+
+// Extrait indexé pour la recherche dans la mémoire (recherche hybride : vecteurs +
+// mots-clés). Reconstructible à tout moment à partir des données d'origine.
+model MemoryChunk {
+  id         String   @id @default(cuid())
+  businessId String
+  // doc | entity | source | deliverable | decision
+  kind       String
+  // section de mémoire, identifiant d'entité, de source, de tâche ou de décision
+  ref        String
+  position   Int      @default(0)
+  title      String   @default("")
+  text       String
+  // empreinte du texte indexé : un extrait inchangé n'est jamais revectorisé
+  hash       String
+  // modèle d'embedding ("fournisseur:modèle" ou "local")
+  model      String   @default("")
+  // vecteur normalisé, Float32 encodé en base64
+  vector     String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, kind, ref])
 }
 
 // Nœud du graphe de connaissance : produit, service, offre, segment, client,

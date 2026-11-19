@@ -48,3 +48,5 @@ The Business Advisor flags what deserves your attention: missing information, op
 ## Costs
 
 The *Activity log* details each run: agent, skill, model, tokens, estimated cost. To reduce spending: put agents on the "Balanced" or "Fast" tier when quality holds, prefer workflows to tailored plans, and keep scheduled hooks you do not use disabled.
+
+Each model has one price, whatever the tier it is used for: a higher tier costs more per run because it thinks longer, not because the price changes. Every price shows its source: the **Operia catalogue** (checked on the provider's official page), **OpenRouter** (public catalogue, applied only on an exact name match, to verify), **entered by you** (never overwritten) or **local model** (free). "Test and discover the models" also refreshes the prices; when a price you entered differs from the reference, Operia only points it out. The **Model comparison** tab puts side by side prices, the cost of a typical run in your workspace and what was observed in the activity log (cost, duration, failures, ratings).

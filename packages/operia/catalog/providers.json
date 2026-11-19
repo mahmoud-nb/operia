@@ -62,7 +62,8 @@
         "webSearch": "web_search_20260209",
         "fallbacks": true
       }
-    ]
+    ],
+    "pricesAsOf": "2026-11-19"
   },
   {
     "id": "openai",
@@ -82,7 +83,21 @@
     "options": {
       "maxTokensParam": "max_completion_tokens"
     },
-    "models": []
+    "models": [],
+    "embeddings": [
+      {
+        "id": "text-embedding-3-small",
+        "label": "text-embedding-3-small",
+        "dims": 1536,
+        "in": 0.02
+      },
+      {
+        "id": "text-embedding-3-large",
+        "label": "text-embedding-3-large",
+        "dims": 3072,
+        "in": 0.13
+      }
+    ]
   },
   {
     "id": "google",
@@ -99,7 +114,15 @@
       "fr": "Via le point d'accès compatible OpenAI de Gemini. Offre gratuite disponible selon les modèles.",
       "ar": "عبر نقطة وصول Gemini المتوافقة مع OpenAI. باقة مجانية متاحة حسب النموذج."
     },
-    "models": []
+    "models": [],
+    "embeddings": [
+      {
+        "id": "gemini-embedding-001",
+        "label": "Gemini Embedding",
+        "dims": 3072,
+        "in": 0.15
+      }
+    ]
   },
   {
     "id": "mistral",
@@ -116,7 +139,15 @@
       "fr": "Fournisseur européen.",
       "ar": "مزوّد أوروبي."
     },
-    "models": []
+    "models": [],
+    "embeddings": [
+      {
+        "id": "mistral-embed",
+        "label": "Mistral Embed",
+        "dims": 1024,
+        "in": 0.1
+      }
+    ]
   },
   {
     "id": "deepseek",
@@ -128,7 +159,32 @@
     "kind": "openai-compat",
     "baseUrl": "https://api.deepseek.com",
     "envKey": "DEEPSEEK_API_KEY",
-    "models": []
+    "note": {
+      "en": "Prices shown are peak rates: outside 01:00–04:00 and 06:00–10:00 UTC on weekdays, DeepSeek charges half. Prompt cache hits cost about 30 times less.",
+      "fr": "Les tarifs affichés sont ceux des heures pleines : en dehors de 01:00–04:00 et 06:00–10:00 UTC en semaine, DeepSeek facture moitié prix. Les tokens servis par le cache coûtent environ 30 fois moins.",
+      "ar": "الأسعار المعروضة هي أسعار أوقات الذروة: خارج الفترتين 01:00–04:00 و06:00–10:00 بتوقيت UTC في أيام العمل، يحتسب DeepSeek نصف السعر. وتكلّف الرموز المقدَّمة من الذاكرة المؤقتة أقل بنحو 30 مرة."
+    },
+    "models": [
+      {
+        "id": "deepseek-v4-pro",
+        "label": "DeepSeek V4 Pro",
+        "tier": "reasoning",
+        "in": 1.32,
+        "out": 3.96,
+        "cacheRead": 0.044,
+        "context": 1000000
+      },
+      {
+        "id": "deepseek-flash",
+        "label": "DeepSeek V4.1 Flash",
+        "tier": "balanced",
+        "in": 0.3,
+        "out": 1.2,
+        "cacheRead": 0.006,
+        "context": 1000000
+      }
+    ],
+    "pricesAsOf": "2026-11-19"
   },
   {
     "id": "groq",
@@ -165,6 +221,41 @@
     "models": []
   },
   {
+    "id": "voyage",
+    "name": {
+      "en": "Voyage AI (embeddings)",
+      "fr": "Voyage AI (embeddings)",
+      "ar": "Voyage AI (التضمينات)"
+    },
+    "kind": "openai-compat",
+    "baseUrl": "https://api.voyageai.com/v1",
+    "envKey": "VOYAGE_API_KEY",
+    "embeddingsOnly": true,
+    "note": {
+      "en": "Embeddings only, for semantic memory search. The natural companion to Claude, which has no embeddings API.",
+      "fr": "Embeddings uniquement, pour la recherche sémantique dans la mémoire. Le complément naturel de Claude, qui ne propose pas d’API d’embeddings.",
+      "ar": "للتضمينات فقط، من أجل البحث الدلالي في الذاكرة. المكمّل الطبيعي لـ Claude الذي لا يوفّر واجهة للتضمينات."
+    },
+    "options": {
+      "inputType": true
+    },
+    "models": [],
+    "embeddings": [
+      {
+        "id": "voyage-3.5",
+        "label": "Voyage 3.5",
+        "dims": 1024,
+        "in": 0.06
+      },
+      {
+        "id": "voyage-3.5-lite",
+        "label": "Voyage 3.5 Lite",
+        "dims": 1024,
+        "in": 0.02
+      }
+    ]
+  },
+  {
     "id": "ollama",
     "name": {
       "en": "Ollama (local)",
@@ -179,7 +270,21 @@
       "fr": "Modèles exécutés sur votre machine : gratuit et privé. Choisissez un modèle qui gère l'appel d'outils.",
       "ar": "نماذج تعمل على جهازك: مجانية وخاصة. اختر نموذجًا يدعم استدعاء الأدوات."
     },
-    "models": []
+    "models": [],
+    "embeddings": [
+      {
+        "id": "bge-m3",
+        "label": "BGE-M3 (multilingual)",
+        "dims": 1024,
+        "in": 0
+      },
+      {
+        "id": "nomic-embed-text",
+        "label": "Nomic Embed Text",
+        "dims": 768,
+        "in": 0
+      }
+    ]
   },
   {
     "id": "custom",

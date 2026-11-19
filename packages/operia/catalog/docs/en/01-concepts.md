@@ -25,6 +25,14 @@ Operia is the operating system for your business: an orchestrator that understan
 5. The orchestrator **checks the quality** of each step, consolidates and gives you a summary.
 6. Whatever must leave the system (post, email…) waits in **Approvals**.
 
+## Searching the memory
+
+Everything the business knows is indexed as excerpts: memory documents (by heading), entities, analysed sources, past mission deliverables and decisions. The index updates itself after every change, and only modified excerpts are processed again.
+
+Search is **hybrid**: it combines meaning (vectors, or *embeddings*) and keywords (exact terms such as names and references). Agents use it through `memory_search`, and each agent automatically receives the excerpts most relevant to its task — for example a deliverable produced three weeks earlier.
+
+The embedding model is chosen in *Settings › Models*. By default Operia uses the first available provider that offers one: OpenAI, Gemini, Mistral, a local Ollama model (`ollama pull bge-m3`), or **Voyage AI**, the natural companion to Claude, which has no embeddings API. Without any of them, search stays available but only matches keywords.
+
 ## Agents and their model tiers
 
 An agent does not name a specific model but a **tier**:

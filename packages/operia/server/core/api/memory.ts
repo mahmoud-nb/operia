@@ -1,7 +1,8 @@
 import { db } from '../db'
 import { fail, t } from '../i18n'
 import { emit } from '../bus'
-import { ENTITY_TYPES, SECTIONS, completeness, listDocs, saveEntity, searchMemory, writeDoc } from '../memory'
+import { ENTITY_TYPES, SECTIONS, completeness, listDocs, saveEntity, writeDoc } from '../memory'
+import { CHUNK_KINDS, indexStatus, rebuildIndex, searchMemory, type ChunkKind } from '../search'
 import { h, type Router } from './helpers'
 
 export function registerMemory(r: Router): void {
@@ -22,7 +23,19 @@ export function registerMemory(r: Router): void {
     await writeDoc(b, param('section'), String(body.content ?? ''), { mode: 'replace', actor: 'user', reason: t('memory.manualEdit') })
   }))
 
-  r.get('/memory/search', h(async ({ business, query }) => searchMemory(await business(), query.q ?? '', 12)))
+  r.get('/memory/search', h(async ({ business, query }) => {
+    const kinds = (query.kinds ?? '').split(',').filter((k): k is ChunkKind => CHUNK_KINDS.includes(k as ChunkKind))
+    return searchMemory(await business(), query.q ?? '', { limit: 12, ...(kinds.length ? { kinds } : {}) })
+  }))
+
+  // Index de recherche : état et reconstruction.
+  r.get('/memory/index', h(async ({ business }) => indexStatus((await business()).id)))
+
+  r.post('/memory/index/rebuild', h(async ({ business }) => {
+    const b = await business()
+    await rebuildIndex(b.id)
+    return indexStatus(b.id)
+  }))
 
   r.post('/entities', h(async ({ business, body }) => saveEntity((await business()).id, { type: body.type, name: body.name, summary: body.summary, data: body.data, status: body.status }, 'user')))
 

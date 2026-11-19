@@ -6,6 +6,7 @@ import { allows } from './governance'
 import { LANGUAGE_NAMES, fail, t } from './i18n'
 import { connectorTools } from './mcp/client'
 import { businessBrief } from './memory'
+import { contextFor } from './search'
 import { TOOL_INDEX, jsonSchemaOf, type Effect, type ToolContext, type ToolImpl } from './tools'
 import { searchAvailable } from './web'
 
@@ -63,6 +64,13 @@ export function languageRule(language: string): string {
   return `- Working language: ${name}. Write every deliverable, memory entry, entity summary, task, question and message to the user in ${name}, whatever the language of these instructions or of the sources.`
 }
 
+/**
+ * Exécutions qui reçoivent automatiquement les extraits de mémoire utiles à leur
+ * tâche. Les appels à usage unique (extraction, intégration, activation) travaillent
+ * sur un contenu fourni et n'en ont pas besoin.
+ */
+const RETRIEVAL_PURPOSES = new Set(['agent.step', 'orchestrator.turn', 'advisor.review'])
+
 function textOf(content: Block[]): string {
   return content.filter(b => b.type === 'text').map(b => (b as { text: string }).text).join('').trim()
 }
@@ -80,6 +88,10 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
 
   const purpose = opts.purpose ?? 'agent.step'
   const resolved = await resolveModel(agent.modelTier as Tier, agent.model)
+  // Recherche dans la mémoire : sources, livrables passés, décisions utiles à cette tâche.
+  const retrieved = RETRIEVAL_PURPOSES.has(purpose)
+    ? await contextFor(business, [opts.title, opts.task].filter(Boolean).join('\n')).catch(() => null)
+    : null
   const run = await db().run.create({
     data: {
       businessId: business.id,
@@ -90,7 +102,11 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       purpose,
       provider: resolved.provider.id,
       model: resolved.model,
-      rationale: [opts.rationale, t('runtime.modelReason', { reason: resolved.reason })].filter(Boolean).join('\n'),
+      rationale: [
+        opts.rationale,
+        t('runtime.modelReason', { reason: resolved.reason }),
+        retrieved?.titles.length ? t('runtime.retrieved', { n: retrieved.titles.length, titles: retrieved.titles.join(' · ') }) : '',
+      ].filter(Boolean).join('\n'),
       input: opts.task.slice(0, 8000),
     },
   })
@@ -168,6 +184,7 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       skillBlock,
       opts.systemExtra,
       `## Business memory\n${await businessBrief(business.id)}`,
+      retrieved?.text && `## Memory excerpts relevant to this task\nRetrieved automatically from the memory (sources, past deliverables, decisions). Use them when relevant; memory_search finds more.\n\n${retrieved.text}`,
     ].filter(Boolean).join('\n\n')
 
     const taskMessage = [

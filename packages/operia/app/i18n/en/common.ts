@@ -176,6 +176,7 @@ export default {
     tool: { label: 'Tool', plural: 'Tools' },
     channel: { label: 'Channel', plural: 'Channels' },
   },
+  searchKinds: { doc: 'Document', entity: 'Entity', source: 'Source', deliverable: 'Deliverable', decision: 'Decision' },
   sections: {
     identity: { title: 'Identity & positioning', hint: 'Who the company is, what it promises, to whom, and how it differs.' },
     market: { title: 'Market & competitors', hint: 'Market size and dynamics, competitors, alternatives, differentiation.' },

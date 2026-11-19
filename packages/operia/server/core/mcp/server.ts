@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { db } from '../db'
 import { emit } from '../bus'
 import { createApproval } from '../governance'
-import { SECTIONS, businessBrief, readDoc, saveEntity, searchMemory } from '../memory'
+import { SECTIONS, businessBrief, readDoc, saveEntity } from '../memory'
+import { hitLabel, searchMemory } from '../search'
 import { BRAND } from '../paths'
 
 // Operia exposé comme serveur MCP : Claude Code, Claude Desktop / Cowork ou tout
@@ -47,13 +48,13 @@ export function buildMcpServer(): McpServer {
   })
 
   server.registerTool('search_memory', {
-    description: 'Searches the business memory (documents and entities).',
-    inputSchema: { business, query: z.string() },
+    description: 'Searches the business memory by meaning and by keywords: memory documents, entities, analysed sources, mission deliverables and decisions.',
+    inputSchema: { business, query: z.string().describe('A question or a description of what you are looking for') },
     annotations: READ_ONLY,
   }, async (args) => {
     const b = await resolveBusiness(args.business)
-    const hits = await searchMemory(b, args.query, 10)
-    return text(hits.map(h => `[${h.kind}] ${h.title}\n${h.excerpt}`).join('\n\n') || 'No result.')
+    const hits = await searchMemory(b, args.query, { limit: 10 })
+    return text(hits.map(h => `${hitLabel(h)}\n${h.excerpt}`).join('\n\n') || 'No result.')
   })
 
   server.registerTool('read_memory', {

@@ -21,7 +21,7 @@ const listeners = new Set<Listener>()
 const handlers = new Set<Handler>()
 
 // Événements de progression : diffusés en direct mais non conservés.
-const TRANSIENT = new Set(['run.progress', 'run.tool', 'chat.typing'])
+const TRANSIENT = new Set(['run.progress', 'run.tool', 'chat.typing', 'memory.indexed'])
 
 let counter = 0
 
@@ -56,7 +56,7 @@ export async function emit(
       })
     }
     catch (error) {
-      console.error('[bus] journalisation impossible', type, error)
+      console.error('[bus] cannot log event', type, error)
     }
   }
 

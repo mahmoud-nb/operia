@@ -3,7 +3,8 @@ import { db } from './db'
 import { emit } from './bus'
 import { createApproval, type Level } from './governance'
 import { t } from './i18n'
-import { ENTITY_TYPES, SECTIONS, linkEntities, readDoc, saveEntity, searchMemory, writeDoc } from './memory'
+import { ENTITY_TYPES, SECTIONS, linkEntities, readDoc, saveEntity, writeDoc } from './memory'
+import { hitLabel, searchMemory } from './search'
 import { fetchPage, webSearch } from './web'
 
 // Outils internes des agents. Chaque outil déclare son niveau de gouvernance ;
@@ -57,12 +58,15 @@ export const TOOLS: ToolImpl[] = [
     label: 'Search the memory',
     group: 'memory',
     level: 'read',
-    description: 'Searches the business memory (documents and entities). Use it before stating a fact about the company.',
-    schema: z.object({ query: z.string().describe('Keywords or question') }),
-    async run({ query }, ctx) {
-      const hits = await searchMemory(ctx.business, query)
+    description: 'Searches the business memory by meaning and by keywords: memory documents, entities, analysed sources, past mission deliverables and decisions. Use it before stating a fact about the company, and to reuse past work.',
+    schema: z.object({
+      query: z.string().describe('A question or a description of what you are looking for (natural language works best)'),
+      kinds: z.array(z.enum(['doc', 'entity', 'source', 'deliverable', 'decision'])).optional().describe('Restrict the search to these kinds of content'),
+    }),
+    async run({ query, kinds }, ctx) {
+      const hits = await searchMemory(ctx.business, query, { limit: 8, kinds })
       if (!hits.length) return 'No result in the memory for this search.'
-      return hits.map(h => `[${h.kind === 'doc' ? `document:${h.ref}` : 'entity'}] ${h.title}\n${h.excerpt}`).join('\n\n')
+      return hits.map(h => `${hitLabel(h)}\n${h.excerpt}`).join('\n\n')
     },
   }),
 

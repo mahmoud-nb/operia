@@ -85,10 +85,25 @@ export interface CatalogModel {
   tier: 'reasoning' | 'balanced' | 'fast'
   in: number | null
   out: number | null
+  /** Prix des tokens lus depuis le cache ($ / million) ; à défaut, 10 % du prix d'entrée. */
+  cacheRead?: number | null
+  /** Provenance du tarif (voir gateway/prices.ts). */
+  priceSource?: 'catalog' | 'openrouter' | 'manual' | 'local'
+  priceUpdatedAt?: string
+  /** Tarif de référence différent d'un tarif saisi à la main. */
+  priceHint?: { in: number, out: number, cacheRead: number | null, source: 'catalog' | 'openrouter' | 'manual' | 'local', at: string }
   context?: number
   effort?: boolean
   webSearch?: string
   fallbacks?: boolean
+}
+
+export interface CatalogEmbeddingModel {
+  id: string
+  label: string
+  dims?: number
+  /** Prix en dollars par million de tokens. */
+  in: number | null
 }
 
 export interface CatalogProvider {
@@ -98,9 +113,14 @@ export interface CatalogProvider {
   baseUrl: string
   envKey?: string
   keyless?: boolean
+  /** Fournisseur dédié aux embeddings : aucun modèle de conversation. */
+  embeddingsOnly?: boolean
+  /** Date de vérification des tarifs du catalogue sur la page du fournisseur (AAAA-MM-JJ). */
+  pricesAsOf?: string
   note?: string
   options?: Record<string, any>
   models: CatalogModel[]
+  embeddings?: CatalogEmbeddingModel[]
 }
 
 export interface CatalogDoc {

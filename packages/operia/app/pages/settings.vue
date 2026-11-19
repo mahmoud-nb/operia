@@ -16,10 +16,20 @@ const identity = ref<any>(null)
 const settings = ref<any>(null)
 const busy = ref(false)
 const confirmDelete = ref('')
+// Recherche sémantique : modèle d'embedding et état de l'index du business courant.
+const embeddings = ref<any>(null)
+const index = ref<any>(null)
+const otherEmbedding = ref('')
+const editingOther = ref(false)
+let indexPoll: ReturnType<typeof setTimeout> | undefined
+// Comparatif des modèles.
+const comparison = ref<any>(null)
+const TIER_ORDER = ['reasoning', 'balanced', 'fast']
 
 const tabs = computed(() => [
   { id: 'preferences', label: t('settings.tabs.preferences') },
   { id: 'models', label: t('settings.tabs.models') },
+  { id: 'compare', label: t('settings.tabs.compare') },
   { id: 'business', label: t('settings.tabs.business') },
   { id: 'workspace', label: t('settings.tabs.workspace') },
 ])
@@ -28,13 +38,62 @@ const options = computed(() => data.value.providers.filter(ready).flatMap((p: an
 const FIELDS = ['name', 'brand', 'tagline', 'website', 'country'] as const
 const LONG = ['activity', 'mission', 'vision', 'values'] as const
 const BUSINESS_LANGUAGES = ['en', 'fr', 'ar', 'es', 'de']
+const indexing = computed(() => Boolean(index.value?.running || ((index.value?.pending || index.value?.previous) && !index.value?.lastError)))
+const providerName = (id: string) => data.value.providers.find((p: any) => p.id === id)?.name ?? id
+const kindCounts = computed(() => Object.entries(index.value?.byKind ?? {}).map(([kind, count]) => `${t(`searchKinds.${kind}`)} ${count}`).join(' · '))
 
 async function load() {
   data.value = await api('/providers')
   settings.value = await api('/settings')
   if (currentId.value) identity.value = await api('/business')
   if (selected.value) open(data.value.providers.find((p: any) => p.id === selected.value.id))
+  await loadEmbeddings()
 }
+
+/** Valeur du sélecteur : 'auto', 'local', un modèle du catalogue, ou '__other' pour une référence libre. */
+const embeddingValue = computed(() => {
+  const setting = embeddings.value?.setting ?? 'auto'
+  if (editingOther.value) return '__other'
+  if (setting === 'auto' || setting === 'local' || embeddings.value?.options.some((o: any) => o.ref === setting)) return setting
+  return '__other'
+})
+
+async function loadEmbeddings() {
+  embeddings.value = await api('/embeddings')
+  const setting = embeddings.value.setting
+  if (setting !== 'auto' && setting !== 'local' && !embeddings.value.options.some((o: any) => o.ref === setting)) otherEmbedding.value = setting
+  await loadIndex()
+}
+
+async function loadIndex() {
+  clearTimeout(indexPoll)
+  index.value = currentId.value ? await api('/memory/index') : null
+  // Indexation en cours : on suit l'avancement (sauf échec, signalé par la dernière erreur).
+  if (indexing.value) indexPoll = setTimeout(loadIndex, 2500)
+}
+
+async function setEmbedding(value: string) {
+  if (value === '__other') {
+    editingOther.value = true
+    return
+  }
+  editingOther.value = false
+  embeddings.value = await api('/embeddings', { method: 'PUT', body: { model: value } })
+  toast(t('settings.search.saved'), 'success')
+  setTimeout(loadIndex, 800)
+}
+
+async function saveOtherEmbedding() {
+  if (!otherEmbedding.value.trim()) return
+  await setEmbedding(otherEmbedding.value.trim())
+}
+
+async function rebuild() {
+  index.value = await api('/memory/index/rebuild', { method: 'POST' })
+  toast(t('settings.search.rebuilt'), 'success')
+  setTimeout(loadIndex, 800)
+}
+onBeforeUnmount(() => clearTimeout(indexPoll))
 
 async function changeLocale(code: LocaleCode) {
   if (code === locale.value) return
@@ -59,6 +118,7 @@ async function save(patch: Record<string, any> = {}) {
     }
     await api(`/providers/${selected.value.id}`, { method: 'PATCH', body })
     await Promise.all([load(), refresh()])
+    if (tab.value === 'compare') await loadComparison()
     toast(t('settings.providerSaved'), 'success')
   }
   finally {
@@ -71,13 +131,93 @@ async function test() {
   busy.value = true
   try {
     const result = await api(`/providers/${selected.value.id}/test`, { method: 'POST' })
-    toast(result.ok ? t('settings.testOk', { n: result.models }) : result.message, result.ok ? 'success' : 'error')
+    toast(testMessage(result), result.ok ? 'success' : 'error')
     await Promise.all([load(), refresh()])
   }
   finally {
     busy.value = false
   }
 }
+
+/** Résultat du test : connexion, modèles découverts, tarifs mis à jour. */
+function testMessage(result: any): string {
+  if (!result.ok) return result.message
+  const parts = [result.models !== undefined ? t('settings.testOk', { n: result.models }) : result.message]
+  const prices = result.prices
+  if (prices) {
+    parts.push(t('settings.prices.summary', { updated: prices.updated, filled: prices.filled, missing: prices.missing.length }))
+    if (prices.hints) parts.push(t('settings.prices.hints', { n: prices.hints }))
+    if (prices.marketError) parts.push(prices.marketError)
+  }
+  return parts.join(' ')
+}
+
+// ───────────── Tarifs : provenance et suggestions ─────────────
+
+const price = (value: number | null | undefined) => (value == null ? '—' : formatUnitPrice(value))
+
+function priceSourceLabel(model: any, pricesAsOf = ''): string {
+  if (model.in == null || model.out == null) return t('settings.priceSource.none')
+  switch (model.priceSource) {
+    case 'catalog': return t('settings.priceSource.catalog', { date: formatDay(pricesAsOf || model.priceUpdatedAt) })
+    case 'openrouter': return t('settings.priceSource.openrouter', { date: formatDay(model.priceUpdatedAt) })
+    case 'manual': return t('settings.priceSource.manual', { date: formatDay(model.priceUpdatedAt) })
+    case 'local': return t('settings.priceSource.local')
+    default: return ''
+  }
+}
+
+const sourceName = (source: string) => t(`settings.priceSourceName.${source}`)
+
+function applyHint(model: any) {
+  Object.assign(model, { in: model.priceHint.in, out: model.priceHint.out, cacheRead: model.priceHint.cacheRead })
+}
+
+// ───────────── Comparatif ─────────────
+
+async function loadComparison() {
+  comparison.value = await api('/models/compare')
+}
+
+const sortedRows = computed(() => [...(comparison.value?.rows ?? [])].sort((a: any, b: any) => {
+  const tier = (row: any) => (row.tier ? TIER_ORDER.indexOf(row.tier) : TIER_ORDER.length)
+  return tier(a) - tier(b) || (a.typicalCost ?? Infinity) - (b.typicalCost ?? Infinity) || a.label.localeCompare(b.label)
+}))
+
+/** Modèle disponible le moins cher de chaque niveau. */
+const cheapest = computed(() => {
+  const best = new Map<string, any>()
+  for (const row of comparison.value?.rows ?? []) {
+    if (!row.available || row.typicalCost == null || !row.tier) continue
+    const current = best.get(row.tier)
+    if (!current || row.typicalCost < current.typicalCost) best.set(row.tier, row)
+  }
+  return new Set([...best.values()].map(row => row.key))
+})
+
+function observedLine(observed: any): string {
+  const parts = [t('settings.compare.runs', { n: observed.runs })]
+  if (observed.avgCost != null) parts.push(t('settings.compare.avgCost', { cost: formatUnitPrice(observed.avgCost) }))
+  if (observed.avgDurationMs != null) parts.push(formatDuration(Math.round(observed.avgDurationMs)))
+  if (observed.failed) parts.push(t('settings.compare.failures', { rate: Math.round((observed.failed / observed.runs) * 100) }))
+  return parts.join(' · ')
+}
+
+function qualityLine(observed: any): string {
+  const parts = []
+  if (observed.rating != null) parts.push(t('settings.compare.ratingUser', { score: formatNumber(observed.rating) }))
+  if (observed.autoScore != null) parts.push(t('settings.compare.ratingAuto', { score: formatNumber(observed.autoScore) }))
+  return parts.join(' · ')
+}
+
+function openProviderOf(row: any) {
+  const provider = data.value.providers.find((p: any) => p.id === row.provider)
+  if (provider) open(provider)
+}
+
+watch(tab, (value) => {
+  if (value === 'compare') loadComparison()
+}, { immediate: true })
 
 async function removeKey() {
   await api(`/providers/${selected.value.id}`, { method: 'PATCH', body: { apiKey: '', enabled: false } })
@@ -156,6 +296,46 @@ watch(currentId, load)
         <p class="muted mt-2 text-xs">{{ t('settings.routingLegend') }}</p>
       </section>
 
+      <!-- Recherche sémantique dans la mémoire -->
+      <section v-if="embeddings" class="card mb-6 p-4">
+        <h2 class="text-sm font-semibold">{{ t('settings.search.title') }}</h2>
+        <p class="muted mb-3 text-sm">{{ t('settings.search.hint') }}</p>
+        <div class="grid gap-4 md:grid-cols-2">
+          <div>
+            <label class="label" for="embedding-model">{{ t('settings.search.model') }}</label>
+            <select id="embedding-model" class="input" :value="embeddingValue" @change="setEmbedding(($event.target as HTMLSelectElement).value)">
+              <option value="auto">{{ t('settings.search.auto') }}</option>
+              <option v-for="option in embeddings.options" :key="option.ref" :value="option.ref" :disabled="!option.ready">
+                {{ option.ready ? option.label : t('settings.search.needsKey', { label: option.label }) }} — {{ providerName(option.provider) }}
+              </option>
+              <option value="local">{{ t('settings.search.local') }}</option>
+              <option value="__other">{{ t('settings.search.other') }}</option>
+            </select>
+            <div v-if="embeddingValue === '__other'" class="mt-2 flex gap-2">
+              <input v-model="otherEmbedding" class="input font-mono text-xs" dir="ltr" placeholder="custom:my-embedding-model" :aria-label="t('settings.search.otherLabel')" @keydown.enter="saveOtherEmbedding">
+              <button class="btn" type="button" @click="saveOtherEmbedding">{{ t('actions.save') }}</button>
+            </div>
+            <p v-if="embeddingValue === '__other'" class="muted mt-1 text-xs">{{ t('settings.search.otherHint') }}</p>
+            <p class="mt-2 text-xs" :class="embeddings.current.fallback ? 'text-amber-600 dark:text-amber-400' : 'muted'">
+              <template v-if="embeddings.current.fallback">{{ t('settings.search.fallback') }}</template>
+              <template v-else>{{ t('settings.search.current', { label: embeddings.current.label }) }}</template>
+            </p>
+            <p v-if="!embeddings.current.semantic && !embeddings.current.fallback" class="muted mt-1 text-xs">{{ t('settings.search.keywordOnly') }}</p>
+          </div>
+          <div v-if="index" class="rounded-lg p-3" style="background: var(--surface-2)">
+            <p class="text-sm font-semibold">{{ t('settings.search.index', { name: business?.name ?? '' }) }}</p>
+            <p class="mt-1 text-sm">
+              {{ t('settings.search.indexStats', { ready: index.ready, total: index.total }) }}
+              <span v-if="indexing" class="muted"> · {{ t('settings.search.indexing') }}</span>
+            </p>
+            <p class="muted mt-1 text-xs">{{ kindCounts }}</p>
+            <p v-if="index.lastSync" class="muted mt-1 text-xs">{{ t('settings.search.lastSync', { when: timeAgo(index.lastSync) }) }}<template v-if="index.cost"> · {{ t('settings.search.cost', { cost: formatCost(index.cost) }) }}</template></p>
+            <p v-if="index.lastError" class="mt-1 text-xs text-red-600 dark:text-red-400" dir="auto">{{ t('settings.search.error', { error: index.lastError }) }}</p>
+            <button class="btn mt-3 !py-1 text-xs" type="button" @click="rebuild"><RefreshCw class="size-3.5" /> {{ t('settings.search.rebuild') }}</button>
+          </div>
+        </div>
+      </section>
+
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <button v-for="provider in data.providers" :key="provider.id" class="card p-4 text-start transition hover:border-brand-400" @click="open(provider)">
           <div class="flex items-center justify-between gap-2">
@@ -165,9 +345,73 @@ watch(currentId, load)
             <StatusBadge v-else :label="t('settings.notConfigured')" tone="gray" />
           </div>
           <p class="muted mt-1 line-clamp-2 text-xs">{{ provider.note }}</p>
-          <p class="muted mt-2 text-xs">{{ t('settings.modelCount', { n: provider.models.length }) }}<template v-if="provider.keyPreview"> · {{ t('settings.keyShort', { key: provider.keyPreview }) }}</template><template v-else-if="provider.keyFromEnv"> · {{ t('settings.keyEnv', { name: provider.envKey }) }}</template></p>
+          <p class="muted mt-2 text-xs"><template v-if="provider.embeddingsOnly">{{ t('settings.embeddingsOnly', { n: provider.embeddings.length }) }}</template><template v-else>{{ t('settings.modelCount', { n: provider.models.length }) }}</template><template v-if="provider.keyPreview"> · {{ t('settings.keyShort', { key: provider.keyPreview }) }}</template><template v-else-if="provider.keyFromEnv"> · {{ t('settings.keyEnv', { name: provider.envKey }) }}</template></p>
         </button>
       </div>
+    </template>
+
+    <template v-else-if="tab === 'compare'">
+      <section class="card p-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="max-w-3xl">
+            <h2 class="text-sm font-semibold">{{ t('settings.compare.title') }}</h2>
+            <p class="muted text-sm">{{ t('settings.compare.hint') }}</p>
+          </div>
+          <button class="btn !py-1 text-xs" type="button" @click="loadComparison"><RefreshCw class="size-3.5" /> {{ t('settings.compare.refresh') }}</button>
+        </div>
+        <p v-if="comparison" class="mt-3 rounded-lg px-3 py-2 text-xs" style="background: var(--surface-2)">
+          <template v-if="comparison.profile.measured">{{ t('settings.compare.profile', { input: formatTokens(comparison.profile.input), output: formatTokens(comparison.profile.output), n: comparison.profile.runs }) }}</template>
+          <template v-else>{{ t('settings.compare.profileDefault', { input: formatTokens(comparison.profile.input), output: formatTokens(comparison.profile.output) }) }}</template>
+        </p>
+        <p v-if="comparison && !comparison.rows.length" class="muted mt-4 text-sm">{{ t('settings.compare.empty') }}</p>
+        <div v-else-if="comparison" class="mt-3 overflow-x-auto">
+          <table class="w-full min-w-[60rem] text-sm">
+            <thead>
+              <tr class="muted text-start text-[11px]">
+                <th class="py-1.5 pe-3 text-start font-medium">{{ t('settings.compare.columns.model') }}</th>
+                <th class="pe-3 text-start font-medium">{{ t('settings.compare.columns.tier') }}</th>
+                <th class="pe-3 text-end font-medium">{{ t('settings.compare.columns.input') }}</th>
+                <th class="pe-3 text-end font-medium">{{ t('settings.compare.columns.output') }}</th>
+                <th class="pe-3 text-end font-medium">{{ t('settings.compare.columns.cache') }}</th>
+                <th class="pe-3 text-end font-medium">{{ t('settings.compare.columns.context') }}</th>
+                <th class="pe-3 text-end font-medium">{{ t('settings.compare.columns.typical') }}</th>
+                <th class="pe-3 text-start font-medium">{{ t('settings.compare.columns.observed') }}</th>
+                <th class="text-start font-medium">{{ t('settings.compare.columns.source') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in sortedRows" :key="row.key" class="row-sep align-top" :class="row.available ? '' : 'opacity-60'">
+                <td class="py-2 pe-3">
+                  <button type="button" class="text-start font-medium hover:underline" dir="ltr" @click="openProviderOf(row)">{{ row.label }}</button>
+                  <p class="muted text-[11px]">{{ row.providerName }}<template v-if="!row.available"> · {{ t('settings.compare.unavailable') }}</template></p>
+                </td>
+                <td class="py-2 pe-3 text-xs">{{ row.tier ? tierLabel(row.tier) : '—' }}</td>
+                <td class="whitespace-nowrap py-2 pe-3 text-end tabular-nums">{{ price(row.in) }}</td>
+                <td class="whitespace-nowrap py-2 pe-3 text-end tabular-nums">{{ price(row.out) }}</td>
+                <td class="muted whitespace-nowrap py-2 pe-3 text-end tabular-nums" :title="row.cacheEstimated ? t('settings.compare.cacheEstimated') : undefined">{{ row.cacheEstimated ? '≈ ' : '' }}{{ price(row.cacheRead) }}</td>
+                <td class="muted py-2 pe-3 text-end tabular-nums">{{ row.context ? formatTokens(row.context) : '—' }}</td>
+                <td class="py-2 pe-3 text-end">
+                  <span v-if="row.typicalCost != null" class="font-semibold tabular-nums">{{ formatUnitPrice(row.typicalCost) }}</span>
+                  <span v-else class="text-xs text-amber-600 dark:text-amber-400">{{ t('settings.compare.missingPrice') }}</span>
+                  <p v-if="cheapest.has(row.key)" class="text-[11px] text-emerald-600 dark:text-emerald-400">{{ t('settings.compare.cheapest') }}</p>
+                </td>
+                <td class="py-2 pe-3 text-xs">
+                  <template v-if="row.observed">
+                    <p>{{ observedLine(row.observed) }}</p>
+                    <p v-if="qualityLine(row.observed)" class="muted">{{ qualityLine(row.observed) }}</p>
+                  </template>
+                  <span v-else class="muted">{{ t('settings.compare.noRuns') }}</span>
+                </td>
+                <td class="muted py-2 text-xs">
+                  {{ priceSourceLabel(row, row.pricesAsOf) }}
+                  <p v-if="row.priceHint" class="text-amber-600 dark:text-amber-400">{{ t('settings.priceHint', { source: sourceName(row.priceHint.source), in: price(row.priceHint.in), out: price(row.priceHint.out) }) }}</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted mt-3 text-xs">{{ t('settings.compare.note', { days: comparison?.days ?? 90 }) }}</p>
+      </section>
     </template>
 
     <template v-else-if="tab === 'business'">
@@ -227,7 +471,12 @@ watch(currentId, load)
           </div>
         </div>
 
-        <div>
+        <div v-if="selected.embeddings?.length">
+          <p class="label">{{ t('settings.embeddingModels') }}</p>
+          <p class="muted text-sm">{{ selected.embeddings.map((m: any) => m.label).join(' · ') }}</p>
+        </div>
+
+        <div v-if="!selected.embeddingsOnly">
           <div class="mb-1 flex items-center justify-between">
             <p class="label !mb-0">{{ t('settings.models') }}</p>
             <button v-if="selected.kind === 'openai-compat'" class="btn !py-1 text-xs" @click="form.models.push({ id: '', label: '', tier: 'balanced', in: null, out: null })"><Plus class="size-3.5" /> {{ t('actions.add') }}</button>
@@ -239,6 +488,7 @@ watch(currentId, load)
               <span class="w-36">{{ t('settings.columns.tier') }}</span>
               <span class="w-24">{{ t('settings.columns.in') }}</span>
               <span class="w-24">{{ t('settings.columns.out') }}</span>
+              <span class="w-24">{{ t('settings.columns.cache') }}</span>
             </div>
             <div v-for="(model, index) in form.models" :key="index" class="row-sep flex flex-wrap items-center gap-2 px-3 py-2">
               <input v-model="model.id" class="input !w-56 !py-1 font-mono text-xs" dir="ltr" :aria-label="t('settings.columns.idOf', { n: Number(index) + 1 })" :readonly="selected.kind !== 'openai-compat'" @change="model.label ||= model.id">
@@ -247,10 +497,19 @@ watch(currentId, load)
               </select>
               <input v-model.number="model.in" type="number" step="0.01" min="0" class="input !w-24 !py-1 text-xs" :aria-label="t('settings.columns.inOf', { model: model.id })">
               <input v-model.number="model.out" type="number" step="0.01" min="0" class="input !w-24 !py-1 text-xs" :aria-label="t('settings.columns.outOf', { model: model.id })">
+              <input v-model.number="model.cacheRead" type="number" step="0.001" min="0" class="input !w-24 !py-1 text-xs" :aria-label="t('settings.columns.cacheOf', { model: model.id })" :placeholder="typeof model.in === 'number' ? `≈ ${Math.round(model.in * 10) / 100}` : ''">
               <button v-if="selected.kind === 'openai-compat'" class="btn btn-ghost ms-auto !p-1" :aria-label="t('actions.remove')" @click="form.models.splice(index, 1)"><Trash2 class="size-3.5" /></button>
+              <p class="muted w-full text-[11px]">
+                {{ priceSourceLabel(model, selected.pricesAsOf) }}
+                <template v-if="model.priceHint">
+                  · <span class="text-amber-600 dark:text-amber-400">{{ t('settings.priceHint', { source: sourceName(model.priceHint.source), in: price(model.priceHint.in), out: price(model.priceHint.out) }) }}</span>
+                  <button type="button" class="ms-1 underline" @click="applyHint(model)">{{ t('settings.applyHint') }}</button>
+                </template>
+              </p>
             </div>
           </div>
           <p v-if="selected.kind === 'openai-compat' && form.models.length" class="muted mt-1 text-xs">{{ t('settings.tierGuess') }}</p>
+          <p v-if="form.models.length" class="muted mt-1 text-xs">{{ t('settings.priceEmptyHint') }}</p>
         </div>
       </div>
       <template #footer>

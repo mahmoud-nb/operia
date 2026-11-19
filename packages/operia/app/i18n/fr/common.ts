@@ -177,6 +177,7 @@ export default {
     tool: { label: 'Outil', plural: 'Outils' },
     channel: { label: 'Canal', plural: 'Canaux' },
   },
+  searchKinds: { doc: 'Document', entity: 'Entité', source: 'Source', deliverable: 'Livrable', decision: 'Décision' },
   sections: {
     identity: { title: 'Identité & positionnement', hint: "Qui est l'entreprise, ce qu'elle promet, à qui, et en quoi elle est différente." },
     market: { title: 'Marché & concurrents', hint: 'Taille et dynamique du marché, concurrents, alternatives, différenciation.' },

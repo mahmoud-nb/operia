@@ -87,6 +87,29 @@ ok('client MCP : outils découverts', refreshed.tools.map(t => `${t.name}:${t.le
 const slug = (await api('GET', '/connectors')).find(c => c.name === 'Operia (auto-test)').slug
 await api('DELETE', `/connectors/${slug}`)
 
+// Recherche dans la mémoire : index d'extraits (vectoriseur local en simulation) et recherche hybride
+let index
+for (let i = 0; i < 40; i++) {
+  index = await api('GET', '/memory/index')
+  if (index.total > 0 && !index.pending && !index.running) break
+  await sleep(500)
+}
+if (!index.total || index.pending) throw new Error(`index incomplet : ${JSON.stringify(index)}`)
+ok('index de recherche', { model: index.model, total: index.total, byKind: index.byKind })
+const deliverableHits = await api('GET', `/memory/search?q=${encodeURIComponent('Exemple Industrie')}`)
+if (!deliverableHits.some(h => h.kind === 'deliverable')) throw new Error('livrable introuvable par la recherche')
+ok('recherche : livrables passés', deliverableHits.slice(0, 3).map(h => `${h.kind}:${h.match}`))
+const fuzzy = await api('GET', `/memory/search?q=${encodeURIComponent('diagnostiques organisationel')}`)
+ok('recherche tolérante (fautes, variantes)', fuzzy.slice(0, 2).map(h => `${h.kind}:${h.match}:${h.title}`))
+const onlyDocs = await api('GET', `/memory/search?q=${encodeURIComponent('communication')}&kinds=doc`)
+if (onlyDocs.some(h => h.kind !== 'doc')) throw new Error('filtre par type ignoré')
+ok('recherche filtrée par type', onlyDocs.map(h => h.kind))
+const refused = await api('PUT', '/embeddings', { model: 'not a model' }).catch(e => e.message)
+if (!refused.includes('400')) throw new Error('modèle d’embedding invalide accepté')
+ok('modèle d’embedding invalide refusé', refused.slice(0, 60))
+const rebuilt = await api('POST', '/memory/index/rebuild')
+ok('reconstruction de l’index lancée', { total: rebuilt.total })
+
 // Suppression du business (mémoire archivée)
 const full = await api('GET', '/business')
 await api('DELETE', `/business?confirm=${full.code}`)

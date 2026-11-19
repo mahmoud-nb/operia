@@ -41,7 +41,7 @@ packages/
       core/                Le cœur, sans dépendance à l'interface
         orchestrator.ts    Conversation, plans de mission, exécution, contrôle qualité
         runtime.ts         Boucle agent ↔ outils, journal d'exécution
-        gateway/           Passerelle LLM : Claude, compatible OpenAI, simulation, routage, coûts
+        gateway/           Passerelle LLM : Claude, compatible OpenAI, simulation, routage, coûts, tarifs et comparatif
         memory.ts          Documents Markdown, entités, relations, recherche, complétude
         db.ts              Client Prisma, migrations appliquées au démarrage
         sqlite-adapter.ts  Adaptateur Prisma pour le SQLite intégré à Node
@@ -52,6 +52,8 @@ packages/
         discovery.ts       Lecture des sources, import .claude, extraction
         onboarding.ts      Parcours d'initialisation, templates
         agents.ts          Registre, versions, retour arrière, statistiques
+        search.ts          Index d'extraits et recherche hybride (vecteurs + mots-clés)
+        embeddings.ts      Embeddings : fournisseurs compatibles OpenAI, Voyage AI, repli local
         mcp/               Client MCP (connecteurs) et serveur MCP
         api/               Routes REST par domaine
     catalog/               Contenu embarqué, modifiable sans toucher au code
@@ -103,13 +105,15 @@ pnpm typecheck
 pnpm --filter operia i18n:check
 ```
 
+Pour lancer une instance de test à côté du serveur de développement, sans toucher à vos données : `OPERIA_HOME=<dossier de test> OPERIA_BUILD_DIR=<dossier de build> NUXT_IGNORE_LOCK=1 pnpm --filter operia exec nuxt dev --port 4810`.
+
 Scénarios de bout en bout, à lancer depuis `packages/operia` avec le serveur démarré. Ils tournent en mode simulation : aucun appel externe, aucun coût. Ils créent des business de test.
 
 | Script | Ce qu'il couvre |
 |---|---|
 | `node tests/e2e.mjs` | Création d'un business, lecture d'un dossier, extraction, questions, activation, conversation, plan, mission à 4 agents, validation d'une publication, conseils, journal |
-| `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du roadmap, hook personnalisé, graphe, client MCP, suppression, langues (contenu installé en français et en arabe, langue de l'interface, messages du serveur) |
-| `node tests/fake-llm.mjs` puis `node tests/adapters.mjs` | Adaptateurs Claude et compatible OpenAI contre un faux fournisseur local : boucle d'outils, tokens, coût, erreurs |
+| `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du roadmap, hook personnalisé, graphe, client MCP, suppression, langues (contenu installé en français et en arabe, langue de l’interface, messages du serveur), index et recherche dans la mémoire |
+| `node tests/fake-llm.mjs` puis `node tests/adapters.mjs` | Adaptateurs Claude et compatible OpenAI contre un faux fournisseur local : boucle d’outils, tokens, coût, erreurs, embeddings et recherche par le sens, tarifs automatiques et comparatif (serveur lancé avec `OPERIA_PRICES_URL=http://127.0.0.1:4799/api/v1/models`, script avec `FAKE_PRICES=1`) |
 
 ## Renommer le produit
 

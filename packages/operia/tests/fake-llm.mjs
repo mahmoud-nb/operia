@@ -3,6 +3,23 @@
 import http from 'node:http'
 
 const log = []
+
+const CONCEPTS = [
+  ['price', 'prices', 'pricing', 'tarif', 'tarifs', 'prix', 'cost', 'costs', 'expensive', 'cheap', 'subscription', 'abonnement'],
+  ['competitor', 'competitors', 'concurrent', 'concurrents', 'rival', 'rivals', 'alternative', 'alternatives'],
+  ['customer', 'customers', 'client', 'clients', 'buyer', 'buyers'],
+]
+function fakeEmbedding(text) {
+  const vector = Array.from({ length: 24 }, () => 0)
+  for (const word of text.toLowerCase().split(/[^a-z0-9à-ÿ]+/).filter(Boolean)) {
+    CONCEPTS.forEach((family, index) => { if (family.includes(word)) vector[index] += 3 })
+    let h = 0
+    for (const char of word) h = (h * 31 + char.charCodeAt(0)) >>> 0
+    vector[3 + (h % 21)] += 0.2
+  }
+  const norm = Math.hypot(...vector) || 1
+  return vector.map(value => value / norm)
+}
 const hasToolResult = messages => messages.some(m => Array.isArray(m.content) ? m.content.some(b => b.type === 'tool_result') : m.role === 'tool')
 
 function sse(res, events) {
@@ -72,6 +89,31 @@ const server = http.createServer((req, res) => {
         model: body.model,
         choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Réponse finale du faux modèle (adaptateur compatible OpenAI).' } }],
         usage: { prompt_tokens: 1100, completion_tokens: 60 },
+      }))
+    }
+
+    // Catalogue public de tarifs au format d'OpenRouter (prix par token, en dollars).
+    if (url === '/api/v1/models') {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({
+        data: [
+          { id: 'fakeco/fake-large', pricing: { prompt: '0.000002', completion: '0.000008', input_cache_read: '0.0000002' } },
+          { id: 'fakeco/fake-large:free', pricing: { prompt: '0', completion: '0' } },
+          { id: 'otherco/fake-mini-2', pricing: { prompt: '0.0000001', completion: '0.0000004' } },
+          { id: 'anthropic/claude-opus-5.5', pricing: { prompt: '0.000004', completion: '0.00002', input_cache_read: '0.0000004' } },
+        ],
+      }))
+    }
+
+    // Embeddings compatibles OpenAI : un « sens » rudimentaire par familles de mots,
+    // pour vérifier qu'une recherche trouve un extrait sans mot en commun.
+    if (url.endsWith('/embeddings')) {
+      const inputs = Array.isArray(body.input) ? body.input : [body.input]
+      log.push({ api: 'embeddings', url, model: body.model, count: inputs.length, auth: req.headers.authorization })
+      res.writeHead(200, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({
+        data: inputs.map((text, index) => ({ index, embedding: fakeEmbedding(String(text)) })),
+        usage: { prompt_tokens: Math.ceil(inputs.join(' ').length / 4) },
       }))
     }
 
