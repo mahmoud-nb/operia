@@ -7,6 +7,7 @@ import { fail, uiLocale } from '../i18n'
 import { emit } from '../bus'
 import { addSource, answerQuestion, extractKnowledge, importClaude, scanSource } from '../discovery'
 import { hasRealProvider } from '../gateway'
+import { MEASURE_KEYS, PERIODS, deleteValue, linkGoal, linkIndicator, recordValue, scoreboard } from '../indicators'
 import { completeness } from '../memory'
 import { activate, configureAgents, createBusiness, proposeActivation, setStatus, suggestTemplate, type IdentityInput } from '../onboarding'
 import { BRAND, businessDir, homeDir } from '../paths'
@@ -67,11 +68,10 @@ export function registerBusiness(r: Router): void {
   r.get('/dashboard', h(async ({ business }) => {
     const b = await business()
     const week = new Date(Date.now() - 7 * 86_400_000)
-    const [full, state, goals, kpis, insights, pendingApprovals, tasks, missions, runs, questions, events] = await Promise.all([
+    const [full, state, { goals, indicators }, insights, pendingApprovals, tasks, missions, runs, questions, events] = await Promise.all([
       db().business.findUniqueOrThrow({ where: { id: b.id } }),
       completeness(b.id),
-      db().entity.findMany({ where: { businessId: b.id, type: 'goal' }, orderBy: { createdAt: 'asc' } }),
-      db().entity.findMany({ where: { businessId: b.id, type: 'kpi' } }),
+      scoreboard(b.id),
       db().insight.findMany({ where: { businessId: b.id, status: 'new' }, orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }], take: 5 }),
       db().approval.findMany({ where: { businessId: b.id, status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 5 }),
       // Plan de travail : les tâches du roadmap, y compris celles qu'un agent exécute ou a terminées.
@@ -108,7 +108,8 @@ export function registerBusiness(r: Router): void {
       business: full,
       completeness: state,
       goals,
-      kpis,
+      indicators,
+      measures: MEASURE_KEYS,
       insights,
       approvals: pendingApprovals,
       plan,
@@ -123,6 +124,21 @@ export function registerBusiness(r: Router): void {
         tokens: runs.reduce((sum, r) => sum + r.inputTokens + r.outputTokens, 0),
       },
     }
+  }))
+
+  // ───────────── Objectifs et indicateurs ─────────────
+
+  r.get('/scoreboard', h(async ({ business }) => ({ ...(await scoreboard((await business()).id)), measures: MEASURE_KEYS, periods: Object.keys(PERIODS) })))
+
+  r.put('/goals/:id/link', h(async ({ business, param, body }) => linkGoal((await business()).id, param('id'), body)))
+
+  r.put('/indicators/:id/link', h(async ({ business, param, body }) => linkIndicator((await business()).id, param('id'), body)))
+
+  r.post('/indicators/:id/values', h(async ({ business, param, body }) => recordValue((await business()).id, param('id'), { value: body.value, at: body.at, note: body.note, source: 'manual' })))
+
+  r.delete('/indicators/values/:id', h(async ({ business, param }) => {
+    await deleteValue((await business()).id, param('id'))
+    return { ok: true }
   }))
 
   // ───────────── Parcours d'initialisation ─────────────

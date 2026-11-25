@@ -8,9 +8,10 @@ import type { ChatMessage } from './gateway/types'
 import { escalationTarget, getPolicy, type Tier } from './gateway'
 import { createApproval } from './governance'
 import { fail, t, tl } from './i18n'
-import { completeness } from './memory'
+import { completeness, saveEntity } from './memory'
 import { outcomeFeedback } from './outcomes'
 import { STAGES, findProspect, setStage } from './pipeline'
+import { findIndicator, recordValue } from './indicators'
 import { outputsDir } from './paths'
 import { runAgent, type RunOptions } from './runtime'
 import type { ToolImpl } from './tools'
@@ -428,7 +429,7 @@ async function orchestratorTurn(businessId: string, conversationId: string, mess
       history,
       conversationId,
       systemExtra: await situation(businessId, language),
-      extraTools: [missionProposeTool(conversationId), workflowProposeTool(conversationId), questionAskTool(), businessUpdateTool(), prospectStageTool()],
+      extraTools: [missionProposeTool(conversationId), workflowProposeTool(conversationId), questionAskTool(), businessUpdateTool(), prospectStageTool(), indicatorRecordTool()],
       effort: 'medium',
       meta: { agents },
     })
@@ -540,6 +541,32 @@ function businessUpdateTool(): ToolImpl {
       await db().business.update({ where: { id: ctx.business.id }, data })
       await emit('business.updated', { fields: Object.keys(data) }, { businessId: ctx.business.id, actor: 'orchestrator' })
       return `Identity updated: ${Object.keys(data).join(', ')}.`
+    },
+  })
+}
+
+function indicatorRecordTool(): ToolImpl {
+  return tool({
+    name: 'indicator_record',
+    label: 'Record an indicator value',
+    group: 'orchestration',
+    level: 'prepare',
+    description: 'Records a figure the user gives for a business indicator (revenue, MRR, average order value, number of customers served…). Creates the indicator when it does not exist yet. Never invent a figure; counts that Operia measures itself (customers won, prospects, meetings, emails, posts) do not need it.',
+    schema: z.object({
+      indicator: z.string().describe('Name of the indicator, as in the memory when it exists (e.g. "Revenue")'),
+      value: z.number(),
+      date: z.string().default('').describe('Date the value refers to, YYYY-MM-DD (end of the period); today if empty'),
+      unit: z.string().default('').describe('Unit for a new indicator, e.g. "€ / month", "%"'),
+      note: z.string().default(''),
+    }),
+    async run({ indicator, value, date, unit, note }, ctx) {
+      let entity = await findIndicator(ctx.business.id, indicator)
+      if (!entity) {
+        entity = await saveEntity(ctx.business.id, { type: 'kpi', name: indicator.trim(), summary: '', data: { metric: unit, measure: null } }, 'orchestrator')
+      }
+      await recordValue(ctx.business.id, entity.id, { value, at: date || undefined, note, source: 'agent' })
+      ctx.effects.push({ type: 'entity', id: entity.id, label: t('effects.indicator', { name: entity.name, value: String(value) }) })
+      return `Recorded: ${entity.name} = ${value}${date ? ` (${date})` : ''}.`
     },
   })
 }

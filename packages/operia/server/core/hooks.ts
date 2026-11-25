@@ -2,6 +2,7 @@ import { scheduleScan } from './advisor'
 import { db } from './db'
 import { emit, onEvent, type BusEvent } from './bus'
 import { gapPayload } from './discovery'
+import { scheduleScoreboard } from './indicators'
 import { releaseApproval } from './governance'
 import { t } from './i18n'
 import { proposeFromWorkflow } from './orchestrator'
@@ -27,6 +28,7 @@ export const HOOK_EVENTS: string[] = [
   'outcome.due',
   'outcome.recorded',
   'prospect.converted',
+  'goal.achieved',
 ]
 
 /** Clé de traduction d'un identifiant d'événement ou d'action (« . », « : » et « - » deviennent « _ »). */
@@ -135,7 +137,9 @@ function scheduleContextCheck(businessId: string): void {
 }
 
 const CONTEXT_TRIGGERS = new Set(['memory.updated', 'entity.created', 'entity.updated', 'entity.deleted', 'business.updated', 'knowledge.extracted'])
-const ADVISOR_TRIGGERS = new Set(['context.complete', 'approval.completed', 'approval.rejected', 'mission.failed', 'provider.updated', 'connector.updated', 'run.rated', 'mission.cancelled', 'outcome.scheduled', 'outcome.due', 'outcome.recorded', 'outcome.skipped', 'prospect.stage'])
+const ADVISOR_TRIGGERS = new Set(['context.complete', 'approval.completed', 'approval.rejected', 'mission.failed', 'provider.updated', 'connector.updated', 'run.rated', 'mission.cancelled', 'outcome.scheduled', 'outcome.due', 'outcome.recorded', 'outcome.skipped', 'prospect.stage', 'kpi.recorded', 'goal.achieved'])
+/** Faits qui changent la progression des objectifs et la valeur des indicateurs. */
+const SCOREBOARD_TRIGGERS = new Set(['prospect.stage', 'outcome.scheduled', 'outcome.recorded', 'kpi.recorded', 'entity.created', 'entity.updated', 'entity.deleted', 'business.activated'])
 
 /** Dernière occurrence planifiée (jour ISO 1-7, heure locale) antérieure ou égale à maintenant. */
 function lastOccurrence(event: string, params: Record<string, any>, now: Date): Date {
@@ -174,6 +178,7 @@ export function startHooks(): void {
     if (!event.businessId || event.type.startsWith('hook.')) return
     if (CONTEXT_TRIGGERS.has(event.type)) scheduleContextCheck(event.businessId)
     if (ADVISOR_TRIGGERS.has(event.type)) scheduleScan(event.businessId)
+    if (SCOREBOARD_TRIGGERS.has(event.type)) scheduleScoreboard(event.businessId)
 
     const hooks = await db().hook.findMany({ where: { businessId: event.businessId, event: event.type, enabled: true } })
     for (const hook of hooks) await runHook(hook, event)

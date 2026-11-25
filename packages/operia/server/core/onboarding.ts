@@ -4,6 +4,7 @@ import { catalog } from './catalog'
 import { db } from './db'
 import { emit } from './bus'
 import { LOCALES, fail, t, tl } from './i18n'
+import { MEASURE_KEYS, suggestLink, type MeasureKey } from './indicators'
 import { initMemory, saveEntity } from './memory'
 import { runAgent } from './runtime'
 import type { ToolImpl } from './tools'
@@ -99,7 +100,7 @@ export async function createBusiness(input: IdentityInput) {
   await installCatalog(business.id, template?.agents ?? [], template?.extraSkills ?? [])
   await installHooks(business.id)
   for (const kpi of template?.kpis ?? []) {
-    await db().entity.create({ data: { businessId: business.id, type: 'kpi', name: kpi.name, summary: kpi.hint, data: { metric: kpi.metric } as never, origin: 'template' } })
+    await db().entity.create({ data: { businessId: business.id, type: 'kpi', name: kpi.name, summary: kpi.hint, data: { metric: kpi.metric, ...(kpi.measure ? { measure: kpi.measure, period: kpi.period ?? 'month' } : {}) } as never, origin: 'template' } })
   }
   await emit('business.initialized', { code, name, template: business.template }, { businessId: business.id, actor: 'user' })
   return business
@@ -124,7 +125,7 @@ export async function configureAgents(businessId: string, enabledSlugs: string[]
 }
 
 export interface ActivationPlan {
-  goals: { name: string, metric: string, target: string, deadline: string }[]
+  goals: { name: string, metric: string, target: string, deadline: string, measure?: string, targetValue?: number, period?: string }[]
   roadmap: { title: string, description: string, horizon: 'now' | 'next' | 'later', agent: string, skill?: string, priority: number, dueDate?: string }[]
 }
 
@@ -153,6 +154,7 @@ export async function proposeActivation(businessId: string): Promise<ActivationP
     task: [
       'The business context has been validated. Propose its first goals and roadmap, then save them with activation_save (a single call).',
       '- 3 to 5 measurable goals over a 3-12 month horizon, consistent with the memory and with any goals the user has already stated.',
+      '- When Operia can measure a goal by itself, set measure (customers_won, prospects_found, prospects_qualified, prospects_contacted, meetings, emails_sent, posts_published: counts; reply_rate, close_rate: %; post_engagement: interactions per post), the numeric targetValue (a percentage for rates) and, for a pace ("2 posts per week"), period. Leave measure empty for anything else (revenue, positioning…).',
       '- 6 to 10 workstreams ordered by horizon: now (this month), next (after that), later. Start with what unblocks the rest.',
       `- Assign each workstream to the most relevant agent (agent field), or leave it empty when the action belongs to the user. Available agents: ${agents.map(a => `${a.slug} (${a.mission.slice(0, 90)})`).join('; ')}.`,
       '- Stay realistic for a small organisation: few workstreams, well chosen.',
@@ -165,7 +167,15 @@ export async function proposeActivation(businessId: string): Promise<ActivationP
       level: 'prepare',
       description: 'Saves the proposed initial goals and roadmap, which the user then reviews and validates.',
       schema: z.object({
-        goals: z.array(z.object({ name: z.string(), metric: z.string().default(''), target: z.string().default(''), deadline: z.string().default('') })).min(1),
+        goals: z.array(z.object({
+          name: z.string(),
+          metric: z.string().default(''),
+          target: z.string().default(''),
+          deadline: z.string().default('').describe('Duration ("90 days") or date YYYY-MM-DD'),
+          measure: z.enum(MEASURE_KEYS as [MeasureKey, ...MeasureKey[]]).optional(),
+          targetValue: z.number().positive().optional(),
+          period: z.enum(['week', 'month', 'quarter']).optional(),
+        })).min(1),
         roadmap: z.array(z.object({
           title: z.string(),
           description: z.string().default(''),
@@ -195,7 +205,13 @@ export async function proposeActivation(businessId: string): Promise<ActivationP
 export async function activate(businessId: string, plan: ActivationPlan) {
   for (const goal of plan.goals) {
     if (!goal.name?.trim()) continue
-    await saveEntity(businessId, { type: 'goal', name: goal.name, summary: [goal.metric, goal.target].filter(Boolean).join(' : '), data: { metric: goal.metric, target: goal.target, deadline: goal.deadline, progress: 0 } }, 'orchestrator')
+    // Mesure choisie par l'orchestrateur ; sinon, le lien est proposé d'après le libellé (indicators.ts).
+    const now = new Date()
+    const suggested = suggestLink({ name: goal.name, createdAt: now, data: goal })
+    const link = goal.measure
+      ? { ...suggested, measure: goal.measure, period: goal.period ?? null, targetValue: goal.targetValue ?? suggested.targetValue, suggested: false }
+      : undefined
+    await saveEntity(businessId, { type: 'goal', name: goal.name, summary: [goal.metric, goal.target].filter(Boolean).join(' : '), data: { metric: goal.metric, target: goal.target, deadline: goal.deadline, progress: 0, ...(link ? { link } : {}) } }, 'orchestrator')
   }
   for (const [index, item] of plan.roadmap.entries()) {
     if (!item.title?.trim()) continue

@@ -127,3 +127,11 @@ export function originLabel(origin: string): string {
   if (origin.startsWith('hook:')) return `${tr('origins.hook')} · ${origin.slice(5)}`
   return trOr(`origins.${keyOf(origin)}`, origin)
 }
+
+/** Valeur d'un indicateur ou d'un objectif : nombre entier, taux (fraction 0-1), décimal ou valeur saisie. */
+export function formatMeasure(value: number | null | undefined, format: string): string {
+  if (value === null || value === undefined) return '—'
+  if (format === 'rate') return value.toLocaleString(intlLocale(), { style: 'percent', maximumFractionDigits: 0 })
+  if (format === 'count') return formatNumber(value, 0)
+  return formatNumber(value, 2)
+}

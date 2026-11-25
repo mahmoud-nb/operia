@@ -35,7 +35,7 @@ Operia est aussi un **serveur MCP**. Tant qu'il tourne, votre assistant peut lir
 claude mcp add --transport http operia http://localhost:4747/mcp
 ```
 
-Outils exposés : `get_business_brief`, `search_memory`, `read_memory`, `list_tasks`, `create_task`, `save_entity`, `list_approvals`, `submit_for_approval`, `record_decision`, `list_results_to_measure`, `record_result`, `list_pipeline`, `update_prospect_stage`.
+Outils exposés : `get_business_brief`, `search_memory`, `read_memory`, `list_tasks`, `create_task`, `save_entity`, `list_approvals`, `submit_for_approval`, `record_decision`, `list_results_to_measure`, `record_result`, `list_pipeline`, `update_prospect_stage`, `list_indicators`, `record_indicator`.
 
 La gouvernance s'applique de la même façon : un assistant externe peut préparer et soumettre, c'est vous qui validez dans Operia.
 

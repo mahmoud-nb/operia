@@ -7,6 +7,7 @@ import { t, tl } from './i18n'
 import { completeness } from './memory'
 import { channelStats, outcomeStatsByAgent } from './outcomes'
 import { pipelineSignals, pipelineStats, stageOf } from './pipeline'
+import { PERIODS, scoreboardSignals, type MeasureKey } from './indicators'
 import { runAgent } from './runtime'
 import { searchAvailable } from './web'
 
@@ -168,6 +169,49 @@ async function detect(businessId: string): Promise<Finding[]> {
       priority: 2,
       ...texts('lowConversion', { detail: { rate: Math.round(funnel.rates.reply * 100), n: funnel.reached.contacted }, why: { replies: funnel.reached.discussion, n: funnel.reached.contacted } }),
       action: { type: 'open', to: '/pipeline' },
+    })
+  }
+
+  // ── Objectifs et indicateurs : retard sur le rythme, objectifs non mesurés, valeurs à saisir ──
+  const scores = await scoreboardSignals(businessId)
+  // L'action proposée dépend de ce qui fait avancer la mesure.
+  const remedy = (measure: MeasureKey | null) => {
+    if (measure === 'customers_won' || measure === 'prospects_found' || measure === 'prospects_qualified') return { type: 'workflow', workflow: 'client-acquisition', params: {} }
+    if (measure === 'posts_published' || measure === 'post_engagement') return { type: 'workflow', workflow: 'content-week', params: {} }
+    if (measure === 'meetings' || measure === 'reply_rate' || measure === 'prospects_contacted' || measure === 'emails_sent' || measure === 'close_rate' || measure === 'pipeline_active') return { type: 'open', to: '/pipeline' }
+    return { type: 'open', to: '/' }
+  }
+  for (const goal of scores.behind.slice(0, 3)) {
+    findings.push({
+      fingerprint: `risk:goal-behind:${goal.id}`,
+      kind: 'risk',
+      priority: 1,
+      ...(goal.link.period
+        ? texts('goalPace', { title: { name: goal.name }, detail: { current: Math.round(goal.current ?? 0), target: goal.link.targetValue, days: PERIODS[goal.link.period] } })
+        : texts('goalBehind', {
+            title: { name: goal.name },
+            detail: { current: Math.round(goal.current ?? 0), target: goal.link.targetValue, progress: Math.round((goal.progress ?? 0) * 100), elapsed: Math.round((goal.expected ?? 0) * 100) },
+            why: { due: goal.link.dueDate?.slice(0, 10) ?? '' },
+          })),
+      action: remedy(goal.link.measure),
+    })
+  }
+  if (scores.unmeasured.length) {
+    findings.push({
+      fingerprint: 'gap:goals-unmeasured',
+      kind: 'gap',
+      priority: 3,
+      ...texts('goalsUnmeasured', { title: { n: scores.unmeasured.length }, detail: { names: scores.unmeasured.slice(0, 5).map(g => g.name).join(', ') } }),
+      action: { type: 'open', to: '/?goals=1' },
+    })
+  }
+  if (scores.stale.length) {
+    findings.push({
+      fingerprint: 'gap:indicators-stale',
+      kind: 'gap',
+      priority: 3,
+      ...texts('indicatorsStale', { title: { n: scores.stale.length }, detail: { names: scores.stale.slice(0, 5).map(i => i.name).join(', ') } }),
+      action: { type: 'open', to: '/' },
     })
   }
 

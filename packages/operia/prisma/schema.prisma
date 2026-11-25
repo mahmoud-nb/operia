@@ -116,6 +116,7 @@ model Entity {
   outgoing Relation[]    @relation("from")
   incoming Relation[]    @relation("to")
   stages   StageChange[]
+  values   KpiValue[]
 
   @@unique([businessId, type, name])
   @@index([businessId, type])
@@ -380,6 +381,26 @@ model StageChange {
 
   @@index([businessId, createdAt])
   @@index([entityId])
+}
+
+/// Valeur d'un indicateur saisie (manuel, orchestrateur, assistant externe, connecteur).
+/// Les indicateurs reliés à une mesure automatique sont calculés à partir des faits.
+model KpiValue {
+  id         String   @id @default(cuid())
+  businessId String
+  entityId   String
+  value      Float
+  /// Date à laquelle la valeur se rapporte (fin de période).
+  at         DateTime
+  // manual | agent | mcp | connector
+  source     String   @default("manual")
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@index([entityId, at])
+  @@index([businessId, at])
 }
 
 // Résultat réel d'une action sortie du système (publication, email…), mesuré

@@ -101,6 +101,13 @@ export default {
       meeting: 'Rendez-vous obtenu après : {title}',
     },
   },
+  indicators: {
+    invalidMeasure: 'Mesure inconnue.',
+    invalidPeriod: 'Période inconnue.',
+    invalidTarget: 'La cible doit être un nombre positif.',
+    invalidDate: 'Date invalide.',
+    invalidValue: 'Saisissez un nombre.',
+  },
   routing: {
     invalidStrategy: 'Stratégie inconnue.',
     simulation: 'Simulation hors ligne',
@@ -123,6 +130,7 @@ export default {
     mission: 'Plan proposé : {title}',
     question: 'Question : {question}',
     stage: '{name} : {stage}',
+    indicator: '{name} : {value}',
   },
   entityTypes: {
     product: 'Produit',
@@ -172,6 +180,7 @@ export default {
     outcome_due: 'Résultat à mesurer',
     outcome_recorded: 'Résultat enregistré',
     prospect_converted: 'Prospect devenu client',
+    goal_achieved: 'Objectif atteint',
   },
   hookActions: {
     advisor_scan: 'Analyser le contexte',
@@ -378,6 +387,26 @@ export default {
       title: 'Peu de prospects passent en discussion',
       detail: 'Seuls {rate} % des {n} prospects contactés ont répondu ou accepté un rendez-vous. Revoyez le ciblage (score, segment) et l’angle des premiers emails avant d’en contacter davantage.',
       why: '{replies} prospect(s) en discussion sur {n} contactés.',
+    },
+    goalBehind: {
+      title: 'Objectif en retard : {name}',
+      detail: '{current} sur {target} ({progress} %) alors que {elapsed} % du temps est écoulé. Mieux vaut accélérer maintenant qu’à l’échéance : l’action proposée alimente directement cette mesure.',
+      why: 'Avancement inférieur de plus de 15 points au rythme attendu (échéance {due}).',
+    },
+    goalPace: {
+      title: 'Rythme non tenu : {name}',
+      detail: '{current} sur les {days} derniers jours, pour un rythme de {target}. Un rythme court et régulier vaut mieux que des efforts ponctuels : l’action proposée prépare la prochaine série.',
+      why: 'Moins de la moitié du rythme attendu sur la dernière période.',
+    },
+    goalsUnmeasured: {
+      title: 'Objectifs non mesurés : {n}',
+      detail: 'Objectifs sans mesure : {names}. Reliez chacun à une mesure (clients gagnés, prospects, rendez-vous, publications…) ou à un indicateur que vous saisissez, avec une cible chiffrée : la progression se mettra à jour seule.',
+      why: 'Un objectif sans mesure ne permet pas de savoir si vous êtes dans les temps.',
+    },
+    indicatorsStale: {
+      title: 'Indicateurs à mettre à jour : {n}',
+      detail: 'Aucune valeur récente pour {names}. Saisissez le dernier chiffre sur le tableau de bord, donnez-le à l’orchestrateur dans la conversation, ou laissez un assistant connecté par MCP le relever dans vos outils.',
+      why: 'Aucune valeur saisie depuis plus d’une période et demie.',
     },
     routingSavings: {
       title: 'Économie possible sur le niveau {tier}',

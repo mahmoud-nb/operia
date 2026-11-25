@@ -100,6 +100,13 @@ export default {
       meeting: 'Meeting obtained after: {title}',
     },
   },
+  indicators: {
+    invalidMeasure: 'Unknown measure.',
+    invalidPeriod: 'Unknown period.',
+    invalidTarget: 'The target must be a positive number.',
+    invalidDate: 'Invalid date.',
+    invalidValue: 'Enter a number.',
+  },
   routing: {
     invalidStrategy: 'Unknown strategy.',
     simulation: 'Offline simulation',
@@ -122,6 +129,7 @@ export default {
     mission: 'Plan proposed: {title}',
     question: 'Question: {question}',
     stage: '{name}: {stage}',
+    indicator: '{name}: {value}',
   },
   entityTypes: {
     product: 'Product',
@@ -171,6 +179,7 @@ export default {
     outcome_due: 'Result to measure',
     outcome_recorded: 'Result recorded',
     prospect_converted: 'Prospect became a customer',
+    goal_achieved: 'Goal achieved',
   },
   hookActions: {
     advisor_scan: 'Analyse the context',
@@ -377,6 +386,26 @@ export default {
       title: 'Few prospects move on to a discussion',
       detail: 'Only {rate}% of the {n} contacted prospects replied or accepted a meeting. Review the targeting (score, segment) and the angle of the first emails before contacting more.',
       why: '{replies} prospect(s) in discussion out of {n} contacted.',
+    },
+    goalBehind: {
+      title: 'Goal behind schedule: {name}',
+      detail: '{current} out of {target} ({progress}%) while {elapsed}% of the time has passed. Speed up now rather than at the deadline: the suggested action feeds this measure directly.',
+      why: 'Progress more than 15 points below the expected pace (due {due}).',
+    },
+    goalPace: {
+      title: 'Pace not kept: {name}',
+      detail: '{current} over the last {days} days, for a pace of {target}. A short, regular rhythm beats occasional bursts: the suggested action prepares the next batch.',
+      why: 'Less than half of the expected pace over the last period.',
+    },
+    goalsUnmeasured: {
+      title: 'Goals not measured: {n}',
+      detail: 'Goals without a measure: {names}. Link each one to a measure (customers won, prospects, meetings, posts…) or to an indicator you enter, with a numeric target: progress then updates on its own.',
+      why: 'A goal without a measure cannot show whether you are on track.',
+    },
+    indicatorsStale: {
+      title: 'Indicators to update: {n}',
+      detail: 'No recent value for {names}. Enter the latest figure on the dashboard, give it to the orchestrator in the conversation, or let an assistant connected through MCP read it from your tools.',
+      why: 'No value entered for more than one and a half periods.',
     },
     routingSavings: {
       title: 'Possible saving on the {tier} tier',

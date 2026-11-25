@@ -60,7 +60,7 @@ async function load() {
 }
 onMounted(load)
 watch(currentId, load)
-useLive(['mission.', 'task.', 'approval.', 'insights.', 'memory.', 'entity.', 'business.', 'roadmap.', 'question.'], load, 600)
+useLive(['mission.', 'task.', 'approval.', 'insights.', 'memory.', 'entity.', 'business.', 'roadmap.', 'question.', 'kpi.', 'goal.', 'prospect.', 'outcome.'], load, 600)
 
 const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 ? 'text-amber-500' : 'text-red-500')
 </script>
@@ -104,6 +104,9 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
 
     <div class="mt-5 grid gap-5 lg:grid-cols-3">
       <div class="space-y-5 lg:col-span-2">
+        <!-- Indicateurs : calculés à partir des faits ou saisis -->
+        <IndicatorsCard :indicators="data.indicators" :measures="data.measures" @changed="load" />
+
         <!-- Plan de travail : la liste des chantiers, avec statut, date et responsable -->
         <section class="card @container">
           <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
@@ -235,14 +238,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
       </div>
 
       <div class="space-y-5">
-        <section class="card">
-          <h2 class="px-4 py-3 text-sm font-semibold">{{ t('dashboard.goals') }}</h2>
-          <p v-if="!data.goals.length" class="muted row-sep px-4 py-4 text-sm">{{ t('dashboard.noGoals') }}</p>
-          <div v-for="goal in data.goals" :key="goal.id" class="row-sep px-4 py-3">
-            <p class="text-sm font-medium">{{ goal.name }}</p>
-            <p class="muted text-xs">{{ [goal.data?.metric, goal.data?.target].filter(Boolean).join(' : ') }}<span v-if="goal.data?.deadline"> · {{ goal.data.deadline }}</span></p>
-          </div>
-        </section>
+        <GoalsCard :goals="data.goals" :indicators="data.indicators" :measures="data.measures" @changed="load" />
 
         <section class="card">
           <h2 class="px-4 py-3 text-sm font-semibold">{{ t('dashboard.feed') }}</h2>

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { db } from './db'
 import { emit } from './bus'
 import { fail, t, tl } from './i18n'
+import { scoreboardBrief } from './indicators'
 import { outcomesBrief } from './outcomes'
 import { memoryDir } from './paths'
 
@@ -186,6 +187,9 @@ export async function businessBrief(businessId: string, opts: { sections?: strin
   // Résultats mesurés des actions passées : ce qui a marché, ce qui n'a pas marché.
   const results = await outcomesBrief(businessId)
   if (results) lines.push(`\n${results}`)
+  // Objectifs et indicateurs mesurés : où en est l'entreprise par rapport à ses cibles.
+  const scores = await scoreboardBrief(businessId)
+  if (scores) lines.push(`\n${scores}`)
   return lines.join('\n')
 }
 

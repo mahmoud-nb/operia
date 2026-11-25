@@ -53,7 +53,8 @@ export interface CatalogTemplate {
   keywords: string[]
   agents: string[]
   extraSkills: string[]
-  kpis: { name: string, metric: string, hint: string }[]
+  /** measure / period : indicateur calculé automatiquement à partir des faits (voir indicators.ts). */
+  kpis: { name: string, metric: string, hint: string, measure?: string, period?: string }[]
   workflows: string[]
   memoryHints: Record<string, string>
 }

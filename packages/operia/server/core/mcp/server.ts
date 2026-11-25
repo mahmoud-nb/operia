@@ -6,6 +6,7 @@ import { createApproval } from '../governance'
 import { SECTIONS, businessBrief, readDoc, saveEntity } from '../memory'
 import { recordOutcome } from '../outcomes'
 import { STAGES, findProspect, pipelineView, setStage } from '../pipeline'
+import { findIndicator, recordValue, scoreboardBrief } from '../indicators'
 import { hitLabel, searchMemory } from '../search'
 import { BRAND } from '../paths'
 
@@ -156,6 +157,26 @@ export function buildMcpServer(): McpServer {
     const { business: _business, id, note, ...metrics } = args
     await recordOutcome(id, { metrics, note, source: 'mcp' })
     return text(`Result recorded for "${outcome.title}".`)
+  })
+
+  server.registerTool('list_indicators', {
+    description: 'Goals (progress, target, due date, status) and indicators (measured automatically or entered) of the business.',
+    inputSchema: { business },
+    annotations: READ_ONLY,
+  }, async (args) => {
+    const b = await resolveBusiness(args.business)
+    return text(await scoreboardBrief(b.id) || 'No goal or indicator yet.')
+  })
+
+  server.registerTool('record_indicator', {
+    description: 'Records the value of an existing indicator (revenue, MRR, average order value…), for example after reading it in an accounting, payment or analytics tool. Only report figures you actually read. date: end of the period the value refers to (YYYY-MM-DD).',
+    inputSchema: { business, indicator: z.string(), value: z.number(), date: z.string().optional(), note: z.string().optional() },
+  }, async (args) => {
+    const b = await resolveBusiness(args.business)
+    const entity = await findIndicator(b.id, args.indicator)
+    if (!entity) throw new Error(`Unknown indicator: ${args.indicator}. Use list_indicators.`)
+    await recordValue(b.id, entity.id, { value: args.value, at: args.date, note: args.note, source: 'mcp' })
+    return text(`${entity.name} = ${args.value} recorded.`)
   })
 
   server.registerTool('list_pipeline', {

@@ -87,6 +87,67 @@ await api('POST', `/outcomes/${emailOutcome.id}`, { metrics: { replied: true, se
   if (!events.some(e => e.type === 'prospect.converted')) throw new Error('événement prospect.converted absent')
   ok('événement prospect.converted', events.filter(e => e.type.startsWith('prospect.')).map(e => e.type))
 }
+
+// Objectifs et indicateurs : mesures automatiques (pipeline, résultats), valeurs saisies, progression, retard.
+{
+  const board = await api('GET', '/scoreboard')
+  const signed = board.indicators.find(i => i.measure === 'customers_won')
+  const meetings = board.indicators.find(i => i.measure === 'meetings')
+  if (!signed || signed.value < 1 || !meetings || meetings.value < 1) throw new Error(`indicateurs automatiques : ${JSON.stringify(board.indicators.map(i => [i.name, i.measure, i.value]))}`)
+  ok('indicateurs automatiques', board.indicators.map(i => `${i.name}=${i.value ?? '—'}${i.source === 'auto' ? ' (auto)' : ''}`))
+
+  const qualified = board.goals.find(g => g.link.measure === 'prospects_qualified')
+  const posts = board.goals.find(g => g.link.measure === 'posts_published')
+  if (!qualified || qualified.link.targetValue !== 20 || !qualified.link.dueDate || !qualified.link.suggested || posts?.link.period !== 'week') throw new Error(`liens d’objectifs proposés : ${JSON.stringify(board.goals.map(g => g.link))}`)
+  ok('objectifs reliés d’après le libellé', board.goals.map(g => `${g.name}: ${g.link.measure ?? '—'}/${g.link.period ?? 'cumul'} → ${g.status}`))
+
+  const manual = board.indicators.find(i => i.source === 'manual')
+  const refusedValue = await api('POST', `/indicators/${manual.id}/values`, { value: 'abc' }).catch(e => e.message)
+  if (!/400/.test(refusedValue)) throw new Error(`valeur invalide acceptée : ${refusedValue}`)
+  await api('POST', `/indicators/${manual.id}/values`, { value: '600', at: '2026-10-31', note: 'Octobre' })
+  await api('POST', `/indicators/${manual.id}/values`, { value: '650,5', note: 'Novembre' })
+
+  // Objectif relié à l'indicateur saisi, cible atteinte → objectif atteint et événement goal.achieved.
+  const unmeasured = board.goals.find(g => g.status === 'unmeasured')
+  await api('PUT', `/goals/${unmeasured.id}/link`, { kpiId: manual.id, targetValue: 600, dueDate: '2027-06-30' })
+  const after = await api('GET', '/scoreboard')
+  const tracked = after.indicators.find(i => i.id === manual.id)
+  const linked = after.goals.find(g => g.id === unmeasured.id)
+  if (tracked.value !== 650.5 || tracked.previous !== 600 || linked.status !== 'achieved') throw new Error(`indicateur saisi : ${JSON.stringify({ tracked, linked })}`)
+  ok('indicateur saisi et objectif atteint', { indicator: tracked.name, value: tracked.value, previous: tracked.previous, goal: linked.status })
+  const { events } = await api('GET', '/activity')
+  if (!events.some(e => e.type === 'goal.achieved')) throw new Error('événement goal.achieved absent')
+
+  // Retard : cumul commencé il y a 60 jours, échéance dans 30 jours, cible hors d'atteinte.
+  await api('PUT', `/goals/${qualified.id}/link`, { targetValue: 50, startAt: new Date(Date.now() - 60 * 86_400_000).toISOString(), dueDate: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10) })
+  const behind = (await api('GET', '/scoreboard')).goals.find(g => g.id === qualified.id)
+  if (behind.status !== 'behind' || behind.link.suggested) throw new Error(`objectif en retard non détecté : ${JSON.stringify(behind)}`)
+  ok('objectif en retard détecté', { current: behind.current, target: behind.link.targetValue, expected: `${Math.round(behind.expected * 100)} %` })
+  let tips = []
+  for (let i = 0; i < 10 && !tips.some(x => x.fingerprint === `risk:goal-behind:${qualified.id}`); i++) {
+    await api('POST', '/advisor/scan')
+    tips = await api('GET', '/insights?status=new')
+  }
+  const tip = tips.find(x => x.fingerprint === `risk:goal-behind:${qualified.id}`)
+  if (!tip || tip.action?.workflow !== 'client-acquisition') throw new Error('conseil « objectif en retard » absent')
+  ok('conseil : objectif en retard', tip.title)
+
+  // Assistant externe (MCP) : saisie d'un indicateur puis lecture du tableau.
+  const mcp = async (name, args) => {
+    const res = await fetch(`${new URL(BASE).origin}/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { business: b.code, ...args } } }),
+    })
+    const raw = await res.text()
+    const payload = JSON.parse(raw.trim().startsWith('{') ? raw : raw.split('\n').find(l => l.startsWith('data:')).slice(5))
+    return payload.result?.content?.[0]?.text ?? JSON.stringify(payload)
+  }
+  await mcp('record_indicator', { indicator: manual.name, value: 700, note: 'Relevé MCP' })
+  const listing = await mcp('list_indicators', {})
+  if (!listing.includes(`"${manual.name}": 700`)) throw new Error(`list_indicators : ${listing.slice(0, 400)}`)
+  ok('MCP : record_indicator puis list_indicators', listing.split('\n').filter(l => l.includes(manual.name)))
+}
 const prospector = await api('GET', `/agents/${emailOutcome.agentSlug}`)
 if (prospector.outcomes?.emails?.replies !== 1) throw new Error('statistiques de résultats absentes de la fiche agent')
 ok('fiche agent : résultats', prospector.outcomes.emails)

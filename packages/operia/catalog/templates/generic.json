@@ -10,8 +10,8 @@
   "agents": ["product-strategist", "market-analyst", "lead-researcher", "account-analyst", "content-strategist", "social-media-manager", "planner"],
   "extraSkills": [],
   "kpis": [
-    { "name": { "en": "New customers", "fr": "Nouveaux clients", "ar": "عملاء جدد" }, "metric": { "en": "customers / month", "fr": "clients / mois", "ar": "عميل / شهر" }, "hint": { "en": "Number of customers won each month.", "fr": "Nombre de clients gagnés chaque mois.", "ar": "عدد العملاء المكسوبين كل شهر." } },
-    { "name": { "en": "Qualified prospects", "fr": "Prospects qualifiés", "ar": "عملاء محتملون مؤهَّلون" }, "metric": { "en": "prospects / month", "fr": "prospects / mois", "ar": "عميل محتمل / شهر" }, "hint": { "en": "Prospects with a high enough qualification score.", "fr": "Prospects ayant un score de qualification suffisant.", "ar": "العملاء المحتملون الحاصلون على نقاط تأهيل كافية." } },
+    { "measure": "customers_won", "period": "month", "name": { "en": "New customers", "fr": "Nouveaux clients", "ar": "عملاء جدد" }, "metric": { "en": "customers / month", "fr": "clients / mois", "ar": "عميل / شهر" }, "hint": { "en": "Number of customers won each month.", "fr": "Nombre de clients gagnés chaque mois.", "ar": "عدد العملاء المكسوبين كل شهر." } },
+    { "measure": "prospects_qualified", "period": "month", "name": { "en": "Qualified prospects", "fr": "Prospects qualifiés", "ar": "عملاء محتملون مؤهَّلون" }, "metric": { "en": "prospects / month", "fr": "prospects / mois", "ar": "عميل محتمل / شهر" }, "hint": { "en": "Prospects with a high enough qualification score.", "fr": "Prospects ayant un score de qualification suffisant.", "ar": "العملاء المحتملون الحاصلون على نقاط تأهيل كافية." } },
     { "name": { "en": "Revenue", "fr": "Chiffre d'affaires", "ar": "رقم المبيعات" }, "metric": { "en": "amount / month", "fr": "€ / mois", "ar": "المبلغ / شهر" }, "hint": { "en": "Monthly revenue.", "fr": "Revenu mensuel.", "ar": "الإيرادات الشهرية." } }
   ],
   "workflows": ["client-acquisition", "content-week", "prospect-qualification", "competitor-watch", "roadmap-review"],
