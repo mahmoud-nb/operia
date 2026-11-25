@@ -1,7 +1,8 @@
 import { db } from './db'
 import { emit } from './bus'
-import { chat, nativeWebSearch, resolveModel, type Tier } from './gateway'
-import type { Block, ChatMessage, Effort, ToolDef } from './gateway/types'
+import { chat, nativeWebSearch, resolveModel, resolveRef, type Resolved, type Tier } from './gateway'
+import type { Block, ChatMessage, ChatRequest, Effort, ToolDef } from './gateway/types'
+import { GatewayError, PROVIDER_WIDE_ERRORS as PROVIDER_WIDE } from './gateway/types'
 import { allows } from './governance'
 import { LANGUAGE_NAMES, fail, t } from './i18n'
 import { connectorTools } from './mcp/client'
@@ -38,6 +39,10 @@ export interface RunOptions {
   maxIterations?: number
   effort?: Effort
   meta?: Record<string, any>
+  /** Impose un modèle (« fournisseur:modèle ») : escalade d'une étape jugée faible. */
+  modelRef?: string
+  /** Exécution refaite par escalade : run d'origine, modèle utilisé et note obtenue. */
+  escalatedFrom?: { runId: string, model: string, score: number }
 }
 
 export interface RunResult {
@@ -71,6 +76,7 @@ export function languageRule(language: string): string {
  */
 const RETRIEVAL_PURPOSES = new Set(['agent.step', 'orchestrator.turn', 'advisor.review'])
 
+
 function textOf(content: Block[]): string {
   return content.filter(b => b.type === 'text').map(b => (b as { text: string }).text).join('').trim()
 }
@@ -87,7 +93,17 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
   if (!agent.enabled) fail('errors.agentDisabled', { name: agent.name })
 
   const purpose = opts.purpose ?? 'agent.step'
-  const resolved = await resolveModel(agent.modelTier as Tier, agent.model)
+  let resolved: Resolved = (opts.modelRef ? await resolveRef(opts.modelRef, 'escalation', t('gateway.reasonEscalation')) : null)
+    ?? await resolveModel(agent.modelTier as Tier, agent.model)
+  // Chaîne de repli : modèles suivants du classement, utilisés si le fournisseur échoue.
+  const alternatives = [...(resolved.alternatives ?? [])]
+  const routing: Record<string, any> = {
+    strategy: resolved.strategy,
+    source: resolved.source,
+    ref: resolved.ref ?? `${resolved.provider.id}:${resolved.model}`,
+    fallbacks: [] as { from: string, to: string, code: string, error: string }[],
+    ...(opts.escalatedFrom ? { escalatedFrom: opts.escalatedFrom } : {}),
+  }
   // Recherche dans la mémoire : sources, livrables passés, décisions utiles à cette tâche.
   const retrieved = RETRIEVAL_PURPOSES.has(purpose)
     ? await contextFor(business, [opts.title, opts.task].filter(Boolean).join('\n')).catch(() => null)
@@ -108,6 +124,7 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
         retrieved?.titles.length ? t('runtime.retrieved', { n: retrieved.titles.length, titles: retrieved.titles.join(' · ') }) : '',
       ].filter(Boolean).join('\n'),
       input: opts.task.slice(0, 8000),
+      routing: routing as never,
     },
   })
   await emit('run.started', { id: run.id, agent: agent.slug, agentName: agent.name, purpose, title: opts.title ?? '', model: resolved.model }, { businessId: business.id, actor: `agent:${agent.slug}` })
@@ -119,9 +136,15 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
   const usage = { input: 0, output: 0, cost: 0 }
 
   const finish = async (status: 'done' | 'failed', output: string, error = ''): Promise<RunResult> => {
+    // Après un repli, l'exécution est attribuée au modèle qui a réellement travaillé.
+    const notes = (routing.fallbacks as any[]).map(f => t('runtime.fallback', { from: f.from, to: f.to, error: f.error }))
     await db().run.update({
       where: { id: run.id },
       data: {
+        provider: resolved.provider.id,
+        model: resolved.model,
+        routing: routing as never,
+        ...(notes.length ? { rationale: [run.rationale, ...notes].filter(Boolean).join('\n') } : {}),
         status,
         output,
         error,
@@ -213,6 +236,36 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       business: { name: business.name, activity: business.activity },
       ...opts.meta,
     }
+    /**
+     * Appel au modèle avec repli : si le fournisseur échoue (panne, limite de débit,
+     * clé refusée…), le modèle suivant de la chaîne reprend la conversation telle quelle.
+     */
+    const callModel = async (req: Omit<ChatRequest, 'model'>) => {
+      for (;;) {
+        try {
+          return await chat(resolved, req)
+        }
+        catch (failure: any) {
+          // Panne, clé refusée ou limite de débit touchent tout le fournisseur : on passe
+          // directement à un autre. Une erreur propre au modèle laisse essayer ses voisins.
+          if (failure instanceof GatewayError && PROVIDER_WIDE.has(failure.code)) {
+            const failed = resolved.provider.id
+            alternatives.splice(0, alternatives.length, ...alternatives.filter(a => a.provider.id !== failed))
+          }
+          const next = failure instanceof GatewayError && failure.code !== 'no_provider' && routing.fallbacks.length < 2 ? alternatives.shift() : undefined
+          if (!next) {
+            if (failure instanceof GatewayError) routing.providerError = failure.code
+            throw failure
+          }
+          const from = `${resolved.provider.id}:${resolved.model}`
+          const to = next.ref ?? `${next.provider.id}:${next.model}`
+          routing.fallbacks.push({ from, to, code: failure.code, error: String(failure.message ?? '').slice(0, 200) })
+          await emit('run.fallback', { runId: run.id, agent: agent.slug, from, to, code: failure.code }, { businessId: business.id })
+          resolved = next
+        }
+      }
+    }
+
     const effort: Effort = opts.effort ?? (agent.modelTier === 'fast' ? 'low' : agent.modelTier === 'reasoning' ? 'high' : 'medium')
     const maxIterations = opts.maxIterations ?? 12
 
@@ -222,7 +275,7 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       const closing = iteration === maxIterations
       if (closing) messages.push({ role: 'user', content: [{ type: 'text', text: 'Iteration limit reached: conclude now with your final deliverable, without calling any tool.' }] })
 
-      const response = await chat(resolved, { system, messages, tools: closing ? [] : toolDefs, effort, webSearch: useNativeSearch && !closing, meta })
+      const response = await callModel({ system, messages, tools: closing ? [] : toolDefs, effort, webSearch: useNativeSearch && !closing, meta })
       usage.input += response.usage.input + response.usage.cacheRead + response.usage.cacheWrite
       usage.output += response.usage.output
       usage.cost += response.cost

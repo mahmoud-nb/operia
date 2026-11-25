@@ -41,7 +41,13 @@ An agent does not name a specific model but a **tier**:
 - **Balanced** — writing, analysis, research.
 - **Fast** — sorting, extraction, repetitive tasks.
 
-You decide in *Settings* which model serves each tier, so switching provider does not require changing any agent. Each agent's page shows the model selected and why.
+In *Settings › Models*, you choose how Operia picks the model of each tier:
+
+- **Quality first** — the best model of the tier, whatever the price.
+- **Balanced** (recommended) — the cheapest model that has proven itself: good ratings from you and the orchestrator, few failures. A new model is judged on its first results.
+- **Economy** — free and local models first, then the cheapest ones.
+
+You can still pin a model to a tier, or set one on an agent. Two options make the work more reliable: **automatic fallback** (if a provider fails, the next model takes over the run) and **redoing weak steps** (a mission step scored low by the orchestrator is redone once with a more powerful model). Each run records which model worked and why; the advice points out possible savings and unstable providers.
 
 ## A tool that improves
 

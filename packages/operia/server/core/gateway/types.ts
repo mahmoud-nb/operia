@@ -63,6 +63,9 @@ export interface ProviderRuntime {
 }
 
 /** Erreur de fournisseur avec un message exploitable par l'utilisateur. */
+/** Erreurs qui concernent tout un fournisseur (panne, clé, débit), et pas la qualité d'un modèle. */
+export const PROVIDER_WIDE_ERRORS = new Set(['network', 'auth', 'permission', 'rate_limit'])
+
 export class GatewayError extends Error {
   constructor(message: string, public readonly code: string = 'provider_error', public readonly retryable = false) {
     super(message)

@@ -312,6 +312,9 @@ model Run {
   input        String   @default("")
   output       String   @default("")
   trace        Json     @default("[]")
+  // Choix du modèle : stratégie, source (agent, manuel, stratégie, escalade),
+  // replis sur un autre modèle après une panne, escalade d'une étape jugée faible.
+  routing      Json     @default("{}")
   error        String   @default("")
   inputTokens  Int      @default(0)
   outputTokens Int      @default(0)

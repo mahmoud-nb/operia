@@ -81,6 +81,8 @@ export default {
     agent_improve: "Révision d'un agent",
   },
   events: {
+    run_fallback: 'Repli sur un autre modèle',
+    run_escalated: 'Étape refaite avec un modèle plus puissant',
     outcome_scheduled: 'Résultat à mesurer programmé',
     outcome_due: 'Résultat à mesurer',
     outcome_recorded: 'Résultat enregistré',

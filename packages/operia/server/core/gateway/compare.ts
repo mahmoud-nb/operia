@@ -1,5 +1,7 @@
 import { db } from '../db'
 import { listProviders } from './index'
+import { routingUsage } from './plan'
+import { PROVIDER_WIDE_ERRORS } from './types'
 
 // Comparatif des modèles : tarifs, coût d'une exécution type dans cet espace de
 // travail, et ce qui a été observé dans le journal (coût, durée, échecs, qualité).
@@ -19,7 +21,7 @@ function mean(values: number[]): number | null {
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null
 }
 
-interface Observed {
+export interface Observed {
   runs: number
   failed: number
   avgCost: number | null
@@ -27,15 +29,31 @@ interface Observed {
   avgInput: number | null
   avgOutput: number | null
   rating: number | null
+  ratingCount: number
   autoScore: number | null
+  autoScoreCount: number
 }
 
-export async function compareModels() {
-  const providers = await listProviders()
+export interface UsageProfile {
+  input: number
+  output: number
+  runs: number
+  measured: boolean
+}
+
+let cached: { at: number, profile: UsageProfile, observed: Map<string, Observed> } | null = null
+
+/**
+ * Observations du journal sur 90 jours, tous business confondus : profil d'une
+ * exécution type et, par modèle (« fournisseur:modèle »), exécutions, échecs,
+ * coût, durée et notes. Mises en cache une minute (consultées à chaque exécution).
+ */
+export async function observations(): Promise<{ profile: UsageProfile, observed: Map<string, Observed> }> {
+  if (cached && Date.now() - cached.at < 60_000) return cached
   const since = new Date(Date.now() - DAYS * 86_400_000)
   const runs = await db().run.findMany({
     where: { startedAt: { gt: since }, provider: { not: 'simulation' } },
-    select: { provider: true, model: true, status: true, cost: true, durationMs: true, inputTokens: true, outputTokens: true, rating: true, autoScore: true },
+    select: { provider: true, model: true, status: true, cost: true, durationMs: true, inputTokens: true, outputTokens: true, rating: true, autoScore: true, routing: true },
   })
 
   // Profil d'une exécution type : médiane des exécutions réussies (robuste aux extrêmes).
@@ -52,20 +70,40 @@ export async function compareModels() {
   const observed = new Map<string, Observed>()
   for (const [key, list] of groups) {
     const ok = list.filter(r => r.status === 'done')
+    const ratings = list.filter(r => r.rating != null).map(r => r.rating!)
+    const scores = list.filter(r => r.autoScore != null).map(r => r.autoScore!)
     observed.set(key, {
       runs: list.length,
-      failed: list.filter(r => r.status === 'failed').length,
+      // Une panne du fournisseur (réseau, clé, débit) n'est pas imputée au modèle.
+      failed: list.filter(r => r.status === 'failed' && !PROVIDER_WIDE_ERRORS.has(String((r.routing as Record<string, any>)?.providerError ?? ''))).length,
       avgCost: mean(ok.map(r => r.cost)),
       avgDurationMs: mean(ok.map(r => r.durationMs)),
       avgInput: mean(ok.map(r => r.inputTokens)),
       avgOutput: mean(ok.map(r => r.outputTokens)),
-      rating: mean(list.filter(r => r.rating != null).map(r => r.rating!)),
-      autoScore: mean(list.filter(r => r.autoScore != null).map(r => r.autoScore!)),
+      rating: mean(ratings),
+      ratingCount: ratings.length,
+      autoScore: mean(scores),
+      autoScoreCount: scores.length,
     })
   }
+  cached = { at: Date.now(), profile, observed }
+  return cached
+}
 
-  const typical = (input: number | null, output: number | null) =>
-    input != null && output != null ? (profile.input * input + profile.output * output) / 1_000_000 : null
+/** À appeler quand une note change, pour que le routage en tienne compte sans attendre. */
+export function invalidateObservations(): void {
+  cached = null
+}
+
+/** Coût d'une exécution type ($) pour un modèle, ou null si son tarif est inconnu. */
+export function typicalCost(profile: UsageProfile, input: number | null | undefined, output: number | null | undefined): number | null {
+  return input != null && output != null ? (profile.input * input + profile.output * output) / 1_000_000 : null
+}
+
+export async function compareModels() {
+  const providers = await listProviders()
+  const { profile, observed } = await observations()
+  const typical = (input: number | null, output: number | null) => typicalCost(profile, input, output)
 
   const rows = []
   const listed = new Set<string>()
@@ -126,5 +164,7 @@ export async function compareModels() {
       observed: seen,
     })
   }
-  return { profile, days: DAYS, rows }
+  // Modèles retenus par le routage pour chaque niveau, et ceux qui servent de repli.
+  const usage = await routingUsage()
+  return { profile, days: DAYS, rows: rows.map(row => ({ ...row, chosenFor: usage[row.key]?.chosenFor ?? [], fallbackFor: usage[row.key]?.fallbackFor ?? [] })) }
 }

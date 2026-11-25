@@ -5,6 +5,7 @@ import { t, uiLocale } from '../i18n'
 import { anthropicChat, anthropicModels } from './anthropic'
 import { openaiChat, openaiModels } from './openai-compat'
 import { applyCatalogPrices, refreshPrices, withProvenance, type PriceSummary } from './prices'
+import type { CandidateStats, RoutingSource, Strategy } from './router'
 import { simulationChat } from './simulation'
 import type { ChatRequest, ChatResponse, ProviderRuntime } from './types'
 import { GatewayError } from './types'
@@ -18,7 +19,6 @@ export const TIERS: Tier[] = ['reasoning', 'balanced', 'fast']
 
 export const PRIORITY = ['anthropic', 'openai', 'google', 'mistral', 'deepseek', 'groq', 'openrouter', 'voyage', 'ollama', 'custom', 'simulation']
 
-const tierName = (tier: Tier) => t(`tiers.${tier}`)
 
 /** Crée les fournisseurs du catalogue au premier démarrage, et met à jour les modèles connus. */
 export async function seedProviders(): Promise<void> {
@@ -167,7 +167,19 @@ export interface Resolved {
   model: string
   info?: CatalogModel
   reason: string
+  /** Origine du choix : modèle imposé à l'agent, épinglé, stratégie, escalade, simulation. */
+  source?: RoutingSource
+  strategy?: Strategy
+  /** « fournisseur:modèle » */
+  ref?: string
+  providerName?: string
+  stats?: CandidateStats
+  /** Modèles de repli, dans l'ordre, si le fournisseur échoue. */
+  alternatives?: Resolved[]
 }
+
+export { DEFAULT_POLICY, STRATEGIES, escalationTarget, getPolicy, rank, resolveModel, resolveRef, setPolicy } from './router'
+export type { Candidate, RoutingPolicy, Strategy } from './router'
 
 type Routing = Partial<Record<Tier, string>> // "provider:model"
 
@@ -185,54 +197,6 @@ export async function usableProviders() {
     if (ready) usable.push({ row, runtime, models: row.models as unknown as CatalogModel[] })
   }
   return usable
-}
-
-function parseRef(ref: string): { provider: string, model: string } | null {
-  const index = ref.indexOf(':')
-  return index > 0 ? { provider: ref.slice(0, index), model: ref.slice(index + 1) } : null
-}
-
-/**
- * Choisit le modèle d'un agent : surcharge explicite > routage défini dans les
- * réglages > premier fournisseur réel disponible pour ce niveau > simulation.
- * La raison est rédigée dans la langue de l'interface.
- */
-export async function resolveModel(tier: Tier, override = ''): Promise<Resolved> {
-  const usable = await usableProviders()
-  const find = (ref: string) => {
-    const parsed = parseRef(ref)
-    const entry = parsed && usable.find(u => u.row.id === parsed.provider)
-    if (!parsed || !entry) return null
-    return { provider: entry.runtime, model: parsed.model, info: entry.models.find(m => m.id === parsed.model) }
-  }
-
-  if (override) {
-    const hit = find(override)
-    if (hit) return { ...hit, reason: t('gateway.reasonOverride') }
-  }
-
-  const routing = await getRouting()
-  if (routing[tier]) {
-    const hit = find(routing[tier]!)
-    if (hit) return { ...hit, reason: t('gateway.reasonRouting', { tier: tierName(tier) }) }
-  }
-
-  for (const entry of usable) {
-    if (entry.runtime.kind === 'simulation') continue
-    const model = entry.models.find(m => m.tier === tier) ?? entry.models.find(m => m.tier === 'balanced') ?? entry.models[0]
-    if (model) {
-      return {
-        provider: entry.runtime,
-        model: model.id,
-        info: model,
-        reason: t('gateway.reasonBest', { tier: tierName(tier), provider: entry.row.name }),
-      }
-    }
-  }
-
-  const simulation = usable.find(u => u.runtime.kind === 'simulation')
-  if (simulation) return { provider: simulation.runtime, model: 'simulation', info: simulation.models[0], reason: t('gateway.reasonSimulation') }
-  throw new GatewayError(t('errors.noProvider'), 'no_provider')
 }
 
 export async function hasRealProvider(): Promise<boolean> {

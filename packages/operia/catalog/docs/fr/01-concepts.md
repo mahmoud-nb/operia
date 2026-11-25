@@ -41,7 +41,13 @@ Un agent ne désigne pas un modèle précis mais un **niveau** :
 - **Équilibré** — rédaction, analyse, recherche.
 - **Rapide** — tri, extraction, tâches répétitives.
 
-Vous décidez dans *Réglages* quel modèle sert chaque niveau. Changer de fournisseur ne demande donc de modifier aucun agent. La fiche de chaque agent indique le modèle retenu et pourquoi.
+Dans *Réglages › Modèles*, vous choisissez comment Operia sélectionne le modèle de chaque niveau :
+
+- **Qualité d'abord** — le meilleur modèle du niveau, quel que soit son prix.
+- **Équilibrée** (recommandée) — le modèle le moins cher parmi ceux qui ont fait leurs preuves : bonnes notes de votre part et de l'orchestrateur, peu d'échecs. Un nouveau modèle est jugé sur ses premiers résultats.
+- **Économie** — les modèles gratuits et locaux d'abord, puis les moins chers.
+
+Vous pouvez toujours épingler un modèle sur un niveau, ou l'imposer à un agent. Deux options fiabilisent le travail : le **repli automatique** (si un fournisseur échoue, le modèle suivant reprend l'exécution) et la **reprise des étapes faibles** (une étape de mission mal notée par l'orchestrateur est refaite une fois avec un modèle plus puissant). Chaque exécution indique quel modèle a travaillé et pourquoi ; les conseils signalent les économies possibles et les fournisseurs instables.
 
 ## Un outil qui s'améliore
 

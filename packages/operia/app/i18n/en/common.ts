@@ -80,6 +80,8 @@ export default {
     agent_improve: 'Agent revision',
   },
   events: {
+    run_fallback: 'Fallback to another model',
+    run_escalated: 'Step redone with a stronger model',
     outcome_scheduled: 'Result to measure scheduled',
     outcome_due: 'Result to measure',
     outcome_recorded: 'Result recorded',

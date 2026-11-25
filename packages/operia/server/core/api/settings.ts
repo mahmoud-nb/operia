@@ -4,7 +4,9 @@ import { encrypt, mask, decrypt } from '../crypto'
 import { db, getSetting, setSetting } from '../db'
 import { emit } from '../bus'
 import { LOCAL_MODEL, embeddingOptions, getEmbeddingSetting, resolveEmbedding, setEmbeddingSetting } from '../embeddings'
-import { compareModels } from '../gateway/compare'
+import { compareModels, invalidateObservations } from '../gateway/compare'
+import { routingPlan } from '../gateway/plan'
+import { setPolicy } from '../gateway/router'
 import { scheduleAll } from '../search'
 import { TIERS, getRouting, listProviders, setRouting, testProvider, updateProvider } from '../gateway'
 import { LEVELS } from '../governance'
@@ -47,6 +49,19 @@ export function registerSettings(r: Router): void {
   r.put('/routing', h(async ({ body }) => {
     await setRouting(body ?? {})
     return getRouting()
+  }))
+
+  // Choix des modèles : stratégie, repli, escalade, et ce qu'Operia retient pour chaque niveau.
+  r.get('/routing/plan', h(() => {
+    invalidateObservations()
+    return routingPlan()
+  }))
+
+  r.put('/routing/policy', h(async ({ body }) => {
+    await setPolicy(body ?? {})
+    // Les conseils (économies possibles, fournisseur unique…) dépendent de la stratégie.
+    for (const business of await db().business.findMany({ select: { id: true } })) await emit('provider.updated', { id: 'routing' }, { businessId: business.id, actor: 'user' })
+    return routingPlan()
   }))
 
   // ───────────── Recherche sémantique (embeddings) ─────────────

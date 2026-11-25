@@ -76,7 +76,24 @@ const server = http.createServer((req, res) => {
 
     if (url.endsWith('/chat/completions')) {
       log.push({ api: 'openai', url, model: body.model, auth: req.headers.authorization, tools: (body.tools ?? []).map(t => t.function.name), roles: body.messages.map(m => m.role), max_tokens: body.max_tokens, max_completion_tokens: body.max_completion_tokens })
+      // Modèle toujours en panne : sert à vérifier le repli automatique.
+      if (body.model === 'fake-broken') {
+        res.writeHead(503, { 'content-type': 'application/json' })
+        return res.end(JSON.stringify({ error: { message: 'fake-broken is unavailable' } }))
+      }
       res.writeHead(200, { 'content-type': 'application/json' })
+      // Consolidation d'une mission : l'orchestrateur juge chaque étape faible (escalade).
+      if ((body.tools ?? []).some(t => t.function.name === 'step_review') && !hasToolResult(body.messages)) {
+        const text = body.messages.filter(m => m.role === 'user').map(m => (typeof m.content === 'string' ? m.content : '')).join('\n')
+        const ids = [...text.matchAll(/task id: ([a-z0-9]+)/g)].map(m => m[1])
+        if (ids.length) {
+          return res.end(JSON.stringify({
+            model: body.model,
+            choices: [{ finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: ids.map((id, i) => ({ id: `call_review_${i}`, type: 'function', function: { name: 'step_review', arguments: JSON.stringify({ task_id: id, score: 1, comment: 'Too vague.' }) } })) } }],
+            usage: { prompt_tokens: 800, completion_tokens: 40 },
+          }))
+        }
+      }
       const canSearch = (body.tools ?? []).some(t => t.function.name === 'memory_search')
       if (!hasToolResult(body.messages) && canSearch) {
         return res.end(JSON.stringify({

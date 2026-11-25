@@ -87,9 +87,14 @@ export default {
     modelReason: 'النموذج: {reason}',
     truncated: 'إجابة مقتطعة: بلغت حدّ الطول المسموح.',
     retrieved: 'مقتطفات من الذاكرة قُدّمت ({n}): {titles}',
+    fallback: 'بديل: فشل {from} ({error})، فتولّى {to} المهمة.',
   },
   outcomes: {
     emptyMetrics: 'أدخل رقمًا واحدًا على الأقل، أو أشر إلى أن النتيجة لا يمكن قياسها.',
+  },
+  routing: {
+    invalidStrategy: 'استراتيجية غير معروفة.',
+    simulation: 'محاكاة دون اتصال',
   },
   prices: {
     unreachable: 'تعذّر الوصول إلى فهرس الأسعار (HTTP {status}).',
@@ -224,6 +229,14 @@ export default {
     reasonRouting: 'توجيه محدد في الإعدادات لمستوى «{tier}».',
     reasonBest: 'أفضل نموذج من مستوى «{tier}» متاح لدى {provider}.',
     reasonSimulation: 'لم يُضبط أي مزوّد ذكاء اصطناعي: وضع المحاكاة.',
+    reasonBalanced: 'النموذج المجرَّب الأقل تكلفة في مستوى «{tier}».',
+    reasonBalancedPresumed: 'النموذج الأقل تكلفة في مستوى «{tier}»، ويُحكم عليه من نتائجه الأولى.',
+    reasonEconomy: 'النموذج الأقل تكلفة في مستوى «{tier}».',
+    reasonFree: 'نموذج مجاني ({provider}).',
+    reasonUnknownPrice: 'لا يوجد سعر معروف للمقارنة: أول نموذج متاح ({provider}).',
+    reasonOtherTier: 'لا يتوفر نموذج من هذا المستوى: يُستخدم نموذج من مستوى «{tier}».',
+    reasonFallback: 'نموذج بديل.',
+    reasonEscalation: 'نموذج أقوى، لإعادة خطوة اعتُبرت ضعيفة.',
     refused: 'رفض النموذج الإجابة{category}.',
     authInvalid: 'رفض {provider} مفتاح API.',
     permission: 'رفض {provider} الوصول: {detail}',
@@ -302,6 +315,9 @@ export default {
     revisionApproval: 'مراجعة تعليمات الوكيل {name}',
     revisionCheck1: 'الإصدار الحالي محفوظ: يمكن التراجع من صفحة الوكيل',
     revisionCheck2: 'مبني على {n} من الملاحظات المسجلة',
+    escalationReason: 'أُعيدت الخطوة بنموذج أقوى: حصلت النتيجة السابقة على {score}/5 مع {model}.',
+    escalated: 'أُعيدت الخطوة «{step}» (التقييم {score}/5 مع {from}) باستخدام {to}.',
+    escalatedSummary: 'خطوات أُعيدت بنموذج أقوى: {steps}.',
   },
   advisor: {
     gapTitle: 'معلومة ناقصة: {label}',
@@ -336,6 +352,26 @@ export default {
       title: 'منشورات {best} أفضل أداءً بـ {ratio} مرات من منشورات {worst}',
       detail: 'فكّر في تركيز الجهد على {best} ومراجعة الزوايا المستخدمة على {worst} (أو اختيار هذه القناة).',
       why: '{best}: {bestAvg} تفاعل في المتوسط على {bestN} منشورات؛ {worst}: {worstAvg} على {worstN}.',
+    },
+    routingSavings: {
+      title: 'توفير ممكن في مستوى {tier}',
+      detail: 'يحصل {cheap} على تقييمات قريبة من {current} ({q1}/5 مقابل {q2}/5) بتكلفة أقل بـ {ratio} مرات لكل عملية تنفيذ. انتقل إلى الاستراتيجية المتوازنة، أو ثبّت {cheap} لهذا المستوى.',
+      why: 'استنادًا إلى {n1} و{n2} من التقييمات الموزونة؛ تنفيذ نموذجي {c1} مقابل {c2}.',
+    },
+    unstableProvider: {
+      title: 'فشل {name} {n} مرات هذا الأسبوع',
+      detail: 'انتقل Operia في كل مرة إلى نموذج آخر، فاستمر العمل. تحقّق من مفتاح {name} ورصيده وحدود معدل الطلبات.',
+      why: 'عمليات التبديل التلقائي هذا الأسبوع: {n}.',
+    },
+    singleProvider: {
+      title: 'أضف مزوّد ذكاء اصطناعي ثانيًا',
+      detail: 'فشلت عمليات تنفيذ لأن المزوّد الوحيد المضبوط كان غير متاح. مع مزوّد ثانٍ (ولو اقتصادي مثل DeepSeek)، ينتقل Operia تلقائيًا أثناء الانقطاع.',
+      why: 'عمليات تنفيذ توقفت بسبب خطأ من المزوّد هذا الأسبوع: {n}.',
+    },
+    frequentEscalations: {
+      title: '{model} غير كافٍ في أحيان كثيرة',
+      detail: 'اضطُرّ إلى إعادة {n} خطوات أُنتجت بـ {model} باستخدام نموذج أقوى. ثبّت نموذجًا آخر لهذا المستوى، أو اختر استراتيجية الجودة أولًا.',
+      why: 'عمليات التصعيد خلال 30 يومًا: {n}.',
     },
     missingPrices: {
       title: 'نماذج مستخدمة دون سعر: {n}',

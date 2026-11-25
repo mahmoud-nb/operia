@@ -34,7 +34,13 @@ const tabs = computed(() => [
   { id: 'workspace', label: t('settings.tabs.workspace') },
 ])
 const ready = (p: any) => p.enabled && (p.hasKey || p.keyless)
-const options = computed(() => data.value.providers.filter(ready).flatMap((p: any) => p.models.map((m: any) => ({ value: `${p.id}:${m.id}`, label: `${p.name} — ${m.label}`, tier: m.tier }))))
+// Choix des modèles (stratégie, repli, escalade) : composant dédié, rechargé quand un fournisseur change.
+const routingPanel = ref<{ load: () => Promise<void> } | null>(null)
+
+function openProviderById(id: string) {
+  const provider = data.value.providers.find((p: any) => p.id === id)
+  if (provider) open(provider)
+}
 const FIELDS = ['name', 'brand', 'tagline', 'website', 'country'] as const
 const LONG = ['activity', 'mission', 'vision', 'values'] as const
 const BUSINESS_LANGUAGES = ['en', 'fr', 'ar', 'es', 'de']
@@ -47,7 +53,7 @@ async function load() {
   settings.value = await api('/settings')
   if (currentId.value) identity.value = await api('/business')
   if (selected.value) open(data.value.providers.find((p: any) => p.id === selected.value.id))
-  await loadEmbeddings()
+  await Promise.all([loadEmbeddings(), routingPanel.value?.load()])
 }
 
 /** Valeur du sélecteur : 'auto', 'local', un modèle du catalogue, ou '__other' pour une référence libre. */
@@ -224,10 +230,6 @@ async function removeKey() {
   await Promise.all([load(), refresh()])
 }
 
-async function setRoute(tier: string, value: string) {
-  data.value.routing = await api('/routing', { method: 'PUT', body: { ...data.value.routing, [tier]: value } })
-  toast(t('settings.routingSaved'), 'success')
-}
 
 async function saveIdentity() {
   await api('/business', { method: 'PATCH', body: identity.value })
@@ -280,21 +282,7 @@ watch(currentId, load)
     </template>
 
     <template v-else-if="tab === 'models'">
-      <section class="card mb-6 p-4">
-        <h2 class="text-sm font-semibold">{{ t('settings.routing') }}</h2>
-        <p class="muted mb-3 text-sm">{{ t('settings.routingHint') }}</p>
-        <div class="grid gap-3 md:grid-cols-3">
-          <div v-for="tier in data.tierOrder" :key="tier" class="rounded-lg p-3" style="background: var(--surface-2)">
-            <label class="block text-sm font-semibold" :for="`route-${tier}`">{{ tierLabel(tier) }}</label>
-            <p class="muted mb-2 text-xs">{{ t(`tiers.${tier}.use`) }}</p>
-            <select :id="`route-${tier}`" class="input" :value="data.routing[tier] ?? ''" @change="setRoute(tier, ($event.target as HTMLSelectElement).value)">
-              <option value="">{{ t('settings.automatic') }}</option>
-              <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}{{ option.tier === tier ? ' ★' : '' }}</option>
-            </select>
-          </div>
-        </div>
-        <p class="muted mt-2 text-xs">{{ t('settings.routingLegend') }}</p>
-      </section>
+      <RoutingPanel ref="routingPanel" class="mb-6" @open-provider="openProviderById" @open-tab="tab = $event" />
 
       <!-- Recherche sémantique dans la mémoire -->
       <section v-if="embeddings" class="card mb-6 p-4">
@@ -384,6 +372,10 @@ watch(currentId, load)
                 <td class="py-2 pe-3">
                   <button type="button" class="text-start font-medium hover:underline" dir="ltr" @click="openProviderOf(row)">{{ row.label }}</button>
                   <p class="muted text-[11px]">{{ row.providerName }}<template v-if="!row.available"> · {{ t('settings.compare.unavailable') }}</template></p>
+                  <p v-if="row.chosenFor?.length || row.fallbackFor?.length" class="mt-1 flex flex-wrap gap-1">
+                    <span v-if="row.chosenFor?.length" class="rounded-full bg-brand-500/10 px-2 py-0.5 text-[10px] font-medium text-brand-700 dark:text-brand-300">{{ t('settings.compare.chosenFor', { tiers: row.chosenFor.map((tier: string) => tierLabel(tier)).join(', ') }) }}</span>
+                    <span v-if="row.fallbackFor?.length" class="muted rounded-full px-2 py-0.5 text-[10px]" style="background: var(--surface-2)">{{ t('settings.compare.fallbackFor', { tiers: row.fallbackFor.map((tier: string) => tierLabel(tier)).join(', ') }) }}</span>
+                  </p>
                 </td>
                 <td class="py-2 pe-3 text-xs">{{ row.tier ? tierLabel(row.tier) : '—' }}</td>
                 <td class="whitespace-nowrap py-2 pe-3 text-end tabular-nums">{{ price(row.in) }}</td>

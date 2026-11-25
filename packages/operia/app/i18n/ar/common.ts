@@ -81,6 +81,8 @@ export default {
     agent_improve: 'مراجعة وكيل',
   },
   events: {
+    run_fallback: 'التبديل إلى نموذج آخر',
+    run_escalated: 'إعادة خطوة بنموذج أقوى',
     outcome_scheduled: 'جدولة نتيجة للقياس',
     outcome_due: 'نتيجة بانتظار القياس',
     outcome_recorded: 'تسجيل نتيجة',

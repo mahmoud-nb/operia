@@ -1,7 +1,8 @@
 import { db } from './db'
 import { emit } from './bus'
 import { resolveEmbedding } from './embeddings'
-import { hasRealProvider } from './gateway'
+import { TIERS, hasRealProvider, rank, resolveModel } from './gateway'
+import { candidates } from './gateway/router'
 import { t, tl } from './i18n'
 import { completeness } from './memory'
 import { channelStats, outcomeStatsByAgent } from './outcomes'
@@ -135,6 +136,81 @@ async function detect(businessId: string): Promise<Finding[]> {
         action: { type: 'open', to: '/approvals?tab=results' },
       })
     }
+  }
+
+  // ── Choix des modèles : économies possibles, fournisseurs instables, escalades ──
+  const models = await candidates()
+  const label = (ref: string) => {
+    const hit = models.find(c => c.ref === ref)
+    return hit ? `${hit.info.label || hit.model} (${hit.providerName})` : ref
+  }
+  for (const tier of TIERS) {
+    const chosen = await resolveModel(tier).catch(() => null)
+    const current = chosen?.stats
+    if (!chosen || !current?.proven || current.typicalCost == null || current.typicalCost === 0) continue
+    // Un modèle éprouvé, de qualité comparable, nettement moins cher pour le même niveau.
+    const cheaper = rank(models, tier, 'balanced').find(c => c.tier === tier && c.ref !== chosen.ref && c.stats.proven
+      && c.stats.quality >= current.quality - 0.3 && c.stats.typicalCost != null && c.stats.typicalCost <= current.typicalCost! * 0.7)
+    if (cheaper) {
+      const ratio = Math.round((current.typicalCost / Math.max(cheaper.stats.typicalCost!, 1e-9)) * 10) / 10
+      findings.push({
+        fingerprint: `cost:savings:${tier}:${cheaper.ref}`,
+        kind: 'cost',
+        priority: 2,
+        ...texts('routingSavings', {
+          title: { tier: t(`tiers.${tier}`) },
+          detail: { cheap: label(cheaper.ref), current: label(chosen.ref!), q1: cheaper.stats.quality.toFixed(1), q2: current.quality.toFixed(1), ratio },
+          why: { n1: cheaper.stats.evidence, n2: current.evidence, c1: `$${cheaper.stats.typicalCost!.toPrecision(2)}`, c2: `$${current.typicalCost.toPrecision(2)}` },
+        }),
+        action: { type: 'open', to: '/settings?tab=models' },
+      })
+    }
+  }
+  const recent = await db().run.findMany({
+    where: { businessId, startedAt: { gt: new Date(now - 30 * DAY) } },
+    select: { routing: true, startedAt: true },
+  })
+  const weekRouting = recent.filter(r => r.startedAt.getTime() > now - 7 * DAY).map(r => (r.routing ?? {}) as Record<string, any>)
+  const failures = new Map<string, number>()
+  for (const routing of weekRouting) for (const fallback of routing.fallbacks ?? []) {
+    const provider = String(fallback.from).split(':')[0]!
+    failures.set(provider, (failures.get(provider) ?? 0) + 1)
+  }
+  for (const [provider, count] of failures) {
+    if (count < 3) continue
+    const name = models.find(c => c.provider.id === provider)?.providerName ?? provider
+    findings.push({
+      fingerprint: `risk:unstable:${provider}`,
+      kind: 'risk',
+      priority: 2,
+      ...texts('unstableProvider', { title: { name, n: count }, detail: { name }, why: { n: count } }),
+      action: { type: 'open', to: '/settings?tab=models' },
+    })
+  }
+  const providerErrors = weekRouting.filter(r => r.providerError).length
+  if (providerErrors >= 2 && new Set(models.map(c => c.provider.id)).size <= 1) {
+    findings.push({
+      fingerprint: 'risk:single-provider',
+      kind: 'risk',
+      priority: 2,
+      ...texts('singleProvider', { why: { n: providerErrors } }),
+      action: { type: 'open', to: '/settings?tab=models' },
+    })
+  }
+  const escalations = new Map<string, number>()
+  for (const run of recent) {
+    const from = ((run.routing ?? {}) as Record<string, any>).escalatedFrom?.model
+    if (from) escalations.set(from, (escalations.get(from) ?? 0) + 1)
+  }
+  for (const [ref, count] of escalations) {
+    if (count < 3) continue
+    findings.push({
+      fingerprint: `improvement:escalations:${ref}`,
+      kind: 'improvement',
+      priority: 2,
+      ...texts('frequentEscalations', { title: { model: label(ref) }, detail: { model: label(ref), n: count }, why: { n: count } }),
+      action: { type: 'open', to: '/settings?tab=models' },
+    })
   }
 
   // ── Coûts invisibles : modèles utilisés sans tarif ──

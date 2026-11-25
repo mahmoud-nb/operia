@@ -86,9 +86,14 @@ export default {
     modelReason: 'Model: {reason}',
     truncated: 'Response truncated: the length limit was reached.',
     retrieved: 'Memory excerpts provided ({n}): {titles}',
+    fallback: 'Fallback: {from} failed ({error}), {to} took over.',
   },
   outcomes: {
     emptyMetrics: 'Enter at least one figure, or mark the result as not measurable.',
+  },
+  routing: {
+    invalidStrategy: 'Unknown strategy.',
+    simulation: 'Offline simulation',
   },
   prices: {
     unreachable: 'Price catalogue unreachable (HTTP {status}).',
@@ -223,6 +228,14 @@ export default {
     reasonRouting: 'Routing set in the settings for the "{tier}" tier.',
     reasonBest: 'Best "{tier}" model available from {provider}.',
     reasonSimulation: 'No AI provider configured: simulation mode.',
+    reasonBalanced: 'Lowest-cost proven model for the "{tier}" tier.',
+    reasonBalancedPresumed: 'Lowest-cost model for the "{tier}" tier, judged on its first results.',
+    reasonEconomy: 'Lowest-cost model for the "{tier}" tier.',
+    reasonFree: 'Free model ({provider}).',
+    reasonUnknownPrice: 'No price known to compare: first available model ({provider}).',
+    reasonOtherTier: 'No model of this tier is available: a "{tier}" model is used.',
+    reasonFallback: 'Fallback model.',
+    reasonEscalation: 'More powerful model, to redo a step judged weak.',
     refused: 'The model declined to answer{category}.',
     authInvalid: 'API key rejected by {provider}.',
     permission: '{provider} refused access: {detail}',
@@ -301,6 +314,9 @@ export default {
     revisionApproval: 'Revise the instructions of the agent {name}',
     revisionCheck1: 'Current version kept: you can roll back from the agent page',
     revisionCheck2: 'Based on {n} recorded piece(s) of feedback',
+    escalationReason: 'Step redone with a more powerful model: the previous result was scored {score}/5 with {model}.',
+    escalated: 'The step "{step}" (scored {score}/5 with {from}) was redone with {to}.',
+    escalatedSummary: 'Steps redone with a more powerful model: {steps}.',
   },
   advisor: {
     gapTitle: 'Missing information: {label}',
@@ -335,6 +351,26 @@ export default {
       title: '{best} posts perform {ratio} times better than {worst} posts',
       detail: 'Consider putting more effort into {best} and reviewing the angles used on {worst} (or the choice of that channel).',
       why: '{best}: {bestAvg} interactions on average over {bestN} posts; {worst}: {worstAvg} over {worstN} posts.',
+    },
+    routingSavings: {
+      title: 'Possible saving on the {tier} tier',
+      detail: '{cheap} gets ratings close to {current} ({q1}/5 vs {q2}/5) for {ratio} times less per run. Switch the strategy to Balanced, or pin {cheap} for this tier.',
+      why: 'Based on {n1} and {n2} weighted ratings; typical run {c1} vs {c2}.',
+    },
+    unstableProvider: {
+      title: '{name} failed {n} times this week',
+      detail: 'Operia switched to another model each time, so the work went on. Check the key, the credit and the rate limits of {name}.',
+      why: 'Automatic fallbacks this week: {n}.',
+    },
+    singleProvider: {
+      title: 'Add a second AI provider',
+      detail: 'Runs failed because the only configured provider was unavailable. With a second provider (even a cheap one such as DeepSeek), Operia switches automatically during an outage.',
+      why: 'Runs stopped by a provider error this week: {n}.',
+    },
+    frequentEscalations: {
+      title: '{model} is often not good enough',
+      detail: '{n} steps produced with {model} had to be redone with a more powerful model. Pin another model for this tier, or choose the Quality first strategy.',
+      why: 'Escalations over 30 days: {n}.',
     },
     missingPrices: {
       title: 'Models used without a price: {n}',

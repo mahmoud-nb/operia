@@ -37,8 +37,11 @@ let reply = await ask('Qui sont nos clients cibles ?')
 let run = await api('GET', `/runs/${reply.runId}`)
 console.log('\n[anthropic] réponse :', reply.kind, '|', reply.text)
 console.log('[anthropic] run :', { provider: run.provider, model: run.model, status: run.status, in: run.inputTokens, out: run.outputTokens, cost: run.cost, tools: run.trace.map(t => `${t.tool}${t.error ? '(err)' : ''}`) })
-const expected = ((1200 * 4 + 300 * 4 * 0.1 + 40 * 20) + (1200 * 4 + 300 * 4 * 0.1 + 80 * 20)) / 1e6
+// Coût attendu au tarif du modèle effectivement retenu par le routage.
+const price = (await api('GET', '/providers')).providers.find(p => p.id === 'anthropic').models.find(m => m.id === run.model)
+const expected = ((1200 * price.in + 300 * price.in * 0.1 + 40 * price.out) + (1200 * price.in + 300 * price.in * 0.1 + 80 * price.out)) / 1e6
 console.log('[anthropic] coût attendu :', expected, '→', Math.abs(run.cost - expected) < 1e-9 ? 'OK' : 'ÉCART')
+if (Math.abs(run.cost - expected) >= 1e-9) throw new Error('coût Anthropic inattendu')
 const recommendation = (await api('GET', '/agents')).models
 console.log('[anthropic] modèles par agent :', Object.fromEntries(Object.entries(recommendation).slice(0, 4).map(([k, v]) => [k, v.model])))
 
@@ -99,6 +102,55 @@ const hits = await api('GET', `/memory/search?q=${encodeURIComponent('how expens
 console.log('[embeddings] recherche par le sens :', hits.slice(0, 3).map(h => `${h.kind}:${h.match}:${h.title}`))
 if (hits[0]?.title !== 'Pro plan' || hits[0]?.match !== 'semantic') throw new Error('la recherche sémantique ne trouve pas l’offre')
 await api('PUT', '/embeddings', { model: 'auto' })
+
+// ── Choix des modèles : stratégies, repli automatique, escalade d'une étape faible ──
+const must = (condition, message) => { if (!condition) throw new Error(message) }
+const chosen = (plan, tier) => plan.tiers.find(t => t.tier === tier).chosen
+await api('PUT', '/routing', { reasoning: '', balanced: '', fast: '' })
+await api('PATCH', '/providers/custom', {
+  models: [
+    { id: 'fake-large', label: 'fake-large', tier: 'reasoning', in: 3, out: 9 },
+    { id: 'fake-mini', label: 'fake-mini', tier: 'balanced', in: 0.5, out: 1 },
+    { id: 'fake-broken', label: 'fake-broken', tier: 'balanced', in: 0.1, out: 0.2 },
+  ],
+})
+let plan = await api('PUT', '/routing/policy', { strategy: 'quality', fallback: true, escalation: false })
+const quality = chosen(plan, 'balanced')
+plan = await api('PUT', '/routing/policy', { strategy: 'balanced' })
+const balanced = chosen(plan, 'balanced')
+console.log('\n[routage] niveau équilibré :', { qualité: quality.model, équilibrée: balanced.model, raison: balanced.reason, repli: plan.tiers.find(t => t.tier === 'balanced').alternatives.map(a => a.model) })
+must(quality.model === 'fake-mini' && balanced.model === 'fake-broken', 'les stratégies devraient retenir des modèles différents')
+console.log('[routage] conseils :', plan.hints.map(h => h.id))
+
+// Repli : le modèle épinglé est en panne, le suivant prend le relais dans la même exécution.
+await api('PUT', '/routing', { reasoning: 'custom:fake-broken', balanced: '', fast: '' })
+reply = await ask('Quels sont nos concurrents ?')
+run = await api('GET', `/runs/${reply.runId}`)
+console.log('[routage] repli :', { status: run.status, modèle: `${run.provider}:${run.model}`, replis: run.routing.fallbacks })
+must(run.status === 'done' && run.model !== 'fake-broken' && run.routing.fallbacks[0]?.from === 'custom:fake-broken', 'le repli automatique n’a pas pris le relais')
+await api('PUT', '/routing', { reasoning: '', balanced: '', fast: '' })
+
+// Escalade : l'orchestrateur juge les étapes faibles (1/5), elles sont refaites avec un modèle plus puissant.
+await api('PATCH', '/providers/custom', {
+  models: [
+    { id: 'fake-large', label: 'fake-large', tier: 'reasoning', in: 3, out: 9 },
+    { id: 'fake-mini', label: 'fake-mini', tier: 'balanced', in: 0.5, out: 1 },
+  ],
+})
+await api('PUT', '/routing/policy', { escalation: true, escalateBelow: 2 })
+const mission = await api('POST', '/workflows/prospect-qualification/start', { params: { prospect: 'Exemple Escalade SA' } })
+await api('POST', `/missions/${mission.id}/approve`)
+let finished
+for (let i = 0; i < 60; i++) {
+  await sleep(700)
+  finished = await api('GET', `/missions/${mission.id}`)
+  if (['done', 'failed'].includes(finished.status)) break
+}
+const steps = await Promise.all(finished.runs.filter(r => r.purpose === 'agent.step').map(r => api('GET', `/runs/${r.id}`)))
+const escalations = steps.filter(r => r.routing?.escalatedFrom)
+console.log('[routage] escalade :', { mission: finished.status, étapes: steps.map(r => `${r.model}${r.autoScore != null ? ` (${r.autoScore}/5)` : ''}${r.routing?.escalatedFrom ? ' ← escalade' : ''}`) })
+must(finished.status === 'done' && escalations.length >= 1 && escalations.every(r => r.model === 'fake-large' && r.routing.source === 'escalation'), 'les étapes faibles n’ont pas été refaites avec un modèle plus puissant')
+await api('PUT', '/routing/policy', { strategy: 'balanced', escalation: false, fallback: true })
 
 await api('PATCH', '/providers/custom', { apiKey: '', baseUrl: '', enabled: false, models: [] })
 

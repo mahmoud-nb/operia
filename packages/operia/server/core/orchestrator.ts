@@ -5,12 +5,13 @@ import { catalog, type CatalogWorkflow } from './catalog'
 import { db } from './db'
 import { emit } from './bus'
 import type { ChatMessage } from './gateway/types'
+import { escalationTarget, getPolicy, type Tier } from './gateway'
 import { createApproval } from './governance'
 import { fail, t, tl } from './i18n'
 import { completeness } from './memory'
 import { outcomeFeedback } from './outcomes'
 import { outputsDir } from './paths'
-import { runAgent } from './runtime'
+import { runAgent, type RunOptions } from './runtime'
 import type { ToolImpl } from './tools'
 
 // L'orchestrateur : seul interlocuteur de l'utilisateur.
@@ -207,6 +208,71 @@ function saveDeliverable(code: string, mission: { title: string, createdAt: Date
   }
 }
 
+type MissionRow = Awaited<ReturnType<ReturnType<typeof db>['mission']['findUniqueOrThrow']>>
+type TaskRow = Awaited<ReturnType<ReturnType<typeof db>['task']['findMany']>>[number]
+
+/** Exécution d'une étape : consigne, contexte de la mission et livrables des étapes précédentes. */
+function stepOptions(businessId: string, mission: MissionRow, task: TaskRow, outputs: { title: string, agent: string, output: string }[]): RunOptions {
+  const previous = outputs.map((o, i) => `### Step ${i + 1} — ${o.title} (${o.agent})\n${o.output.slice(0, 4000)}`).join('\n\n')
+  return {
+    businessId,
+    agentSlug: task.agentSlug,
+    title: task.title,
+    task: [`# ${task.title}`, task.description, task.expected && `Expected result: ${task.expected}`].filter(Boolean).join('\n\n'),
+    context: [`Mission: ${mission.title}`, `Objective: ${mission.objective}`, previous && `Results of the previous steps:\n\n${previous}`].filter(Boolean).join('\n'),
+    skillSlug: task.skillSlug || undefined,
+    missionId: mission.id,
+    taskId: task.id,
+    conversationId: mission.conversationId,
+    rationale: task.why,
+  }
+}
+
+/**
+ * Escalade : une étape que l'orchestrateur a jugée faible (note ≤ seuil) est refaite
+ * avec un modèle plus puissant, une seule fois. Le livrable est remplacé si la
+ * nouvelle exécution réussit. Désactivée par défaut : elle double le coût de l'étape.
+ */
+async function escalateWeakSteps(business: { id: string, code: string, language: string }, mission: MissionRow, tasks: TaskRow[]): Promise<TaskRow[]> {
+  const policy = await getPolicy()
+  if (!policy.escalation) return []
+  const runs = await db().run.findMany({
+    where: { missionId: mission.id, purpose: 'agent.step', status: 'done', autoScore: { lte: policy.escalateBelow } },
+    orderBy: { startedAt: 'desc' },
+  })
+  const latest = new Map<string, (typeof runs)[number]>()
+  for (const run of runs) if (run.taskId && !latest.has(run.taskId)) latest.set(run.taskId, run)
+
+  const escalated: TaskRow[] = []
+  for (const [taskId, run] of latest) {
+    if ((run.routing as Record<string, any>)?.escalatedFrom) continue
+    const index = tasks.findIndex(t => t.id === taskId)
+    const task = tasks[index]
+    if (!task) continue
+    const agent = await db().agent.findUnique({ where: { businessId_slug: { businessId: business.id, slug: task.agentSlug } } })
+    if (!agent) continue
+    const usedRef = `${run.provider}:${run.model}`
+    const target = await escalationTarget(agent.modelTier as Tier, usedRef)
+    if (!target) continue
+    const outputs = tasks.slice(0, index).map(t => ({ title: t.title, agent: t.agentSlug, output: t.output }))
+    const options = stepOptions(business.id, mission, task, outputs)
+    const result = await runAgent({
+      ...options,
+      modelRef: target.ref,
+      escalatedFrom: { runId: run.id, model: usedRef, score: run.autoScore! },
+      rationale: [options.rationale, t('orchestrator.escalationReason', { score: run.autoScore!, model: usedRef })].filter(Boolean).join('\n'),
+    }).catch(() => null)
+    if (!result || result.status !== 'done') continue
+    await db().task.update({ where: { id: task.id }, data: { output: result.output } })
+    saveDeliverable(business.code, mission, index, task.title, result.output)
+    task.output = result.output
+    await emit('run.escalated', { runId: result.runId, from: usedRef, to: target.ref, task: task.title, score: run.autoScore }, { businessId: business.id, actor: 'orchestrator' })
+    await announce(business.id, mission.conversationId, 'notice', tl(business.language, 'orchestrator.escalated', { step: task.title, score: run.autoScore!, from: usedRef, to: target.ref }), { missionId: mission.id })
+    escalated.push(task)
+  }
+  return escalated
+}
+
 async function executeMission(missionId: string): Promise<void> {
   let mission = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
   if (mission.status !== 'approved') return
@@ -227,19 +293,8 @@ async function executeMission(missionId: string): Promise<void> {
     await db().task.update({ where: { id: task.id }, data: { status: 'in_progress' } })
     await emit('task.started', { id: task.id, title: task.title, agent: task.agentSlug, missionId }, { businessId: business.id, actor: `agent:${task.agentSlug}` })
 
-    const previous = outputs.map((o, i) => `### Step ${i + 1} — ${o.title} (${o.agent})\n${o.output.slice(0, 4000)}`).join('\n\n')
-    const result = await runAgent({
-      businessId: business.id,
-      agentSlug: task.agentSlug,
-      title: task.title,
-      task: [`# ${task.title}`, task.description, task.expected && `Expected result: ${task.expected}`].filter(Boolean).join('\n\n'),
-      context: [`Mission: ${mission.title}`, `Objective: ${mission.objective}`, previous && `Results of the previous steps:\n\n${previous}`].filter(Boolean).join('\n'),
-      skillSlug: task.skillSlug || undefined,
-      missionId,
-      taskId: task.id,
-      conversationId: mission.conversationId,
-      rationale: task.why,
-    }).catch((error: any) => ({ status: 'failed' as const, output: '', error: error?.message ?? String(error), effects: [], toolsCalled: [], runId: '', cost: 0 }))
+    const result = await runAgent(stepOptions(business.id, mission, task, outputs))
+      .catch((error: any) => ({ status: 'failed' as const, output: '', error: error?.message ?? String(error), effects: [], toolsCalled: [], runId: '', cost: 0 }))
 
     if (result.status === 'failed') {
       await db().task.update({ where: { id: task.id }, data: { status: 'failed', output: tl(lang, 'orchestrator.stepFailed', { error: result.error ?? '' }) } })
@@ -278,7 +333,10 @@ async function executeMission(missionId: string): Promise<void> {
     meta: { tasks: done.map(t => ({ id: t.id, title: t.title })) },
   }).catch(() => null)
 
-  const summary = consolidation?.output || tl(lang, 'orchestrator.missionDone', { n: done.length })
+  // Étapes jugées faibles refaites avec un modèle plus puissant (si l'escalade est activée).
+  const escalated = await escalateWeakSteps(business, mission, done)
+  let summary = consolidation?.output || tl(lang, 'orchestrator.missionDone', { n: done.length })
+  if (escalated.length) summary += `\n\n> ${tl(lang, 'orchestrator.escalatedSummary', { steps: escalated.map(task => `"${task.title}"`).join(', ') })}`
   await db().mission.update({ where: { id: missionId }, data: { status: 'done', summary, finishedAt: new Date() } })
   await announce(business.id, mission.conversationId, 'result', summary, { missionId })
   await emit('mission.completed', { id: missionId, title: mission.title, workflow: mission.workflow }, { businessId: business.id, actor: 'orchestrator' })

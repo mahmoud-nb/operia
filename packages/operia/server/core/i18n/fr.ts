@@ -87,9 +87,14 @@ export default {
     modelReason: 'Modèle : {reason}',
     truncated: 'Réponse tronquée : la limite de longueur a été atteinte.',
     retrieved: 'Extraits de mémoire fournis ({n}) : {titles}',
+    fallback: 'Repli : {from} a échoué ({error}), {to} a pris le relais.',
   },
   outcomes: {
     emptyMetrics: 'Saisissez au moins un chiffre, ou indiquez que le résultat ne peut pas être mesuré.',
+  },
+  routing: {
+    invalidStrategy: 'Stratégie inconnue.',
+    simulation: 'Simulation hors ligne',
   },
   prices: {
     unreachable: 'Catalogue de tarifs injoignable (HTTP {status}).',
@@ -224,6 +229,14 @@ export default {
     reasonRouting: 'Routage défini dans les réglages pour le niveau « {tier} ».',
     reasonBest: 'Meilleur modèle « {tier} » disponible chez {provider}.',
     reasonSimulation: 'Aucun fournisseur IA configuré : mode simulation.',
+    reasonBalanced: 'Modèle éprouvé le moins cher du niveau « {tier} ».',
+    reasonBalancedPresumed: 'Modèle le moins cher du niveau « {tier} », jugé sur ses premiers résultats.',
+    reasonEconomy: 'Modèle le moins cher du niveau « {tier} ».',
+    reasonFree: 'Modèle gratuit ({provider}).',
+    reasonUnknownPrice: 'Aucun tarif connu pour comparer : premier modèle disponible ({provider}).',
+    reasonOtherTier: 'Aucun modèle de ce niveau n’est disponible : un modèle « {tier} » est utilisé.',
+    reasonFallback: 'Modèle de repli.',
+    reasonEscalation: 'Modèle plus puissant, pour refaire une étape jugée faible.',
     refused: 'Le modèle a refusé de répondre{category}.',
     authInvalid: 'Clé API refusée par {provider}.',
     permission: '{provider} a refusé l’accès : {detail}',
@@ -302,6 +315,9 @@ export default {
     revisionApproval: 'Réviser les instructions de l’agent {name}',
     revisionCheck1: 'Version actuelle conservée : retour arrière possible depuis la fiche de l’agent',
     revisionCheck2: 'Fondé sur {n} retour(s) enregistré(s)',
+    escalationReason: 'Étape refaite avec un modèle plus puissant : le résultat précédent a été noté {score}/5 avec {model}.',
+    escalated: 'L’étape « {step} » (notée {score}/5 avec {from}) a été refaite avec {to}.',
+    escalatedSummary: 'Étapes refaites avec un modèle plus puissant : {steps}.',
   },
   advisor: {
     gapTitle: 'Information manquante : {label}',
@@ -336,6 +352,26 @@ export default {
       title: 'Les publications {best} fonctionnent {ratio} fois mieux que sur {worst}',
       detail: 'Envisagez de concentrer l’effort sur {best} et de revoir les angles utilisés sur {worst} (ou le choix de ce canal).',
       why: '{best} : {bestAvg} interactions en moyenne sur {bestN} publications ; {worst} : {worstAvg} sur {worstN}.',
+    },
+    routingSavings: {
+      title: 'Économie possible sur le niveau {tier}',
+      detail: '{cheap} obtient des notes proches de {current} ({q1}/5 contre {q2}/5) pour {ratio} fois moins cher par exécution. Passez à la stratégie Équilibrée, ou épinglez {cheap} pour ce niveau.',
+      why: 'Sur {n1} et {n2} évaluations pondérées ; exécution type {c1} contre {c2}.',
+    },
+    unstableProvider: {
+      title: '{name} a échoué {n} fois cette semaine',
+      detail: 'Operia est passé à chaque fois sur un autre modèle : le travail a continué. Vérifiez la clé, le crédit et les limites de débit de {name}.',
+      why: 'Replis automatiques cette semaine : {n}.',
+    },
+    singleProvider: {
+      title: 'Ajoutez un second fournisseur d’IA',
+      detail: 'Des exécutions ont échoué parce que le seul fournisseur configuré était indisponible. Avec un second fournisseur (même économique, comme DeepSeek), Operia bascule automatiquement pendant une panne.',
+      why: 'Exécutions arrêtées par une erreur de fournisseur cette semaine : {n}.',
+    },
+    frequentEscalations: {
+      title: '{model} est souvent insuffisant',
+      detail: '{n} étapes produites avec {model} ont dû être refaites avec un modèle plus puissant. Épinglez un autre modèle pour ce niveau, ou choisissez la stratégie Qualité d’abord.',
+      why: 'Escalades sur 30 jours : {n}.',
     },
     missingPrices: {
       title: 'Modèles utilisés sans tarif : {n}',
