@@ -6,6 +6,7 @@ import { candidates } from './gateway/router'
 import { t, tl } from './i18n'
 import { completeness } from './memory'
 import { channelStats, outcomeStatsByAgent } from './outcomes'
+import { pipelineSignals, pipelineStats, stageOf } from './pipeline'
 import { runAgent } from './runtime'
 import { searchAvailable } from './web'
 
@@ -136,6 +137,38 @@ async function detect(businessId: string): Promise<Finding[]> {
         action: { type: 'open', to: '/approvals?tab=results' },
       })
     }
+  }
+
+  // ── Pipeline commercial : relances, prospects qualifiés en attente, conversion ──
+  const signals = await pipelineSignals(businessId)
+  if (signals.stalled.length) {
+    findings.push({
+      fingerprint: 'opportunity:follow-up',
+      kind: 'opportunity',
+      priority: 2,
+      ...texts('followUp', { title: { n: signals.stalled.length }, detail: { names: signals.stalled.slice(0, 5).map(e => e.name).join(', ') } }),
+      action: { type: 'open', to: '/pipeline' },
+    })
+  }
+  if (signals.waiting.length) {
+    findings.push({
+      fingerprint: 'opportunity:contact-qualified',
+      kind: 'opportunity',
+      priority: 2,
+      ...texts('contactQualified', { title: { n: signals.waiting.length }, detail: { names: signals.waiting.slice(0, 5).map(e => e.name).join(', '), first: signals.waiting[0]!.name } }),
+      action: { type: 'workflow', workflow: 'prospect-qualification', params: { prospect: signals.waiting[0]!.name } },
+    })
+  }
+  const funnel = await pipelineStats(businessId)
+  // Seuil de 10 prospects contactés : en dessous, le taux ne dit pas grand-chose.
+  if (funnel.reached.contacted >= 10 && funnel.rates.reply !== null && funnel.rates.reply < 0.1) {
+    findings.push({
+      fingerprint: 'improvement:conversion',
+      kind: 'improvement',
+      priority: 2,
+      ...texts('lowConversion', { detail: { rate: Math.round(funnel.rates.reply * 100), n: funnel.reached.contacted }, why: { replies: funnel.reached.discussion, n: funnel.reached.contacted } }),
+      action: { type: 'open', to: '/pipeline' },
+    })
   }
 
   // ── Choix des modèles : économies possibles, fournisseurs instables, escalades ──
@@ -320,7 +353,12 @@ async function detect(businessId: string): Promise<Finding[]> {
 
   // ── Opportunités ──
   const prospects = await db().entity.findMany({ where: { businessId, type: 'prospect' } })
-  const unqualified = prospects.filter(p => !(p.data as Record<string, any>)?.qualification && !(p.data as Record<string, any>)?.qualified)
+  // Prospects pas encore contactés et sans score : un prospect noté est déjà qualifié
+  // (conseil « jamais contactés » plus bas), un prospect contacté n'est plus à étudier.
+  const unqualified = prospects.filter((p) => {
+    const data = (p.data ?? {}) as Record<string, any>
+    return stageOf(p) === 'new' && p.status !== 'archived' && !data.qualification && !data.qualified && typeof data.score !== 'number'
+  })
   if (unqualified.length) {
     const names = `${unqualified.slice(0, 5).map(p => p.name).join(', ')}${unqualified.length > 5 ? '…' : ''}`
     findings.push({

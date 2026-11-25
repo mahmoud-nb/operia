@@ -5,6 +5,8 @@ import { Plus, Send, Trash2, Workflow } from 'lucide-vue-next'
 // que l'on valide dans le fil de la conversation.
 const { api, currentId, toast } = useApp()
 const { t, tm } = useI18n()
+const route = useRoute()
+const router = useRouter()
 
 const conversations = ref<any[]>([])
 const active = ref<any>(null)
@@ -36,7 +38,16 @@ async function init() {
   const [agentData, workflowData] = await Promise.all([api('/agents'), api('/workflows')])
   agents.value = agentData.agents
   workflows.value = workflowData.filter((w: any) => w.available)
-  await open(conversations.value[0]?.id ?? null)
+  // Demande préparée par une autre page (pipeline) : nouvelle conversation, texte à relire avant l'envoi.
+  const prepared = String(route.query.ask ?? '').trim()
+  if (prepared) {
+    await open(null)
+    text.value = prepared
+    router.replace({ query: {} })
+  }
+  else {
+    await open(conversations.value[0]?.id ?? null)
+  }
 }
 
 async function send(value?: string) {

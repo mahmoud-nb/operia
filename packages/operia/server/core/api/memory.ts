@@ -2,6 +2,7 @@ import { db } from '../db'
 import { fail, t } from '../i18n'
 import { emit } from '../bus'
 import { ENTITY_TYPES, SECTIONS, completeness, listDocs, saveEntity, writeDoc } from '../memory'
+import { STAGES, pipelineStats, pipelineView, setStage } from '../pipeline'
 import { CHUNK_KINDS, indexStatus, rebuildIndex, searchMemory, type ChunkKind } from '../search'
 import { h, type Router } from './helpers'
 
@@ -26,6 +27,19 @@ export function registerMemory(r: Router): void {
   r.get('/memory/search', h(async ({ business, query }) => {
     const kinds = (query.kinds ?? '').split(',').filter((k): k is ChunkKind => CHUNK_KINDS.includes(k as ChunkKind))
     return searchMemory(await business(), query.q ?? '', { limit: 12, ...(kinds.length ? { kinds } : {}) })
+  }))
+
+  // Pipeline commercial : prospects par étape, statistiques de conversion.
+  r.get('/pipeline', h(async ({ business }) => {
+    const b = await business()
+    const [prospects, stats] = await Promise.all([pipelineView(b.id), pipelineStats(b.id)])
+    return { stages: STAGES, prospects, stats }
+  }))
+
+  r.post('/pipeline/:id/stage', h(async ({ business, param, body }) => {
+    const b = await business()
+    const entity = await db().entity.findFirstOrThrow({ where: { id: param('id'), businessId: b.id } })
+    return setStage(entity.id, String(body.stage ?? ''), { source: 'user', note: body.note })
   }))
 
   // Index de recherche : état et reconstruction.

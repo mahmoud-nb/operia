@@ -92,6 +92,15 @@ export default {
   outcomes: {
     emptyMetrics: 'Saisissez au moins un chiffre, ou indiquez que le résultat ne peut pas être mesuré.',
   },
+  pipeline: {
+    invalidStage: 'Étape du pipeline inconnue.',
+    stages: { new: 'Nouveau', contacted: 'Contacté', discussion: 'En discussion', customer: 'Client', lost: 'Perdu' },
+    auto: {
+      emailSent: 'Email envoyé : {title}',
+      replied: 'Réponse positive à : {title}',
+      meeting: 'Rendez-vous obtenu après : {title}',
+    },
+  },
   routing: {
     invalidStrategy: 'Stratégie inconnue.',
     simulation: 'Simulation hors ligne',
@@ -113,6 +122,7 @@ export default {
     insight: 'Conseil : {title}',
     mission: 'Plan proposé : {title}',
     question: 'Question : {question}',
+    stage: '{name} : {stage}',
   },
   entityTypes: {
     product: 'Produit',
@@ -161,6 +171,7 @@ export default {
     schedule_weekly: 'Chaque semaine',
     outcome_due: 'Résultat à mesurer',
     outcome_recorded: 'Résultat enregistré',
+    prospect_converted: 'Prospect devenu client',
   },
   hookActions: {
     advisor_scan: 'Analyser le contexte',
@@ -352,6 +363,21 @@ export default {
       title: 'Les publications {best} fonctionnent {ratio} fois mieux que sur {worst}',
       detail: 'Envisagez de concentrer l’effort sur {best} et de revoir les angles utilisés sur {worst} (ou le choix de ce canal).',
       why: '{best} : {bestAvg} interactions en moyenne sur {bestN} publications ; {worst} : {worstAvg} sur {worstN}.',
+    },
+    followUp: {
+      title: 'Prospects à relancer : {n}',
+      detail: 'Aucune nouvelle depuis plus de deux semaines de {names}. Une relance courte et cordiale obtient souvent la première réponse. Ouvrez le pipeline pour la préparer, ou indiquez-les comme perdus.',
+      why: 'Contactés il y a plus de 14 jours, sans réponse enregistrée.',
+    },
+    contactQualified: {
+      title: 'Prospects qualifiés jamais contactés : {n}',
+      detail: '{names} ont un score élevé mais n’ont pas encore été contactés. Commencez par {first} : le workflow de qualification prépare une fiche de recherche et un premier email.',
+      why: 'Score de 70 ou plus, trouvés il y a plus d’une semaine, toujours à l’étape « Nouveau ».',
+    },
+    lowConversion: {
+      title: 'Peu de prospects passent en discussion',
+      detail: 'Seuls {rate} % des {n} prospects contactés ont répondu ou accepté un rendez-vous. Revoyez le ciblage (score, segment) et l’angle des premiers emails avant d’en contacter davantage.',
+      why: '{replies} prospect(s) en discussion sur {n} contactés.',
     },
     routingSavings: {
       title: 'Économie possible sur le niveau {tier}',

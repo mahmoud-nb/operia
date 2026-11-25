@@ -87,6 +87,8 @@ export default {
     outcome_due: 'Résultat à mesurer',
     outcome_recorded: 'Résultat enregistré',
     outcome_skipped: 'Résultat non mesurable',
+    prospect_stage: 'Prospect déplacé dans le pipeline',
+    prospect_converted: 'Prospect devenu client',
     mission_proposed: 'Mission proposée',
     mission_approved: 'Mission validée',
     mission_started: 'Mission démarrée',
@@ -197,6 +199,7 @@ export default {
   hookEvents: {
     outcome_due: 'Résultat à mesurer',
     outcome_recorded: 'Résultat enregistré',
+    prospect_converted: 'Prospect devenu client',
     business_initialized: 'Business initialisé',
     business_activated: 'Business activé',
     product_added: 'Nouveau produit ou service ajouté',

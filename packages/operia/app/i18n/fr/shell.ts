@@ -8,6 +8,7 @@ export default {
     approvals: 'Validations',
     activity: "Centre d'activité",
     tasks: 'Roadmap & tâches',
+    pipeline: 'Pipeline commercial',
     advisor: 'Conseils',
     architecture: 'Architecture',
     memory: 'Mémoire',

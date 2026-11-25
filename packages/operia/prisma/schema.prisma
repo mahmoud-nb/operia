@@ -106,12 +106,16 @@ model Entity {
   data       Json     @default("{}")
   status     String   @default("active")
   origin     String   @default("user") // user | discovery | agent:<slug>
+  // Pipeline commercial (prospects) : new | contacted | discussion | customer | lost
+  stage      String   @default("")
+  stageAt    DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  business Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  outgoing Relation[] @relation("from")
-  incoming Relation[] @relation("to")
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  outgoing Relation[]    @relation("from")
+  incoming Relation[]    @relation("to")
+  stages   StageChange[]
 
   @@unique([businessId, type, name])
   @@index([businessId, type])
@@ -359,12 +363,33 @@ model Approval {
   @@index([businessId, status])
 }
 
+// Historique du pipeline : chaque changement d'étape d'un prospect, avec sa source
+// (utilisateur, automatique sur un fait, orchestrateur, assistant MCP).
+model StageChange {
+  id         String   @id @default(cuid())
+  businessId String
+  entityId   String
+  from       String   @default("")
+  to         String
+  // user | auto | agent | mcp
+  source     String   @default("user")
+  note       String   @default("")
+  createdAt  DateTime @default(now())
+
+  entity Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([entityId])
+}
+
 // Résultat réel d'une action sortie du système (publication, email…), mesuré
 // quelques jours plus tard : la boucle d'amélioration repose sur des faits.
 model Outcome {
   id         String    @id @default(cuid())
   businessId String
   approvalId String?   @unique
+  // Prospect visé (email de prise de contact), pour faire avancer le pipeline.
+  entityId   String?
   // publication | email
   kind       String
   channel    String    @default("")

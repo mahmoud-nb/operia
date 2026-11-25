@@ -24,6 +24,12 @@ A tool that acts on a real business must leave you in control. Operia distinguis
 
 These facts close the loop: they appear in the context of every agent ("what worked"), on each agent's page, in the advice (low reply rate, channel that performs better) and in the revision of agents' instructions, where they weigh more than ratings.
 
+## The sales pipeline
+
+*Sales pipeline* follows each prospect through five stages: **New → Contacted → In discussion → Customer**, or **Lost**. Facts move them forward on their own: a contact email marked as done moves the prospect to *Contacted*; a positive reply or a meeting entered in *Approvals › Results* moves it to *In discussion*. Signing a deal or giving up stays your decision: move the card, or tell the orchestrator ("Example Ltd signed"). Every change is kept with its source (you, automatic, orchestrator, external assistant).
+
+The page shows the reply and closing rates, the conversion funnel and, for each prospect, the recommended next step (first contact, follow-up, meeting, onboarding). The advice reminds you of prospects to follow up after two weeks without news, and of qualified prospects never contacted.
+
 Human approval is mandatory for every external action: posts, emails, CRM updates, connector tool calls that change something, and changes to the system itself.
 
 ## What protects your installation

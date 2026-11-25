@@ -5,6 +5,7 @@ import { emit } from '../bus'
 import { createApproval } from '../governance'
 import { SECTIONS, businessBrief, readDoc, saveEntity } from '../memory'
 import { recordOutcome } from '../outcomes'
+import { STAGES, findProspect, pipelineView, setStage } from '../pipeline'
 import { hitLabel, searchMemory } from '../search'
 import { BRAND } from '../paths'
 
@@ -155,6 +156,27 @@ export function buildMcpServer(): McpServer {
     const { business: _business, id, note, ...metrics } = args
     await recordOutcome(id, { metrics, note, source: 'mcp' })
     return text(`Result recorded for "${outcome.title}".`)
+  })
+
+  server.registerTool('list_pipeline', {
+    description: 'Lists the prospects of the sales pipeline with their stage (new, contacted, discussion, customer, lost).',
+    inputSchema: { business },
+    annotations: READ_ONLY,
+  }, async (args) => {
+    const b = await resolveBusiness(args.business)
+    const prospects = await pipelineView(b.id)
+    return text(prospects.map(p => `- ${p.name} · ${p.stage}${p.score != null ? ` · score ${p.score}` : ''}${p.stageAt ? ` · since ${new Date(p.stageAt).toISOString().slice(0, 10)}` : ''}`).join('\n') || 'No prospect.')
+  })
+
+  server.registerTool('update_prospect_stage', {
+    description: 'Moves a prospect in the sales pipeline (for example after reading a reply in the mailbox or a deal in the CRM). Only report facts you actually observed.',
+    inputSchema: { business, prospect: z.string(), stage: z.enum(STAGES), note: z.string().optional() },
+  }, async (args) => {
+    const b = await resolveBusiness(args.business)
+    const entity = await findProspect(b.id, args.prospect)
+    if (!entity) throw new Error(`Unknown prospect: ${args.prospect}. Use list_pipeline.`)
+    await setStage(entity.id, args.stage, { source: 'mcp', note: args.note })
+    return text(`${entity.name} is now "${args.stage}".`)
   })
 
   server.registerTool('record_decision', {

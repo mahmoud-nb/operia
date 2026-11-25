@@ -1,6 +1,7 @@
 import { db } from './db'
 import { emit, onEvent } from './bus'
-import { fail } from './i18n'
+import { fail, tl } from './i18n'
+import { advance, findProspect, pipelineBrief } from './pipeline'
 
 // Résultats réels des actions sorties du système.
 //
@@ -71,10 +72,15 @@ export async function trackApproval(approvalId: string) {
   const run = approval.runId ? await db().run.findUnique({ where: { id: approval.runId }, select: { skillSlug: true, provider: true, model: true } }) : null
   const payload = (approval.payload ?? {}) as Record<string, any>
   const kind = approval.type as OutcomeKind
+  // Email de prise de contact : le prospect visé (destinataire, ou nom cité dans le titre).
+  const prospect = kind === 'email'
+    ? (await findProspect(approval.businessId, String(payload.target ?? ''))) ?? (await findProspect(approval.businessId, approval.title))
+    : null
   const outcome = await db().outcome.create({
     data: {
       businessId: approval.businessId,
       approvalId,
+      entityId: prospect?.id ?? null,
       kind,
       channel: String(payload.channel ?? (kind === 'email' ? 'Email' : '')),
       title: approval.title,
@@ -85,6 +91,10 @@ export async function trackApproval(approvalId: string) {
     },
   })
   await emit('outcome.scheduled', { id: outcome.id, kind, title: outcome.title, dueAt: outcome.dueAt.toISOString() }, { businessId: approval.businessId })
+  if (prospect) {
+    const business = await db().business.findUnique({ where: { id: approval.businessId }, select: { language: true } })
+    await advance(prospect.id, 'contacted', tl(business?.language ?? 'en', 'pipeline.auto.emailSent', { title: approval.title }))
+  }
   return outcome
 }
 
@@ -97,6 +107,11 @@ export async function recordOutcome(id: string, input: { metrics?: Record<string
     data: { status: 'measured', metrics: metrics as never, note: String(input.note ?? outcome.note).slice(0, 2000), source: input.source ?? 'manual', measuredAt: new Date() },
   })
   await emit('outcome.recorded', { id, kind: outcome.kind, channel: outcome.channel, title: outcome.title, agent: outcome.agentSlug, metrics }, { businessId: outcome.businessId, actor: input.source === 'mcp' ? 'mcp' : 'user' })
+  // Réponse positive ou rendez-vous : le prospect passe « en discussion ».
+  if (outcome.entityId && outcome.kind === 'email' && metrics.replied && (metrics.sentiment === 'positive' || metrics.meeting)) {
+    const business = await db().business.findUnique({ where: { id: outcome.businessId }, select: { language: true } })
+    await advance(outcome.entityId, 'discussion', tl(business?.language ?? 'en', metrics.meeting ? 'pipeline.auto.meeting' : 'pipeline.auto.replied', { title: outcome.title }))
+  }
   return updated
 }
 
@@ -204,9 +219,10 @@ function describe(row: Row): string {
  */
 export async function outcomesBrief(businessId: string): Promise<string> {
   const rows = await measured(businessId)
-  if (!rows.length) return ''
+  const pipeline = await pipelineBrief(businessId)
+  if (!rows.length) return pipeline ? `## Measured results of past actions\n${pipeline}` : ''
   const stats = summarize(rows)
-  const lines: string[] = []
+  const lines: string[] = pipeline ? [pipeline] : []
   if (stats.publications.measured) {
     const byChannel = await channelStats(businessId)
     lines.push(`- Posts measured: ${stats.publications.measured}, ${stats.publications.avgInteractions!.toFixed(1)} interactions on average${byChannel.length > 1 ? ` (${byChannel.map(c => `${c.channel}: ${c.avgInteractions.toFixed(1)} over ${c.measured}`).join('; ')})` : ''}, ${stats.publications.leads} inbound contacts.`)

@@ -35,7 +35,7 @@ Operia هو أيضًا **خادم MCP**. ما دام يعمل، يستطيع م�
 claude mcp add --transport http operia http://localhost:4747/mcp
 ```
 
-الأدوات المتاحة: `get_business_brief` و`search_memory` و`read_memory` و`list_tasks` و`create_task` و`save_entity` و`list_approvals` و`submit_for_approval` و`record_decision`.
+الأدوات المتاحة: `get_business_brief` و`search_memory` و`read_memory` و`list_tasks` و`create_task` و`save_entity` و`list_approvals` و`submit_for_approval` و`record_decision` و`list_results_to_measure` و`record_result` و`list_pipeline` و`update_prospect_stage`.
 
 تنطبق الحوكمة بالطريقة نفسها: يستطيع المساعد الخارجي الإعداد والعرض، وأنت من يوافق في Operia.
 

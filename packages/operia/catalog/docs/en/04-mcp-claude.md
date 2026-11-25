@@ -35,7 +35,7 @@ Operia is also an **MCP server**. While it runs, your assistant can read the bus
 claude mcp add --transport http operia http://localhost:4747/mcp
 ```
 
-Exposed tools: `get_business_brief`, `search_memory`, `read_memory`, `list_tasks`, `create_task`, `save_entity`, `list_approvals`, `submit_for_approval`, `record_decision`.
+Exposed tools: `get_business_brief`, `search_memory`, `read_memory`, `list_tasks`, `create_task`, `save_entity`, `list_approvals`, `submit_for_approval`, `record_decision`, `list_results_to_measure`, `record_result`, `list_pipeline`, `update_prospect_stage`.
 
 Governance applies in the same way: an external assistant can prepare and submit; you approve in Operia.
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Activity, BookOpen, Bot, Brain, ChevronsUpDown, LayoutDashboard, Lightbulb, ListChecks, MessageSquare, Moon, Network, Plug, Plus, ScrollText, Settings, ShieldCheck, Sun, Zap } from 'lucide-vue-next'
+import { Activity, BookOpen, Bot, Brain, ChevronsUpDown, LayoutDashboard, Lightbulb, ListChecks, MessageSquare, Moon, Network, Plug, Plus, ScrollText, Settings, ShieldCheck, Sun, Target, Zap } from 'lucide-vue-next'
 
 const { state, business, currentId, toasts, api, refresh, select } = useApp()
 const { t } = useI18n()
@@ -19,6 +19,7 @@ const groups = [
       { to: '/approvals', label: 'nav.approvals', icon: ShieldCheck, badge: 'approvals' },
       { to: '/activity', label: 'nav.activity', icon: Activity },
       { to: '/tasks', label: 'nav.tasks', icon: ListChecks },
+      { to: '/pipeline', label: 'nav.pipeline', icon: Target },
       { to: '/advisor', label: 'nav.advisor', icon: Lightbulb, badge: 'insights' },
     ],
   },

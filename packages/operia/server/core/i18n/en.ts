@@ -91,6 +91,15 @@ export default {
   outcomes: {
     emptyMetrics: 'Enter at least one figure, or mark the result as not measurable.',
   },
+  pipeline: {
+    invalidStage: 'Unknown pipeline stage.',
+    stages: { new: 'New', contacted: 'Contacted', discussion: 'In discussion', customer: 'Customer', lost: 'Lost' },
+    auto: {
+      emailSent: 'Email sent: {title}',
+      replied: 'Positive reply to: {title}',
+      meeting: 'Meeting obtained after: {title}',
+    },
+  },
   routing: {
     invalidStrategy: 'Unknown strategy.',
     simulation: 'Offline simulation',
@@ -112,6 +121,7 @@ export default {
     insight: 'Advice: {title}',
     mission: 'Plan proposed: {title}',
     question: 'Question: {question}',
+    stage: '{name}: {stage}',
   },
   entityTypes: {
     product: 'Product',
@@ -160,6 +170,7 @@ export default {
     schedule_weekly: 'Every week',
     outcome_due: 'Result to measure',
     outcome_recorded: 'Result recorded',
+    prospect_converted: 'Prospect became a customer',
   },
   hookActions: {
     advisor_scan: 'Analyse the context',
@@ -351,6 +362,21 @@ export default {
       title: '{best} posts perform {ratio} times better than {worst} posts',
       detail: 'Consider putting more effort into {best} and reviewing the angles used on {worst} (or the choice of that channel).',
       why: '{best}: {bestAvg} interactions on average over {bestN} posts; {worst}: {worstAvg} over {worstN} posts.',
+    },
+    followUp: {
+      title: 'Prospects to follow up: {n}',
+      detail: 'No news for more than two weeks from {names}. A short, friendly follow-up often gets the first reply. Open the pipeline to prepare it, or mark them as lost.',
+      why: 'Contacted more than 14 days ago, with no reply recorded.',
+    },
+    contactQualified: {
+      title: 'Qualified prospects never contacted: {n}',
+      detail: '{names} have a high score but have not been contacted yet. Start with {first}: the qualification workflow prepares a research sheet and a first email.',
+      why: 'Score of 70 or more, found more than a week ago, still at the "New" stage.',
+    },
+    lowConversion: {
+      title: 'Few prospects move on to a discussion',
+      detail: 'Only {rate}% of the {n} contacted prospects replied or accepted a meeting. Review the targeting (score, segment) and the angle of the first emails before contacting more.',
+      why: '{replies} prospect(s) in discussion out of {n} contacted.',
     },
     routingSavings: {
       title: 'Possible saving on the {tier} tier',

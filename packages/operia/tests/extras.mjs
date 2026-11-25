@@ -39,6 +39,13 @@ ok('mission workflow', { status: done.status, steps: done.tasks.map(t => `${t.ag
 // Résultats réels : email de prospection envoyé → réponse mesurée → statistiques, contexte et révision.
 const emailApproval = done.approvals.find(a => a.type === 'email')
 if (!emailApproval) throw new Error('la prise de contact devrait être un email')
+// Pipeline : le destinataire de l'email est un prospect connu → « Contacté » quand l'email est réalisé.
+const target = emailApproval.payload?.target || 'Example Ltd (simulated)'
+const prospect = await api('POST', '/entities', { type: 'prospect', name: target, summary: 'Prospect de test', data: { score: 82, website: 'example.com' } })
+const cardOf = async () => {
+  const pipe = await api('GET', '/pipeline')
+  return { pipe, card: pipe.prospects.find(p => p.id === prospect.id) }
+}
 await api('POST', `/approvals/${emailApproval.id}/decide`, { action: 'approve' })
 await sleep(500)
 await api('POST', `/approvals/${emailApproval.id}/decide`, { action: 'manual_done', note: 'Envoyé' })
@@ -49,6 +56,11 @@ for (let i = 0; i < 20 && !emailOutcome; i++) {
 }
 if (!emailOutcome) throw new Error('aucun résultat à mesurer pour l’email')
 ok('email : résultat à mesurer', { channel: emailOutcome.channel, agent: emailOutcome.agentSlug, skill: emailOutcome.skillSlug, model: emailOutcome.model, due: emailOutcome.due })
+{
+  const { card } = await cardOf()
+  if (card?.stage !== 'contacted' || card.history[0]?.source !== 'auto') throw new Error(`pipeline : « contacted » automatique attendu, obtenu ${JSON.stringify({ stage: card?.stage, history: card?.history })}`)
+  ok('pipeline : contacté automatiquement', card.history[0].note)
+}
 if (emailOutcome.due) {
   // Échéance immédiate (OPERIA_OUTCOME_DELAY_DAYS=0) : le conseil « résultats à saisir » apparaît.
   let insights = []
@@ -60,6 +72,21 @@ if (emailOutcome.due) {
   ok('conseil : résultats à saisir', insights.find(x => x.fingerprint === 'outcome:due').title)
 }
 await api('POST', `/outcomes/${emailOutcome.id}`, { metrics: { replied: true, sentiment: 'positive', meeting: true } })
+{
+  const { card } = await cardOf()
+  if (card?.stage !== 'discussion') throw new Error(`pipeline : « discussion » attendu après le rendez-vous, obtenu « ${card?.stage} »`)
+  ok('pipeline : en discussion après le rendez-vous', card.history[0].note)
+  const invalidStage = await api('POST', `/pipeline/${prospect.id}/stage`, { stage: 'signed' }).catch(e => e.message)
+  if (!/400|422|pipeline/i.test(invalidStage)) throw new Error(`étape invalide acceptée : ${invalidStage}`)
+  ok('pipeline : étape invalide refusée', invalidStage)
+  await api('POST', `/pipeline/${prospect.id}/stage`, { stage: 'customer', note: 'Signé : 4 500 €' })
+  const after = await cardOf()
+  if (after.card.stage !== 'customer' || after.pipe.stats.counts.customer < 1 || after.pipe.stats.rates.reply === null) throw new Error(`pipeline : client attendu, obtenu ${JSON.stringify(after.pipe.stats)}`)
+  ok('pipeline : client', { counts: after.pipe.stats.counts, rates: after.pipe.stats.rates, history: after.card.history.map(h => `${h.from}→${h.to}:${h.source}`) })
+  const { events } = await api('GET', '/activity')
+  if (!events.some(e => e.type === 'prospect.converted')) throw new Error('événement prospect.converted absent')
+  ok('événement prospect.converted', events.filter(e => e.type.startsWith('prospect.')).map(e => e.type))
+}
 const prospector = await api('GET', `/agents/${emailOutcome.agentSlug}`)
 if (prospector.outcomes?.emails?.replies !== 1) throw new Error('statistiques de résultats absentes de la fiche agent')
 ok('fiche agent : résultats', prospector.outcomes.emails)
@@ -114,6 +141,20 @@ const origin = new URL(BASE).origin
 await api('POST', '/connectors', { name: 'Operia (auto-test)', transport: 'http', url: `${origin}/mcp` })
 const refreshed = await api('POST', '/connectors/operia-auto-test-/refresh').catch(async () => api('POST', `/connectors/${(await api('GET', '/connectors')).find(c => c.name === 'Operia (auto-test)').slug}/refresh`))
 ok('client MCP : outils découverts', refreshed.tools.map(t => `${t.name}:${t.level}`).slice(0, 5))
+if (!['list_pipeline', 'update_prospect_stage'].every(name => refreshed.tools.some(t => t.name === name))) throw new Error('outils MCP du pipeline absents')
+{
+  // Appel direct du serveur MCP (sans état) : liste du pipeline.
+  const res = await fetch(`${origin}/mcp`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'list_pipeline', arguments: { business: b.code } } }),
+  })
+  const raw = await res.text()
+  const payload = JSON.parse(raw.trim().startsWith('{') ? raw : raw.split('\n').find(l => l.startsWith('data:')).slice(5))
+  const listing = payload.result?.content?.[0]?.text ?? ''
+  if (!listing.includes(target) || !listing.includes('customer')) throw new Error(`list_pipeline : ${raw.slice(0, 300)}`)
+  ok('MCP : list_pipeline', listing.split('\n')[0])
+}
 const slug = (await api('GET', '/connectors')).find(c => c.name === 'Operia (auto-test)').slug
 await api('DELETE', `/connectors/${slug}`)
 

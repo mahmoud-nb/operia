@@ -87,6 +87,8 @@ export default {
     outcome_due: 'نتيجة بانتظار القياس',
     outcome_recorded: 'تسجيل نتيجة',
     outcome_skipped: 'نتيجة غير قابلة للقياس',
+    prospect_stage: 'نقل عميل محتمل في مسار المبيعات',
+    prospect_converted: 'عميل محتمل أصبح عميلًا',
     mission_proposed: 'اقتُرحت مهمة',
     mission_approved: 'تمت الموافقة على المهمة',
     mission_started: 'بدأت المهمة',
@@ -197,6 +199,7 @@ export default {
   hookEvents: {
     outcome_due: 'نتيجة بانتظار القياس',
     outcome_recorded: 'تسجيل نتيجة',
+    prospect_converted: 'عميل محتمل أصبح عميلًا',
     business_initialized: 'تهيئة النشاط',
     business_activated: 'تفعيل النشاط',
     product_added: 'إضافة منتج أو خدمة جديدة',

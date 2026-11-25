@@ -178,7 +178,7 @@ export async function businessBrief(businessId: string, opts: { sections?: strin
     for (const [type, list] of byType) {
       lines.push(`\n${ENTITY_TYPES[type]?.plural ?? type}:`)
       for (const entity of list.slice(0, 25)) {
-        lines.push(`- ${entity.name}${entity.summary ? ` — ${entity.summary}` : ''}${compactData(entity.data) ? ` (${compactData(entity.data).slice(0, 220)})` : ''}`)
+        lines.push(`- ${entity.name}${entity.stage ? ` [pipeline: ${entity.stage}]` : ''}${entity.summary ? ` — ${entity.summary}` : ''}${compactData(entity.data) ? ` (${compactData(entity.data).slice(0, 220)})` : ''}`)
       }
       if (list.length > 25) lines.push(`- … and ${list.length - 25} more (use memory_search to find them)`)
     }

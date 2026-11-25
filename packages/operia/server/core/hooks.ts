@@ -26,6 +26,7 @@ export const HOOK_EVENTS: string[] = [
   'schedule.weekly',
   'outcome.due',
   'outcome.recorded',
+  'prospect.converted',
 ]
 
 /** Clé de traduction d'un identifiant d'événement ou d'action (« . », « : » et « - » deviennent « _ »). */
@@ -134,7 +135,7 @@ function scheduleContextCheck(businessId: string): void {
 }
 
 const CONTEXT_TRIGGERS = new Set(['memory.updated', 'entity.created', 'entity.updated', 'entity.deleted', 'business.updated', 'knowledge.extracted'])
-const ADVISOR_TRIGGERS = new Set(['context.complete', 'approval.completed', 'approval.rejected', 'mission.failed', 'provider.updated', 'connector.updated', 'run.rated', 'mission.cancelled', 'outcome.scheduled', 'outcome.due', 'outcome.recorded', 'outcome.skipped'])
+const ADVISOR_TRIGGERS = new Set(['context.complete', 'approval.completed', 'approval.rejected', 'mission.failed', 'provider.updated', 'connector.updated', 'run.rated', 'mission.cancelled', 'outcome.scheduled', 'outcome.due', 'outcome.recorded', 'outcome.skipped', 'prospect.stage'])
 
 /** Dernière occurrence planifiée (jour ISO 1-7, heure locale) antérieure ou égale à maintenant. */
 function lastOccurrence(event: string, params: Record<string, any>, now: Date): Date {

@@ -7,6 +7,7 @@ export default {
     approvals: 'Approvals',
     activity: 'Activity center',
     tasks: 'Roadmap & tasks',
+    pipeline: 'Sales pipeline',
     advisor: 'Advice',
     architecture: 'Architecture',
     memory: 'Memory',

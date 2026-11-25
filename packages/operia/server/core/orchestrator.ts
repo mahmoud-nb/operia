@@ -10,6 +10,7 @@ import { createApproval } from './governance'
 import { fail, t, tl } from './i18n'
 import { completeness } from './memory'
 import { outcomeFeedback } from './outcomes'
+import { STAGES, findProspect, setStage } from './pipeline'
 import { outputsDir } from './paths'
 import { runAgent, type RunOptions } from './runtime'
 import type { ToolImpl } from './tools'
@@ -427,7 +428,7 @@ async function orchestratorTurn(businessId: string, conversationId: string, mess
       history,
       conversationId,
       systemExtra: await situation(businessId, language),
-      extraTools: [missionProposeTool(conversationId), workflowProposeTool(conversationId), questionAskTool(), businessUpdateTool()],
+      extraTools: [missionProposeTool(conversationId), workflowProposeTool(conversationId), questionAskTool(), businessUpdateTool(), prospectStageTool()],
       effort: 'medium',
       meta: { agents },
     })
@@ -539,6 +540,28 @@ function businessUpdateTool(): ToolImpl {
       await db().business.update({ where: { id: ctx.business.id }, data })
       await emit('business.updated', { fields: Object.keys(data) }, { businessId: ctx.business.id, actor: 'orchestrator' })
       return `Identity updated: ${Object.keys(data).join(', ')}.`
+    },
+  })
+}
+
+function prospectStageTool(): ToolImpl {
+  return tool({
+    name: 'prospect_update_stage',
+    label: 'Update a prospect stage',
+    group: 'orchestration',
+    level: 'prepare',
+    description: 'Moves a prospect in the sales pipeline when the user reports a fact: contacted, in discussion (reply, meeting), customer (deal signed) or lost. Only use it for facts the user states; save a new prospect with entity_save first.',
+    schema: z.object({
+      prospect: z.string().describe('Name of the prospect, as saved in the memory'),
+      stage: z.enum(STAGES),
+      note: z.string().default('').describe('What happened (reply, meeting date, amount signed, reason for loss…)'),
+    }),
+    async run({ prospect, stage, note }, ctx) {
+      const entity = await findProspect(ctx.business.id, prospect)
+      if (!entity) return `No prospect named "${prospect}" in the memory. Save it with entity_save (type prospect) first, or ask the user for the exact name.`
+      await setStage(entity.id, stage, { source: 'agent', note })
+      ctx.effects.push({ type: 'entity', id: entity.id, label: t('effects.stage', { name: entity.name, stage: t(`pipeline.stages.${stage}`) }) })
+      return `Pipeline updated: ${entity.name} is now "${stage}".`
     },
   })
 }

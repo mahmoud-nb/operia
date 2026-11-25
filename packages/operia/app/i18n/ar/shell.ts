@@ -8,6 +8,7 @@ export default {
     approvals: 'الموافقات',
     activity: 'مركز النشاط',
     tasks: 'خارطة الطريق والمهام',
+    pipeline: 'مسار المبيعات',
     advisor: 'النصائح',
     architecture: 'البنية',
     memory: 'الذاكرة',
