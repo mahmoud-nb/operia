@@ -3,6 +3,7 @@ import { getSetting, setSetting } from '../db'
 import { fail, t, uiLocale } from '../i18n'
 import { observations, typicalCost, type Observed, type UsageProfile } from './compare'
 import { PRIORITY, getRouting, usableProviders, type Resolved, type Tier } from './index'
+import { resultSignals, type ResultSignal } from './results'
 import type { ProviderRuntime } from './types'
 import { GatewayError } from './types'
 
@@ -16,6 +17,9 @@ import { GatewayError } from './types'
 //      - balanced : le moins cher des modèles qui ont fait leurs preuves (qualité
 //                   observée suffisante, peu d'échecs) ;
 //      - economy  : gratuits et locaux d'abord, puis les moins chers.
+// Résultats réels (réponses, engagement, clics des contenus produits par chaque
+// modèle) : un modèle nettement meilleur est préféré, un modèle nettement moins bon
+// passe après les autres — seulement quand l'écart est établi (voir results.ts).
 // Les modèles suivants du classement servent de repli si le fournisseur tombe en
 // panne. Une étape jugée faible peut être refaite avec un modèle plus puissant
 // (escalade, voir orchestrator.ts).
@@ -31,9 +35,11 @@ export interface RoutingPolicy {
   escalation: boolean
   /** Note de l'orchestrateur (sur 5) à partir de laquelle une étape est refaite. */
   escalateBelow: number
+  /** Tenir compte des résultats réels des contenus produits par chaque modèle. */
+  useResults: boolean
 }
 
-export const DEFAULT_POLICY: RoutingPolicy = { strategy: 'balanced', fallback: true, escalation: false, escalateBelow: 2 }
+export const DEFAULT_POLICY: RoutingPolicy = { strategy: 'balanced', fallback: true, escalation: false, escalateBelow: 2, useResults: true }
 
 export async function getPolicy(): Promise<RoutingPolicy> {
   return { ...DEFAULT_POLICY, ...(await getSetting<Partial<RoutingPolicy>>('routing.policy', {})) }
@@ -47,6 +53,7 @@ export async function setPolicy(patch: Partial<RoutingPolicy>): Promise<RoutingP
   }
   if (typeof patch.fallback === 'boolean') next.fallback = patch.fallback
   if (typeof patch.escalation === 'boolean') next.escalation = patch.escalation
+  if (typeof patch.useResults === 'boolean') next.useResults = patch.useResults
   if (patch.escalateBelow !== undefined) next.escalateBelow = Math.min(4, Math.max(1, Math.round(Number(patch.escalateBelow) || 2)))
   await setSetting('routing.policy', next)
   return next
@@ -72,6 +79,8 @@ export interface CandidateStats {
   typicalCost: number | null
   free: boolean
   local: boolean
+  /** Résultats réels des contenus produits par ce modèle (null : aucun résultat comparable). */
+  results: ResultSignal | null
 }
 
 export interface Candidate {
@@ -86,7 +95,7 @@ export interface Candidate {
   stats: CandidateStats
 }
 
-function statsOf(model: CatalogModel, seen: Observed | undefined, profile: UsageProfile, providerId: string): CandidateStats {
+function statsOf(model: CatalogModel, seen: Observed | undefined, profile: UsageProfile, providerId: string, results: ResultSignal | null): CandidateStats {
   // Vos notes comptent double par rapport à celles de l'orchestrateur.
   const ratingWeight = 2 * (seen?.ratingCount ?? 0)
   const autoWeight = seen?.autoScoreCount ?? 0
@@ -106,11 +115,12 @@ function statsOf(model: CatalogModel, seen: Observed | undefined, profile: Usage
     typicalCost: cost,
     free: cost === 0,
     local: model.priceSource === 'local' || providerId === 'ollama',
+    results,
   }
 }
 
 export async function candidates(): Promise<Candidate[]> {
-  const [usable, { profile, observed }, { providers: defs }] = await Promise.all([usableProviders(), observations(), catalog(uiLocale())])
+  const [usable, { profile, observed }, { providers: defs }, signals] = await Promise.all([usableProviders(), observations(), catalog(uiLocale()), resultSignals()])
   const list: Candidate[] = []
   for (const entry of usable) {
     if (entry.runtime.kind === 'simulation') continue
@@ -126,7 +136,7 @@ export async function candidates(): Promise<Candidate[]> {
         tier: (model.tier ?? 'balanced') as Tier,
         priority: PRIORITY.indexOf(entry.row.id) < 0 ? PRIORITY.length : PRIORITY.indexOf(entry.row.id),
         order,
-        stats: statsOf(model, observed.get(ref), profile, entry.row.id),
+        stats: statsOf(model, observed.get(ref), profile, entry.row.id, signals.get(ref) ?? null),
       })
     })
   }
@@ -161,15 +171,44 @@ function eligible(candidate: Candidate, strategy: Strategy): boolean {
   return failureRate < 0.5
 }
 
+/** Surcoût accepté (stratégie équilibrée) pour un modèle aux résultats nettement meilleurs. */
+const RESULTS_PREMIUM = 3
+
+/** Un modèle qui échoue peu, admissible ou non (notes encore faibles, pas encore éprouvé). */
+const reliable = (c: Candidate) => c.stats.failureRate < 0.25
+
+/**
+ * Résultats réels, preuve plus forte que les notes : un modèle nettement moins bon passe
+ * après toutes les alternatives fiables de son niveau ; un modèle nettement meilleur
+ * passe devant, même si ses notes sont encore faibles (qualité : toujours ; équilibrée :
+ * jusqu'à 3 fois le coût du moins cher ; économie : le coût reste le critère).
+ */
+function byResults(ok: Candidate[], rest: Candidate[], strategy: Strategy): Candidate[] {
+  const verdict = (c: Candidate) => c.stats.results?.verdict
+  const worse = [...ok, ...rest].filter(c => verdict(c) === 'worse')
+  const okKept = ok.filter(c => verdict(c) !== 'worse')
+  const restKept = rest.filter(c => verdict(c) !== 'worse')
+  const fallback = restKept.filter(reliable)
+  const failing = restKept.filter(c => !reliable(c))
+  const pool = [...okKept, ...fallback]
+  const costs = (okKept.length ? okKept : pool).map(c => c.stats.typicalCost).filter((v): v is number => v !== null)
+  const cheapest = costs.length ? Math.min(...costs) : null
+  const affordable = (c: Candidate) => strategy === 'quality'
+    || (c.stats.typicalCost !== null && cheapest !== null && (cheapest === 0 ? c.stats.typicalCost === 0 : c.stats.typicalCost <= cheapest * RESULTS_PREMIUM))
+  const better = strategy === 'economy'
+    ? []
+    : pool.filter(c => verdict(c) === 'better' && affordable(c)).sort((a, b) => b.stats.results!.lift - a.stats.results!.lift)
+  return [...better, ...okKept.filter(c => !better.includes(c)), ...fallback.filter(c => !better.includes(c)), ...worse, ...failing]
+}
+
 /** Classement des candidats pour un niveau et une stratégie : le premier est le choix, les suivants le repli. */
-export function rank(list: Candidate[], tier: Tier, strategy: Strategy): Candidate[] {
+export function rank(list: Candidate[], tier: Tier, strategy: Strategy, useResults = true): Candidate[] {
   const ranked: Candidate[] = []
   for (const levels of tierPreference(tier, strategy)) {
     const own = list.filter(c => levels.includes(c.tier))
-    const ok = own.filter(c => eligible(c, strategy))
+    const ok = own.filter(c => eligible(c, strategy)).sort(strategy === 'quality' ? byPriority : byCost)
     const rest = own.filter(c => !eligible(c, strategy)).sort(byPriority)
-    if (strategy === 'quality') ranked.push(...ok.sort(byPriority), ...rest)
-    else ranked.push(...ok.sort(byCost), ...rest)
+    ranked.push(...(useResults ? byResults(ok, rest, strategy) : [...ok, ...rest]))
   }
   return ranked
 }
@@ -182,7 +221,7 @@ function fallbackOrder(list: Candidate[], providerId: string): Candidate[] {
 
 const tierName = (tier: Tier) => t(`tiers.${tier}`)
 
-function strategyReason(candidate: Candidate, tier: Tier, strategy: Strategy): string {
+function strategyReason(candidate: Candidate, tier: Tier, strategy: Strategy, useResults = true): string {
   const { typicalCost: cost, proven, free } = candidate.stats
   let reason: string
   if (strategy === 'quality') reason = t('gateway.reasonBest', { tier: tierName(tier), provider: candidate.providerName })
@@ -191,6 +230,10 @@ function strategyReason(candidate: Candidate, tier: Tier, strategy: Strategy): s
   else if (strategy === 'economy') reason = t('gateway.reasonEconomy', { tier: tierName(tier) })
   else reason = t(proven ? 'gateway.reasonBalanced' : 'gateway.reasonBalancedPresumed', { tier: tierName(tier) })
   if (candidate.tier !== tier) reason += ` ${t('gateway.reasonOtherTier', { tier: tierName(candidate.tier) })}`
+  const results = candidate.stats.results
+  if (useResults && results && strategy !== 'economy' && results.verdict === 'better') {
+    reason = t('gateway.reasonResults', { lift: results.lift.toLocaleString(uiLocale() === 'fr' ? 'fr-FR' : 'en-US'), n: results.n, provider: candidate.providerName })
+  }
   return reason
 }
 
@@ -207,14 +250,14 @@ function toResolved(candidate: Candidate, reason: string, source: RoutingSource,
  */
 export async function resolveModel(tier: Tier, override = ''): Promise<Resolved> {
   const [list, policy, pinned] = await Promise.all([candidates(), getPolicy(), getRouting()])
-  const ranked = rank(list, tier, policy.strategy)
+  const ranked = rank(list, tier, policy.strategy, policy.useResults)
 
   let chosen: Resolved | null = null
   const forced = override && list.find(c => c.ref === override)
   if (forced) chosen = toResolved(forced, t('gateway.reasonOverride'), 'agent', policy.strategy)
   const pin = !chosen && pinned[tier] ? list.find(c => c.ref === pinned[tier]) : undefined
   if (pin) chosen = toResolved(pin, t('gateway.reasonRouting', { tier: tierName(tier) }), 'manual', policy.strategy)
-  if (!chosen && ranked[0]) chosen = toResolved(ranked[0], strategyReason(ranked[0], tier, policy.strategy), 'strategy', policy.strategy)
+  if (!chosen && ranked[0]) chosen = toResolved(ranked[0], strategyReason(ranked[0], tier, policy.strategy, policy.useResults), 'strategy', policy.strategy)
 
   if (!chosen) {
     const simulation = (await usableProviders()).find(u => u.runtime.kind === 'simulation')
@@ -241,9 +284,9 @@ export async function resolveRef(ref: string, source: RoutingSource, reason: str
  * niveau supérieur (ou du même niveau pour « raisonnement »), différent de celui utilisé.
  */
 export async function escalationTarget(tier: Tier, usedRef: string): Promise<Candidate | null> {
-  const list = await candidates()
+  const [list, policy] = await Promise.all([candidates(), getPolicy()])
   const used = list.find(c => c.ref === usedRef)
   const floor = Math.max(TIER_RANK[tier], used ? TIER_RANK[used.tier] : 0)
   const target: Tier = floor >= 2 ? 'reasoning' : floor === 1 ? 'reasoning' : 'balanced'
-  return rank(list, target, 'quality').find(c => c.ref !== usedRef && TIER_RANK[c.tier] >= floor) ?? null
+  return rank(list, target, 'quality', policy.useResults).find(c => c.ref !== usedRef && TIER_RANK[c.tier] >= floor) ?? null
 }

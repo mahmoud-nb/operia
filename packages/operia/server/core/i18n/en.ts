@@ -250,6 +250,7 @@ export default {
     reasonOverride: 'Model chosen explicitly for this agent.',
     reasonRouting: 'Routing set in the settings for the "{tier}" tier.',
     reasonBest: 'Best "{tier}" model available from {provider}.',
+    reasonResults: 'Chosen at {provider} for its real results: {lift} times the success expected from your average ({n} comparable results).',
     reasonSimulation: 'No AI provider configured: simulation mode.',
     reasonBalanced: 'Lowest-cost proven model for the "{tier}" tier.',
     reasonBalancedPresumed: 'Lowest-cost model for the "{tier}" tier, judged on its first results.',
@@ -432,6 +433,16 @@ export default {
       detail: '"{title}" appeared {impressions} times in search results but got only {clicks} clicks ({ctr}%). Its title and description probably do not make people want to click.',
       why: 'Click rate under 1.5% with at least 300 impressions.',
       prompt: 'The web page "{title}" has a click rate of {ctr}% for {impressions} impressions in search results. Propose three new titles and meta descriptions that better match the search intent, and submit the best one for my approval.',
+    },
+    resultsBetter: {
+      title: 'Better real results with {model}',
+      detail: 'Contents written by {model} get {gap}% more success (replies, engagement, clicks) than your average, over {n} comparable results, but Operia does not use it: its cost is too high for the current strategy, or another model is pinned. Pin it for the {tier} tier, or switch to the "Quality first" strategy, if the gain is worth the cost.',
+      why: 'Clear and statistically probable gap over {n} results, compared within the same type of content and channel.',
+    },
+    resultsWorse: {
+      title: 'Weaker real results with {model}',
+      detail: '{model}, pinned for the {tier} tier, gets {gap}% success compared with your average over {n} comparable results. Unpin it to let Operia choose, or pin another model.',
+      why: 'Clear and statistically probable gap over {n} results, compared within the same type of content and channel.',
     },
     routingSavings: {
       title: 'Possible saving on the {tier} tier',

@@ -135,3 +135,9 @@ export function formatMeasure(value: number | null | undefined, format: string):
   if (format === 'count') return formatNumber(value, 0)
   return formatNumber(value, 2)
 }
+
+/** Résultats réels d'un modèle : écart à la moyenne de vos résultats et nombre de résultats comparables. */
+export function resultsText(t: (key: string, params?: Record<string, unknown>) => string, results: { verdict: string, lift: number, n: number }): string {
+  const gap = `${results.lift >= 1 ? '+' : '−'}${Math.round(Math.abs(results.lift - 1) * 100)}`
+  return t(`routingPanel.results.${results.verdict}`, { gap, n: results.n, min: 10 })
+}

@@ -122,6 +122,35 @@ console.log('\n[routage] niveau équilibré :', { qualité: quality.model, équi
 must(quality.model === 'fake-mini' && balanced.model === 'fake-broken', 'les stratégies devraient retenir des modèles différents')
 console.log('[routage] conseils :', plan.hints.map(h => h.id))
 
+// Résultats réels : emails mesurés, rédigés par deux modèles. fake-mini obtient nettement
+// plus de réponses que la moyenne, fake-broken nettement moins : le moins cher est écarté.
+{
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(`${(await api('GET', '/state')).home}/data/operia.db`)
+  const insert = db.prepare(`INSERT INTO "Outcome" ("id", "businessId", "kind", "channel", "title", "model", "status", "metrics", "source", "dueAt", "measuredAt", "createdAt", "updatedAt") VALUES (?, ?, 'email', 'Email', ?, ?, 'measured', ?, 'manual', ?, ?, ?, ?)`)
+  const now = new Date().toISOString()
+  for (let i = 0; i < 15; i++) {
+    insert.run(`routing-test-mini-${i}`, business, `routing-test ${i}`, 'custom:fake-mini', JSON.stringify({ replied: i < 9 }), now, now, now, now)
+    insert.run(`routing-test-broken-${i}`, business, `routing-test ${i}`, 'custom:fake-broken', JSON.stringify({ replied: i < 1 }), now, now, now, now)
+  }
+  try {
+    const withResults = await api('PUT', '/routing/policy', { strategy: 'balanced', useResults: true })
+    const pick = chosen(withResults, 'balanced')
+    const hint = withResults.hints.find(h => h.id === 'resultsChanged')
+    console.log('[routage] résultats réels :', { retenu: pick.model, raison: pick.reason, résultats: pick.results, conseil: hint?.params })
+    must(pick.model === 'fake-mini' && pick.results?.verdict === 'better' && hint?.params?.other === 'fake-broken', 'les résultats réels n’ont pas changé le choix du modèle')
+    const compare = await api('GET', '/models/compare')
+    must(compare.rows.find(r => r.key === 'custom:fake-broken')?.results?.verdict === 'worse', 'le comparatif n’affiche pas les résultats réels')
+    const without = await api('PUT', '/routing/policy', { useResults: false })
+    must(chosen(without, 'balanced').model === 'fake-broken' && without.hints.some(h => h.id === 'resultsIgnored'), 'l’option « résultats réels » désactivée devrait rendre le choix au coût')
+    await api('PUT', '/routing/policy', { useResults: true })
+  }
+  finally {
+    db.prepare(`DELETE FROM "Outcome" WHERE "id" LIKE 'routing-test-%'`).run()
+    db.close()
+  }
+}
+
 // Repli : le modèle épinglé est en panne, le suivant prend le relais dans la même exécution.
 await api('PUT', '/routing', { reasoning: 'custom:fake-broken', balanced: '', fast: '' })
 reply = await ask('Quels sont nos concurrents ?')

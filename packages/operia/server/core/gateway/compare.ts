@@ -2,6 +2,7 @@ import { db } from '../db'
 import { listProviders } from './index'
 import { routingUsage } from './plan'
 import { PROVIDER_WIDE_ERRORS } from './types'
+import { resultSignals } from './results'
 
 // Comparatif des modèles : tarifs, coût d'une exécution type dans cet espace de
 // travail, et ce qui a été observé dans le journal (coût, durée, échecs, qualité).
@@ -165,6 +166,6 @@ export async function compareModels() {
     })
   }
   // Modèles retenus par le routage pour chaque niveau, et ceux qui servent de repli.
-  const usage = await routingUsage()
-  return { profile, days: DAYS, rows: rows.map(row => ({ ...row, chosenFor: usage[row.key]?.chosenFor ?? [], fallbackFor: usage[row.key]?.fallbackFor ?? [] })) }
+  const [usage, signals] = await Promise.all([routingUsage(), resultSignals()])
+  return { profile, days: DAYS, rows: rows.map(row => ({ ...row, results: signals.get(row.key) ?? null, chosenFor: usage[row.key]?.chosenFor ?? [], fallbackFor: usage[row.key]?.fallbackFor ?? [] })) }
 }

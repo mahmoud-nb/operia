@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Cloud, Crown, Laptop, Lightbulb, PiggyBank, Pin, Rocket, Scale, ShieldCheck, TrendingUp } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, Cloud, Crown, Laptop, Lightbulb, PiggyBank, Pin, Rocket, Scale, ShieldCheck, TrendingUp } from 'lucide-vue-next'
 
 // Choix des modèles : stratégie, ce qu'Operia retient pour chaque niveau (et
 // pourquoi), repli automatique, escalade des étapes faibles, conseils contextuels.
@@ -44,6 +44,15 @@ function cost(model: any): string {
   if (model.typicalCost == null) return t('routingPanel.unknownPrice')
   return t('routingPanel.perRun', { cost: formatUnitPrice(model.typicalCost) })
 }
+
+// Résultats réels d'un modèle : écart à votre moyenne, nombre de résultats comparables.
+const RESULT_TONES: Record<string, string> = {
+  better: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+  worse: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  neutral: 'bg-[var(--surface-2)] muted',
+  learning: 'bg-[var(--surface-2)] muted',
+}
+const resultLabel = (results: any) => resultsText(t, results)
 
 const chain = (alternatives: any[]) => alternatives.map(a => `${a.label} (${a.providerName})`).join(' → ')
 const tierList = (tiers: string[]) => tiers.map(tier => tierLabel(tier)).join(', ')
@@ -137,6 +146,9 @@ onMounted(load)
                 <span v-if="row.chosen.source !== 'simulation'" class="rounded-full px-2 py-0.5 text-[10px] font-medium" :class="row.chosen.proven ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'">
                   {{ row.chosen.proven ? t('routingPanel.proven', { score: formatNumber(row.chosen.quality) }) : t('routingPanel.trial') }}
                 </span>
+                <span v-if="row.chosen.results && plan.policy.useResults" class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium" :class="RESULT_TONES[row.chosen.results.verdict]">
+                  <BarChart3 class="size-3" /> {{ resultLabel(row.chosen.results) }}
+                </span>
               </p>
               <p v-if="row.chosen.source !== 'simulation'" class="mt-0.5 text-xs font-medium tabular-nums">{{ cost(row.chosen) }}</p>
               <p class="muted mt-0.5 text-xs">{{ row.chosen.reason }}</p>
@@ -164,7 +176,7 @@ onMounted(load)
     <!-- Sécurité et qualité -->
     <div class="mt-6">
       <h3 class="text-sm font-semibold">{{ t('routingPanel.options') }}</h3>
-      <div class="mt-2 grid gap-3 md:grid-cols-2">
+      <div class="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <div class="flex items-start gap-3 rounded-xl border p-4" style="border-color: var(--border)">
           <ShieldCheck class="mt-0.5 size-5 shrink-0 text-emerald-600" />
           <div class="min-w-0 flex-1">
@@ -207,6 +219,25 @@ onMounted(load)
             @click="update({ escalation: !plan.policy.escalation })"
           >
             <span class="absolute top-0.5 size-5 rounded-full bg-white shadow transition-all" :class="plan.policy.escalation ? 'start-[1.375rem]' : 'start-0.5'" />
+          </button>
+        </div>
+        <div class="flex items-start gap-3 rounded-xl border p-4" style="border-color: var(--border)">
+          <BarChart3 class="mt-0.5 size-5 shrink-0 text-brand-600" />
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold">{{ t('routingPanel.useResults.title') }}</p>
+            <p class="muted mt-0.5 text-xs">{{ t('routingPanel.useResults.text') }}</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="plan.policy.useResults"
+            :aria-label="t('routingPanel.useResults.title')"
+            :disabled="busy"
+            class="relative h-6 w-11 shrink-0 rounded-full transition"
+            :class="plan.policy.useResults ? 'bg-brand-600' : 'bg-[var(--border)]'"
+            @click="update({ useResults: !plan.policy.useResults })"
+          >
+            <span class="absolute top-0.5 size-5 rounded-full bg-white shadow transition-all" :class="plan.policy.useResults ? 'start-[1.375rem]' : 'start-0.5'" />
           </button>
         </div>
       </div>

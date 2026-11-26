@@ -393,6 +393,7 @@ watch(currentId, load)
                     <p v-if="qualityLine(row.observed)" class="muted">{{ qualityLine(row.observed) }}</p>
                   </template>
                   <span v-else class="muted">{{ t('settings.compare.noRuns') }}</span>
+                  <p v-if="row.results" :class="row.results.verdict === 'better' ? 'text-emerald-600 dark:text-emerald-400' : row.results.verdict === 'worse' ? 'text-red-500' : 'muted'">{{ resultsText(t, row.results) }}</p>
                 </td>
                 <td class="muted py-2 text-xs">
                   {{ priceSourceLabel(row, row.pricesAsOf) }}

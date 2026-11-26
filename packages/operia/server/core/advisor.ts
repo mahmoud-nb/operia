@@ -1,7 +1,7 @@
 import { db } from './db'
 import { emit } from './bus'
 import { resolveEmbedding } from './embeddings'
-import { TIERS, hasRealProvider, rank, resolveModel } from './gateway'
+import { TIERS, hasRealProvider, rank, resolveModel, type Tier } from './gateway'
 import { candidates } from './gateway/router'
 import { t, tl, uiLocale } from './i18n'
 import { completeness } from './memory'
@@ -264,12 +264,14 @@ async function detect(businessId: string): Promise<Finding[]> {
     const hit = models.find(c => c.ref === ref)
     return hit ? `${hit.info.label || hit.model} (${hit.providerName})` : ref
   }
+  const chosenByTier: [Tier, Awaited<ReturnType<typeof resolveModel>>][] = []
   for (const tier of TIERS) {
     const chosen = await resolveModel(tier).catch(() => null)
+    if (chosen) chosenByTier.push([tier, chosen])
     const current = chosen?.stats
     if (!chosen || !current?.proven || current.typicalCost == null || current.typicalCost === 0) continue
     // Un modèle éprouvé, de qualité comparable, nettement moins cher pour le même niveau.
-    const cheaper = rank(models, tier, 'balanced').find(c => c.tier === tier && c.ref !== chosen.ref && c.stats.proven
+    const cheaper = rank(models, tier, 'balanced').find(c => c.tier === tier && c.ref !== chosen.ref && c.stats.proven && c.stats.results?.verdict !== 'worse'
       && c.stats.quality >= current.quality - 0.3 && c.stats.typicalCost != null && c.stats.typicalCost <= current.typicalCost! * 0.7)
     if (cheaper) {
       const ratio = Math.round((current.typicalCost / Math.max(cheaper.stats.typicalCost!, 1e-9)) * 10) / 10
@@ -286,6 +288,34 @@ async function detect(businessId: string): Promise<Finding[]> {
       })
     }
   }
+  // Résultats réels : un modèle nettement meilleur que rien n'utilise, un modèle épinglé nettement moins bon.
+  const gap = (lift: number) => `${lift >= 1 ? '+' : '−'}${Math.round(Math.abs(lift - 1) * 100)}`
+  const routedRefs = new Set(chosenByTier.map(([, chosen]) => chosen.ref))
+  const better = models
+    .filter(c => c.stats.results?.verdict === 'better' && !routedRefs.has(c.ref))
+    .sort((a, b) => b.stats.results!.lift - a.stats.results!.lift)[0]
+  if (better) {
+    const r = better.stats.results!
+    findings.push({
+      fingerprint: `opportunity:results-better:${better.ref}`,
+      kind: 'opportunity',
+      priority: 2,
+      ...texts('resultsBetter', { title: { model: label(better.ref) }, detail: { model: label(better.ref), gap: gap(r.lift), n: r.n, tier: t(`tiers.${better.tier}`) }, why: { n: r.n } }),
+      action: { type: 'open', to: '/settings?tab=models' },
+    })
+  }
+  for (const [tier, chosen] of chosenByTier) {
+    const r = chosen.stats?.results
+    if (chosen.source !== 'manual' || r?.verdict !== 'worse') continue
+    findings.push({
+      fingerprint: `risk:results-worse:${chosen.ref}`,
+      kind: 'risk',
+      priority: 2,
+      ...texts('resultsWorse', { title: { model: label(chosen.ref!) }, detail: { model: label(chosen.ref!), gap: gap(r.lift), n: r.n, tier: t(`tiers.${tier}`) }, why: { n: r.n } }),
+      action: { type: 'open', to: '/settings?tab=models' },
+    })
+  }
+
   const recent = await db().run.findMany({
     where: { businessId, startedAt: { gt: new Date(now - 30 * DAY) } },
     select: { routing: true, startedAt: true },

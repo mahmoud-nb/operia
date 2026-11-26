@@ -251,6 +251,7 @@ export default {
     reasonOverride: 'Modèle choisi explicitement pour cet agent.',
     reasonRouting: 'Routage défini dans les réglages pour le niveau « {tier} ».',
     reasonBest: 'Meilleur modèle « {tier} » disponible chez {provider}.',
+    reasonResults: 'Retenu chez {provider} pour ses résultats réels : {lift} fois le succès attendu d’après votre moyenne ({n} résultats comparables).',
     reasonSimulation: 'Aucun fournisseur IA configuré : mode simulation.',
     reasonBalanced: 'Modèle éprouvé le moins cher du niveau « {tier} ».',
     reasonBalancedPresumed: 'Modèle le moins cher du niveau « {tier} », jugé sur ses premiers résultats.',
@@ -433,6 +434,16 @@ export default {
       detail: '« {title} » est apparue {impressions} fois dans les résultats de recherche mais n’a obtenu que {clicks} clics ({ctr} %). Son titre et sa description ne donnent sans doute pas envie de cliquer.',
       why: 'Taux de clic inférieur à 1,5 % pour au moins 300 impressions.',
       prompt: 'La page « {title} » a un taux de clic de {ctr} % pour {impressions} impressions dans les résultats de recherche. Propose trois nouveaux titres et méta-descriptions mieux adaptés à l’intention de recherche, et soumets-moi le meilleur pour validation.',
+    },
+    resultsBetter: {
+      title: 'Meilleurs résultats réels avec {model}',
+      detail: 'Les contenus rédigés par {model} obtiennent {gap} % de succès (réponses, engagement, clics) par rapport à votre moyenne, sur {n} résultats comparables, mais Operia ne l’utilise pas : son coût est trop élevé pour la stratégie actuelle, ou un autre modèle est épinglé. Épinglez-le pour le niveau {tier}, ou passez à la stratégie « Qualité d’abord », si le gain vaut le coût.',
+      why: 'Écart net et statistiquement probable sur {n} résultats, comparés à type de contenu et canal égaux.',
+    },
+    resultsWorse: {
+      title: 'Résultats réels moins bons avec {model}',
+      detail: '{model}, épinglé pour le niveau {tier}, obtient {gap} % de succès par rapport à votre moyenne sur {n} résultats comparables. Désépinglez-le pour laisser Operia choisir, ou épinglez un autre modèle.',
+      why: 'Écart net et statistiquement probable sur {n} résultats, comparés à type de contenu et canal égaux.',
     },
     routingSavings: {
       title: 'Économie possible sur le niveau {tier}',

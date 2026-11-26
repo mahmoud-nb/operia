@@ -27,6 +27,7 @@ function view(resolved: Resolved) {
     proven: resolved.stats?.proven ?? false,
     free: resolved.stats?.free ?? false,
     local: resolved.stats?.local ?? false,
+    results: resolved.stats?.results ?? null,
   }
 }
 
@@ -43,7 +44,7 @@ export async function routingPlan() {
       chosen: chosen ? view(chosen) : null,
       alternatives: (chosen?.alternatives ?? []).map(view),
       // Modèles possibles pour épingler ce niveau, dans l'ordre de la stratégie.
-      options: rank(list, tier, policy.strategy).map(c => ({ ref: c.ref, label: c.info.label || c.model, providerName: c.providerName, tier: c.tier, typicalCost: c.stats.typicalCost })),
+      options: rank(list, tier, policy.strategy, policy.useResults).map(c => ({ ref: c.ref, label: c.info.label || c.model, providerName: c.providerName, tier: c.tier, typicalCost: c.stats.typicalCost })),
     })
   }
 
@@ -60,6 +61,17 @@ export async function routingPlan() {
     if (policy.strategy !== 'quality' && tiers.some(t => t.chosen?.source === 'strategy' && !t.chosen.proven && !t.chosen.free)) hints.push({ id: 'rateToRefine' })
     if (policy.strategy === 'economy') hints.push({ id: 'economyQuality' })
     if (policy.escalation) hints.push({ id: 'escalationCost', params: { below: policy.escalateBelow } })
+    // Résultats réels : niveaux pour lesquels ils ont changé le modèle retenu.
+    if (policy.useResults) {
+      for (const row of tiers) {
+        if (row.chosen?.source !== 'strategy') continue
+        const without = rank(list, row.tier, policy.strategy, false)[0]
+        if (without && without.ref !== row.chosen.ref) hints.push({ id: 'resultsChanged', params: { tiers: [row.tier], model: row.chosen.label, other: without.info.label || without.model } })
+      }
+    }
+    else if (list.some(c => c.stats.results && (c.stats.results.verdict === 'better' || c.stats.results.verdict === 'worse'))) {
+      hints.push({ id: 'resultsIgnored' })
+    }
   }
 
   return { policy, profile, providers: providers.length, tiers, hints }

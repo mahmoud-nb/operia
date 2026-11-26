@@ -49,6 +49,8 @@ Dans *Réglages › Modèles*, vous choisissez comment Operia sélectionne le mo
 
 Vous pouvez toujours épingler un modèle sur un niveau, ou l'imposer à un agent. Deux options fiabilisent le travail : le **repli automatique** (si un fournisseur échoue, le modèle suivant reprend l'exécution) et la **reprise des étapes faibles** (une étape de mission mal notée par l'orchestrateur est refaite une fois avec un modèle plus puissant). Chaque exécution indique quel modèle a travaillé et pourquoi ; les conseils signalent les économies possibles et les fournisseurs instables.
 
+**Les résultats réels** comptent aussi (option activée par défaut). Chaque publication, email ou page web est comparé à votre propre moyenne pour le même type de contenu et le même canal : un modèle dont les contenus obtiennent nettement plus de réponses, d'engagement ou de clics est préféré (en *Équilibrée*, jusqu'à trois fois le coût du moins cher), et un modèle nettement en dessous passe après les autres. Operia ne conclut qu'après au moins 10 résultats comparables, avec un écart d'au moins 20 % statistiquement probable ; d'ici là, les résultats sont affichés « en cours de mesure » et ne changent rien. La raison de chaque choix le dit, et les conseils vous préviennent quand un meilleur modèle n'est pas utilisé ou qu'un modèle épinglé fait moins bien.
+
 ## Objectifs et indicateurs
 
 Le tableau de bord suit les objectifs et les indicateurs du business **sans mise à jour manuelle** pour tout ce qu'Operia voit lui-même : clients gagnés, prospects trouvés, qualifiés ou contactés, rendez-vous, emails envoyés, publications, taux de réponse aux emails, engagement par publication, taux de signature. Ces mesures viennent du pipeline commercial et des résultats que vous saisissez.

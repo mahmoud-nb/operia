@@ -68,6 +68,13 @@ export default {
     options: 'Fiabilité et qualité',
     fallback: { title: 'Repli automatique', text: 'Si un fournisseur échoue (panne, limite de débit, clé refusée), le modèle suivant reprend l’exécution sans perdre le travail en cours.' },
     escalation: { title: 'Refaire les étapes faibles', text: 'Quand l’orchestrateur note une étape de mission {below}/5 ou moins, l’étape est refaite une fois avec un modèle plus puissant. De meilleurs livrables, mais ces étapes coûtent plus cher.', threshold: 'Refaire une étape notée', thresholdOption: '{n}/5 ou moins' },
+    useResults: { title: 'Résultats réels', text: 'Préférer un modèle dont les contenus obtiennent nettement plus de réponses, d’engagement ou de clics que votre moyenne, et écarter celui qui fait nettement moins bien. Seulement après au moins 10 résultats comparables et un écart statistiquement probable.' },
+    results: {
+      better: 'Résultats {gap} % · {n}',
+      worse: 'Résultats {gap} % · {n}',
+      neutral: 'Résultats dans la moyenne · {n}',
+      learning: 'Résultats en cours de mesure · {n}/{min}',
+    },
     saved: 'Choix des modèles enregistré.',
     pinned: 'Modèle épinglé pour ce niveau.',
     unpinned: 'Retour au choix automatique pour ce niveau.',
@@ -79,6 +86,8 @@ export default {
       rateToRefine: 'Certains modèles retenus sont encore en cours d’évaluation : notez quelques livrables pour qu’Operia confirme ou change son choix.',
       economyQuality: 'L’économie privilégie le coût : surveillez les notes dans le comparatif des modèles, et passez à Équilibrée si la qualité baisse.',
       escalationCost: 'Les étapes faibles sont refaites : chaque étape notée {below}/5 ou moins est payée deux fois.',
+      resultsChanged: 'Les résultats réels ont changé le choix pour le niveau {tiers} : {model} au lieu de {other}.',
+      resultsIgnored: 'Certains modèles ont des résultats réels nettement meilleurs ou moins bons, mais cette option est désactivée.',
     },
     hintActions: { compare: 'Ouvrir le comparatif', activity: 'Ouvrir le centre d’activité' },
     start: {

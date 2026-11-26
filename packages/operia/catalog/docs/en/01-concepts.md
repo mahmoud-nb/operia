@@ -49,6 +49,8 @@ In *Settings › Models*, you choose how Operia picks the model of each tier:
 
 You can still pin a model to a tier, or set one on an agent. Two options make the work more reliable: **automatic fallback** (if a provider fails, the next model takes over the run) and **redoing weak steps** (a mission step scored low by the orchestrator is redone once with a more powerful model). Each run records which model worked and why; the advice points out possible savings and unstable providers.
 
+**Real results** also count (option on by default). Each post, email or web page is compared with your own average for the same type of content and channel: a model whose contents get clearly more replies, engagement or clicks is preferred (in *Balanced*, up to three times the cost of the cheapest one), and a model clearly below average goes after the others. Operia only concludes after at least 10 comparable results, with a gap of at least 20% that is statistically probable; until then the results are shown as "being measured" and change nothing. The reason for each choice says so, and the advice warns you when a better model is not used or a pinned model does worse.
+
 ## Goals and indicators
 
 The dashboard follows the business goals and indicators **without manual updates** for everything Operia sees itself: customers won, prospects found, qualified or contacted, meetings, emails sent, posts published, email reply rate, engagement per post, closing rate. These measures come from the sales pipeline and from the results you record.

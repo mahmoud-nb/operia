@@ -67,6 +67,13 @@ export default {
     options: 'Reliability and quality',
     fallback: { title: 'Automatic fallback', text: 'If a provider fails (outage, rate limit, rejected key), the next model takes over the run without losing the work in progress.' },
     escalation: { title: 'Redo weak steps', text: 'When the orchestrator scores a mission step {below}/5 or less, the step is redone once with a more powerful model. Better deliverables, but those steps cost more.', threshold: 'Redo a step scored', thresholdOption: '{n}/5 or less' },
+    useResults: { title: 'Real results', text: 'Prefer a model whose contents get clearly more replies, engagement or clicks than your average, and set aside one clearly below it. Only after at least 10 comparable results and a statistically probable gap.' },
+    results: {
+      better: 'Results {gap}% · {n}',
+      worse: 'Results {gap}% · {n}',
+      neutral: 'Results in line · {n}',
+      learning: 'Results being measured · {n}/{min}',
+    },
     saved: 'Model choice saved.',
     pinned: 'Model pinned for this tier.',
     unpinned: 'Back to the automatic choice for this tier.',
@@ -78,6 +85,8 @@ export default {
       rateToRefine: 'Some chosen models are still being evaluated: rate a few deliverables so that Operia can confirm or change its choice.',
       economyQuality: 'Economy favours cost: watch the ratings in the model comparison, and switch to Balanced if quality drops.',
       escalationCost: 'Redoing weak steps is on: each step scored {below}/5 or less is paid twice.',
+      resultsChanged: 'Real results changed the choice for the {tiers} tier: {model} instead of {other}.',
+      resultsIgnored: 'Some models have clearly better or weaker real results, but this option is off.',
     },
     hintActions: { compare: 'Open the comparison', activity: 'Open the activity centre' },
     start: {
