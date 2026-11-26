@@ -32,6 +32,7 @@
     "prepack": "pnpm build",
     "db:migration": "node scripts/new-migration.mjs",
     "typecheck": "nuxt typecheck",
+    "test": "node tests/run.mjs",
     "setup": "pnpm generate && nuxt prepare",
     "i18n:check": "node scripts/check-i18n.mjs"
   },

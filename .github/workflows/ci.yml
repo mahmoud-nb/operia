@@ -1,0 +1,134 @@
+# Intégration continue : types, traductions, puis scénarios de bout en bout sur le serveur
+# construit (mode simulation, aucune clé de fournisseur), avec SQLite et sur PostgreSQL,
+# MariaDB et MySQL. Les mêmes scénarios se lancent en local : pnpm build && pnpm test.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Types et traductions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Vérification des types
+        run: pnpm typecheck
+      - name: Traductions (en, fr, ar)
+        run: pnpm --filter operia i18n:check
+
+  scenarios:
+    name: Scénarios · ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Version minimale demandée par le paquet (engines), puis la version courante.
+          - os: ubuntu-latest
+            node: '22.16'
+          - os: ubuntu-latest
+            node: '24'
+          - os: windows-latest
+            node: '24'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build de production
+        run: pnpm build
+      - name: Scénarios (e2e, extras, adaptateurs, mises à jour)
+        run: pnpm test
+
+  databases:
+    name: Base ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: postgresql
+            image: postgres:17-alpine
+            port: 5432
+            health: pg_isready -U operia
+            url: postgresql://operia:operia-ci@127.0.0.1:5432/operia
+            transfer: postgresql://operia:operia-ci@127.0.0.1:5432/operia_transfer
+            create: psql -U operia -d operia -c "CREATE DATABASE operia_transfer"
+          - engine: mariadb
+            image: mariadb:11
+            port: 3306
+            health: healthcheck.sh --connect --innodb_initialized
+            url: mariadb://operia:operia-ci@127.0.0.1:3306/operia
+            transfer: mariadb://operia:operia-ci@127.0.0.1:3306/operia_transfer
+            create: mariadb -uroot -poperia-ci -e "CREATE DATABASE operia_transfer; GRANT ALL ON operia_transfer.* TO 'operia'@'%'"
+          - engine: mysql
+            image: mysql:8.4
+            port: 3306
+            health: mysqladmin ping -h 127.0.0.1 -uroot -poperia-ci
+            url: mysql://operia:operia-ci@127.0.0.1:3306/operia
+            transfer: mysql://operia:operia-ci@127.0.0.1:3306/operia_transfer
+            create: mysql -uroot -poperia-ci -e "CREATE DATABASE operia_transfer; GRANT ALL ON operia_transfer.* TO 'operia'@'%'"
+    services:
+      # Conteneur jetable : identifiants propres à l'intégration continue.
+      db:
+        image: ${{ matrix.image }}
+        env:
+          POSTGRES_USER: operia
+          POSTGRES_PASSWORD: operia-ci
+          POSTGRES_DB: operia
+          MARIADB_ROOT_PASSWORD: operia-ci
+          MARIADB_DATABASE: operia
+          MARIADB_USER: operia
+          MARIADB_PASSWORD: operia-ci
+          MYSQL_ROOT_PASSWORD: operia-ci
+          MYSQL_DATABASE: operia
+          MYSQL_USER: operia
+          MYSQL_PASSWORD: operia-ci
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build de production
+        run: pnpm build
+      - name: Scénarios sur ${{ matrix.engine }}
+        run: node packages/operia/tests/run.mjs e2e extras adapters --db "${{ matrix.url }}"
+      - name: Base vide pour le transfert
+        env:
+          CREATE: ${{ matrix.create }}
+        run: docker exec ${{ job.services.db.id }} sh -c "$CREATE"
+      - name: Copie SQLite → ${{ matrix.engine }}, bascule et retour
+        run: node packages/operia/tests/run.mjs e2e database --target "${{ matrix.transfer }}"

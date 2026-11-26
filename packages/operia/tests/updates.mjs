@@ -1,7 +1,7 @@
 // Mises à jour : vérification auprès d'un faux registre npm, installation dans un workspace.
 //   node tests/updates.mjs
 // Le serveur de test doit être lancé avec :
-//   OPERIA_REGISTRY_URL=http://127.0.0.1:4797  OPERIA_INSTALL=workspace
+//   OPERIA_REGISTRY_URL=http://127.0.0.1:4796  OPERIA_INSTALL=workspace
 //   OPERIA_INSTALL_DIR=<dossier vide ou workspace de test>  OPERIA_PACKAGE_MANAGER=npm
 //   NPM_CONFIG_CACHE=<dossier temporaire> (le faux paquet ne va pas dans le cache npm habituel)
 // et WORKSPACE=<même dossier> pour ce script.
@@ -15,7 +15,7 @@ import path from 'node:path'
 const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
 const WORKSPACE = process.env.WORKSPACE
 if (!WORKSPACE) throw new Error('WORKSPACE manquant : dossier du workspace de test (OPERIA_INSTALL_DIR du serveur).')
-const PORT = 4797
+const PORT = Number(process.env.FAKE_REGISTRY_PORT ?? 4796)
 const FAKE = '9.9.9'
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))

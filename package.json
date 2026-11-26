@@ -9,6 +9,8 @@
     "build": "pnpm --filter operia build",
     "start": "pnpm --filter operia start",
     "typecheck": "pnpm --filter operia typecheck",
-    "postinstall": "pnpm --filter operia run setup"
+    "postinstall": "pnpm --filter operia run setup",
+    "test": "pnpm --filter operia test",
+    "check": "pnpm typecheck && pnpm --filter operia i18n:check"
   }
 }

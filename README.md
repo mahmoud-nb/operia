@@ -106,18 +106,24 @@ PostgreSQL et MySQL / MariaDB passent par les adaptateurs officiels de Prisma (`
 ## Vérifier
 
 ```bash
-pnpm typecheck
-pnpm --filter operia i18n:check
+pnpm check              # types et traductions
+pnpm build && pnpm test # scénarios de bout en bout sur le serveur construit
 ```
+
+`pnpm test` (`packages/operia/tests/run.mjs`) démarre le serveur construit dans un workspace temporaire, avec un faux fournisseur et un faux registre npm, lance les scénarios puis nettoie : rien ne touche à vos données ni à vos clés (les variables `*_API_KEY` sont écartées). Variantes : `node packages/operia/tests/run.mjs e2e extras` (suites choisies), `--db postgresql://…` (base vide sur un serveur), `e2e database --target mysql://…` (copie SQLite → autre base, bascule et retour), `--keep` (garde le workspace).
+
+L'intégration continue (`.github/workflows/ci.yml`) lance la même chose à chaque push sur `main` et à chaque pull request : types et traductions ; scénarios sous Ubuntu (Node 22.16 et 24) et Windows ; scénarios et transfert de données sur PostgreSQL, MariaDB et MySQL.
 
 Pour lancer une instance de test à côté du serveur de développement, sans toucher à vos données : `OPERIA_HOME=<dossier de test> OPERIA_BUILD_DIR=<dossier de build> NUXT_IGNORE_LOCK=1 pnpm --filter operia exec nuxt dev --port 4810`.
 
-Scénarios de bout en bout, à lancer depuis `packages/operia` avec le serveur démarré. Ils tournent en mode simulation : aucun appel externe, aucun coût. Ils créent des business de test.
+Les scénarios peuvent aussi se lancer un par un depuis `packages/operia`, contre un serveur déjà démarré (`BASE=http://127.0.0.1:4810/api node tests/e2e.mjs`). Ils tournent en mode simulation : aucun appel externe, aucun coût. Ils créent des business de test.
 
 | Script | Ce qu'il couvre |
 |---|---|
 | `node tests/e2e.mjs` | Création d'un business, lecture d'un dossier, extraction, questions, activation, conversation, plan, mission à 4 agents, validation d'une publication, conseils, journal |
 | `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du roadmap, hook personnalisé, graphe, client MCP, suppression, langues (contenu installé en français et en arabe, langue de l’interface, messages du serveur), index et recherche dans la mémoire |
+| `node tests/updates.mjs` | Mises à jour : faux registre npm, nouvelle version, Node trop ancien, version dépréciée, registre indisponible, installation d'un faux paquet dans un workspace |
+| `node tests/database.mjs` | Changement de base : erreurs de connexion, copie SQLite → base cible, bascule, écriture, retour à SQLite |
 | `node tests/fake-llm.mjs` puis `node tests/adapters.mjs` | Adaptateurs Claude et compatible OpenAI contre un faux fournisseur local : boucle d’outils, tokens, coût, erreurs, embeddings et recherche par le sens, tarifs automatiques et comparatif (serveur lancé avec `OPERIA_PRICES_URL=http://127.0.0.1:4799/api/v1/models`, script avec `FAKE_PRICES=1`) |
 
 ## Renommer le produit
