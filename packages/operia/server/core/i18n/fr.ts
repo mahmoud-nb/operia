@@ -108,6 +108,9 @@ export default {
     invalidDate: 'Date invalide.',
     invalidValue: 'Saisissez un nombre.',
   },
+  collect: {
+    title: 'Lecture des résultats dans les connecteurs ({n})',
+  },
   routing: {
     invalidStrategy: 'Stratégie inconnue.',
     simulation: 'Simulation hors ligne',
@@ -408,6 +411,29 @@ export default {
       detail: 'Aucune valeur récente pour {names}. Saisissez le dernier chiffre sur le tableau de bord, donnez-le à l’orchestrateur dans la conversation, ou laissez un assistant connecté par MCP le relever dans vos outils.',
       why: 'Aucune valeur saisie depuis plus d’une période et demie.',
     },
+    autoResults: {
+      title: 'Laissez les résultats se remplir seuls',
+      detail: 'Vous avez saisi {manual} résultats à la main et {due} sont en attente. Connectez LinkedIn, Gmail, votre CRM ou votre outil d’analyse (serveur MCP) : Operia lira les réactions, les réponses et les chiffres à l’échéance, sans rien écrire dans ces outils.',
+      why: 'Résultats saisis à la main, et aucun connecteur capable de les lire.',
+    },
+    seoInvisible: {
+      title: 'Page absente de la recherche : {title}',
+      detail: 'Quatre semaines après sa publication, « {title} » n’est apparue dans aucun résultat de recherche. Elle n’est peut-être pas indexée (à vérifier dans Search Console), ou elle vise une requête que personne ne tape.',
+      why: 'Aucune impression dans la recherche mesurée pour cette page.',
+      prompt: 'La page « {title} » n’a obtenu aucune impression dans les résultats de recherche quatre semaines après sa publication. Aide-moi à comprendre pourquoi (indexation, requête visée, liens internes) et ce qu’il faut changer.',
+    },
+    seoNearFirstPage: {
+      title: 'Presque en première page : {title}',
+      detail: '« {title} » est en moyenne en position {position} ({impressions} impressions). Quelques améliorations peuvent la faire passer en première page, où se font la plupart des clics : un contenu plus complet sur la requête, des liens internes, un titre plus net.',
+      why: 'Position moyenne entre 8 et 20, avec de vraies impressions.',
+      prompt: 'La page « {title} » est en moyenne en position {position} dans les résultats de recherche. Propose des changements concrets pour la faire passer en première page : contenu à ajouter pour la requête visée, liens internes, titre et intertitres.',
+    },
+    seoLowCtr: {
+      title: 'Vue mais peu cliquée : {title}',
+      detail: '« {title} » est apparue {impressions} fois dans les résultats de recherche mais n’a obtenu que {clicks} clics ({ctr} %). Son titre et sa description ne donnent sans doute pas envie de cliquer.',
+      why: 'Taux de clic inférieur à 1,5 % pour au moins 300 impressions.',
+      prompt: 'La page « {title} » a un taux de clic de {ctr} % pour {impressions} impressions dans les résultats de recherche. Propose trois nouveaux titres et méta-descriptions mieux adaptés à l’intention de recherche, et soumets-moi le meilleur pour validation.',
+    },
     routingSavings: {
       title: 'Économie possible sur le niveau {tier}',
       detail: '{cheap} obtient des notes proches de {current} ({q1}/5 contre {q2}/5) pour {ratio} fois moins cher par exécution. Passez à la stratégie Équilibrée, ou épinglez {cheap} pour ce niveau.',
@@ -495,6 +521,11 @@ export default {
     },
   },
   sim: {
+    collect: {
+      done: 'Résultats lus dans les connecteurs et enregistrés.',
+      none: 'Rien trouvé dans les connecteurs : les résultats restent à saisir.',
+      read: 'Lu dans le connecteur',
+    },
     notice: '> **Mode simulation** — aucun modèle IA n’a été appelé. Ce contenu est un gabarit de démonstration. Ajoutez une clé API dans **Réglages → Modèles** pour obtenir un vrai travail d’analyse.',
     expected: 'Livrable Markdown structuré.',
     extract: {

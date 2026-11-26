@@ -42,7 +42,7 @@ const caption = (indicator: any) => {
 }
 
 function open(indicator: any) {
-  selected.value = { indicator, measure: indicator.measure ?? '', period: indicator.period, metric: indicator.metric }
+  selected.value = { indicator, measure: indicator.measure ?? '', period: indicator.period, metric: indicator.metric, collect: indicator.collect, collectHint: indicator.collectHint }
   entry.value = { value: '', at: today(), note: '' }
 }
 
@@ -50,7 +50,7 @@ async function saveLink() {
   const draft = selected.value
   busy.value = true
   try {
-    await api(`/indicators/${draft.indicator.id}/link`, { method: 'PUT', body: { measure: draft.measure || null, period: draft.period, metric: draft.metric } })
+    await api(`/indicators/${draft.indicator.id}/link`, { method: 'PUT', body: { measure: draft.measure || null, period: draft.period, metric: draft.metric, collect: Boolean(draft.collect), collectHint: draft.collectHint ?? '' } })
     toast(t('indicators.saved'), 'success')
     selected.value = null
     emit('changed')
@@ -78,10 +78,17 @@ async function removeValue(id: string) {
   emit('changed')
 }
 
+// Suggestions : indicateurs SEO lus dans Search Console ou Analytics par les connecteurs.
+const PRESETS = ['organicClicks', 'searchImpressions', 'searchPosition', 'organicSessions', 'websiteLeads']
+const blank = () => ({ name: '', metric: '', measure: '', period: 'month', collect: false, collectHint: '' })
+function usePreset(key: string) {
+  creating.value = { ...blank(), name: t(`indicators.presets.${key}.name`), metric: t(`indicators.presets.${key}.metric`), collect: true, collectHint: t(`indicators.presets.${key}.hint`) }
+}
+
 async function create() {
   const draft = creating.value
   if (!draft.name.trim()) return toast(t('indicators.nameRequired'), 'error')
-  await api('/entities', { method: 'POST', body: { type: 'kpi', name: draft.name.trim(), summary: '', data: { metric: draft.metric, measure: draft.measure || null, period: draft.period } } })
+  await api('/entities', { method: 'POST', body: { type: 'kpi', name: draft.name.trim(), summary: '', data: { metric: draft.metric, measure: draft.measure || null, period: draft.period, ...(!draft.measure && draft.collect ? { collect: true, collectHint: draft.collectHint } : {}) } } })
   creating.value = null
   emit('changed')
 }
@@ -91,7 +98,7 @@ async function create() {
   <section class="card">
     <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
       <h2 class="flex items-center gap-1.5 text-sm font-semibold"><Gauge class="size-4 text-brand-500" /> {{ t('indicators.title') }}</h2>
-      <button class="btn btn-ghost !px-2 !py-1 text-xs" @click="creating = { name: '', metric: '', measure: '', period: 'month' }"><Plus class="size-3.5" /> {{ t('indicators.add') }}</button>
+      <button class="btn btn-ghost !px-2 !py-1 text-xs" @click="creating = blank()"><Plus class="size-3.5" /> {{ t('indicators.add') }}</button>
     </div>
     <p class="muted px-4 pt-0.5 text-xs">{{ t('indicators.subtitle') }}</p>
     <p v-if="!indicators.length" class="muted px-4 py-4 text-sm">{{ t('indicators.empty') }}</p>
@@ -177,6 +184,15 @@ async function create() {
               <input id="kpi-unit" v-model="selected.metric" class="input" :placeholder="t('indicators.unitPlaceholder')">
             </div>
           </div>
+          <!-- Relevé automatique par les connecteurs (indicateur saisi) -->
+          <div v-if="!selected.measure" class="mt-3">
+            <label class="flex items-center gap-2 text-sm"><input v-model="selected.collect" type="checkbox"> {{ t('collect.indicatorLabel') }}</label>
+            <template v-if="selected.collect">
+              <label class="label mt-2" for="kpi-hint">{{ t('collect.hintLabel') }}</label>
+              <input id="kpi-hint" v-model="selected.collectHint" class="input" :placeholder="t('collect.hintPlaceholder')">
+              <p class="muted mt-1 text-xs">{{ t('collect.indicatorHelp') }}</p>
+            </template>
+          </div>
         </div>
       </div>
       <template #footer>
@@ -187,6 +203,13 @@ async function create() {
 
     <Modal :open="Boolean(creating)" size="md" :title="t('indicators.add')" @close="creating = null">
       <div v-if="creating" class="space-y-3">
+        <div>
+          <p class="label">{{ t('indicators.presets.title') }}</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button v-for="key in PRESETS" :key="key" type="button" class="btn !px-2 !py-1 text-xs" :class="creating.name === t(`indicators.presets.${key}.name`) ? 'btn-primary' : ''" @click="usePreset(key)">{{ t(`indicators.presets.${key}.name`) }}</button>
+          </div>
+          <p class="muted mt-1 text-xs">{{ t('indicators.presets.hint') }}</p>
+        </div>
         <div><label class="label" for="new-kpi-name">{{ t('indicators.name') }}</label><input id="new-kpi-name" v-model="creating.name" class="input"></div>
         <div>
           <label class="label" for="new-kpi-measure">{{ t('indicators.measure') }}</label>
@@ -202,10 +225,17 @@ async function create() {
             <option v-for="period in PERIODS" :key="period" :value="period">{{ t(`indicators.window.${period}`) }}</option>
           </select>
         </div>
-        <div v-else-if="!creating.measure">
-          <label class="label" for="new-kpi-unit">{{ t('indicators.unit') }}</label>
-          <input id="new-kpi-unit" v-model="creating.metric" class="input" :placeholder="t('indicators.unitPlaceholder')">
-        </div>
+        <template v-else-if="!creating.measure">
+          <div>
+            <label class="label" for="new-kpi-unit">{{ t('indicators.unit') }}</label>
+            <input id="new-kpi-unit" v-model="creating.metric" class="input" :placeholder="t('indicators.unitPlaceholder')">
+          </div>
+          <label class="flex items-center gap-2 text-sm"><input v-model="creating.collect" type="checkbox"> {{ t('collect.indicatorLabel') }}</label>
+          <div v-if="creating.collect">
+            <label class="label" for="new-kpi-hint">{{ t('collect.hintLabel') }}</label>
+            <input id="new-kpi-hint" v-model="creating.collectHint" class="input" :placeholder="t('collect.hintPlaceholder')">
+          </div>
+        </template>
       </div>
       <template #footer>
         <button class="btn" @click="creating = null">{{ t('actions.cancel') }}</button>

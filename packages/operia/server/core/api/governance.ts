@@ -5,6 +5,7 @@ import { APPROVAL_TYPES, decideApproval, releaseApproval } from '../governance'
 import { proposeAgentRevision, proposeFromWorkflow } from '../orchestrator'
 import { fail, t } from '../i18n'
 import { checkDue, recordOutcome, skipOutcome } from '../outcomes'
+import { collectResults, collectStatus, setCollectSettings } from '../collect'
 import { h, type Router } from './helpers'
 
 export function registerGovernance(r: Router): void {
@@ -34,6 +35,16 @@ export function registerGovernance(r: Router): void {
 
   // ───────────── Résultats des actions ─────────────
 
+  // Lecture automatique par les connecteurs : état, réglage, lecture à la demande.
+  r.get('/results/collect', h(async ({ business }) => collectStatus((await business()).id)))
+
+  r.put('/results/collect', h(async ({ business, body }) => {
+    await setCollectSettings(body ?? {})
+    return collectStatus((await business()).id)
+  }))
+
+  r.post('/results/collect', h(async ({ business }) => collectResults((await business()).id, { force: true, trigger: 'manual' })))
+
   r.get('/outcomes', h(async ({ business, query }) => {
     const b = await business()
     await checkDue()
@@ -51,7 +62,7 @@ export function registerGovernance(r: Router): void {
     const items = outcomes.map((outcome) => {
       const approval = approvals.find(a => a.id === outcome.approvalId)
       const payload = (approval?.payload ?? {}) as Record<string, any>
-      return { ...outcome, due: outcome.status === 'pending' && outcome.dueAt.getTime() <= now, excerpt: String(payload.content ?? '').slice(0, 400), target: payload.target ?? '', link: approval?.result ?? '', publishedAt: approval?.decidedAt ?? null }
+      return { ...outcome, due: outcome.status === 'pending' && outcome.dueAt.getTime() <= now, excerpt: String(payload.content ?? '').slice(0, 400), target: payload.target ?? '', keyword: payload.keyword ?? '', link: approval?.result ?? '', publishedAt: approval?.decidedAt ?? null }
     })
     const counts = {
       due: items.filter(i => i.due).length,
@@ -104,7 +115,8 @@ export function registerGovernance(r: Router): void {
       if (!exists) await db().question.create({ data: { businessId: insight.businessId, topic: action.topic ?? 'identity', question: action.question, why: insight.why, priority: insight.priority } })
       result = { kind: 'question', to: '/memory?tab=questions' }
     }
-    else if (action.type === 'open') {
+    // « chat » : ouvre l'orchestrateur avec une demande préparée, à relire avant l'envoi.
+    else if (action.type === 'open' || action.type === 'chat') {
       result = { kind: 'open', to: action.to }
     }
     await db().insight.update({ where: { id: insight.id }, data: { status: 'accepted' } })

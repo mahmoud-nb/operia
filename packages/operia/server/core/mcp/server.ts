@@ -116,11 +116,12 @@ export function buildMcpServer(): McpServer {
       title: z.string(),
       content: z.string(),
       summary: z.string().optional(),
-      channel: z.string().optional(),
+      channel: z.string().optional().describe('LinkedIn, Reddit, Email, or Website for a page or article of the site'),
+      keyword: z.string().optional().describe('Website page or article: the main search query it targets'),
     },
   }, async (args) => {
     const b = await resolveBusiness(args.business)
-    const approval = await createApproval({ businessId: b.id, type: args.type, title: args.title, summary: args.summary ?? 'Submitted from an MCP client.', payload: { content: args.content, channel: args.channel ?? '' }, agentSlug: 'mcp' })
+    const approval = await createApproval({ businessId: b.id, type: args.type, title: args.title, summary: args.summary ?? 'Submitted from an MCP client.', payload: { content: args.content, channel: args.channel ?? '', ...(args.keyword ? { keyword: args.keyword } : {}) }, agentSlug: 'mcp' })
     return text(`Submitted for approval (reference ${approval.id}).`)
   })
 

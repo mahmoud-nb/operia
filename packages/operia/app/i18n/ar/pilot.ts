@@ -51,6 +51,7 @@ export default {
     reopen: 'إعادة الفتح',
     actions: {
       ask: 'إضافة إلى الأسئلة',
+      chat: 'التحضير مع المنسّق',
       workflow: 'تحضير المهمة',
       improve_agent: 'اقتراح مراجعة للوكيل',
       open: 'فتح',

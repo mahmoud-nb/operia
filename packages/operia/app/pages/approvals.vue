@@ -46,13 +46,15 @@ const resultItems = computed(() => {
 })
 
 const COUNTERS = ['impressions', 'reactions', 'comments', 'shares', 'clicks', 'leads'] as const
+/** Page du site : impressions et clics dans la recherche, position moyenne, visites, contacts. */
+const PAGE_FIELDS = ['impressions', 'clicks', 'position', 'sessions', 'leads'] as const
 
 function openMeasure(item: any) {
   measuring.value = item
   const metrics = item.metrics ?? {}
   form.value = item.kind === 'email'
     ? { replied: metrics.replied ?? null, sentiment: metrics.sentiment ?? 'neutral', meeting: Boolean(metrics.meeting) }
-    : Object.fromEntries(COUNTERS.map(key => [key, metrics[key] ?? '']))
+    : Object.fromEntries((item.kind === 'page' ? PAGE_FIELDS : COUNTERS).map(key => [key, metrics[key] ?? '']))
   formNote.value = item.note ?? ''
 }
 
@@ -60,7 +62,7 @@ async function saveMeasure() {
   const kind = measuring.value.kind
   const metrics = kind === 'email'
     ? { replied: form.value.replied, ...(form.value.replied ? { sentiment: form.value.sentiment } : {}), meeting: form.value.replied ? form.value.meeting : false }
-    : Object.fromEntries(COUNTERS.filter(key => form.value[key] !== '' && form.value[key] != null).map(key => [key, Number(form.value[key])]))
+    : Object.fromEntries((kind === 'page' ? PAGE_FIELDS : COUNTERS).filter(key => form.value[key] !== '' && form.value[key] != null).map(key => [key, Number(form.value[key])]))
   if (kind === 'email' && form.value.replied == null) return toast(t('approvals.results.replyRequired'), 'error')
   busy.value = true
   try {
@@ -89,6 +91,14 @@ function summary(item: any): string {
   if (item.kind === 'email') {
     const parts = [m.replied ? t(`approvals.results.sentiments.${m.sentiment ?? 'neutral'}Reply`) : t('approvals.results.noReply')]
     if (m.meeting) parts.push(t('approvals.results.meetingBooked'))
+    return parts.join(' · ')
+  }
+  if (item.kind === 'page') {
+    const parts = [t('approvals.results.search', { clicks: m.clicks ?? 0, impressions: m.impressions ?? 0 })]
+    if (m.impressions) parts.push(t('approvals.results.ctr', { rate: formatNumber(((m.clicks ?? 0) / m.impressions) * 100) }))
+    if (m.position) parts.push(t('approvals.results.position', { n: formatNumber(m.position) }))
+    if (m.sessions) parts.push(t('approvals.results.sessions', { n: m.sessions }))
+    if (m.leads) parts.push(t('approvals.results.leads', { n: m.leads }))
     return parts.join(' · ')
   }
   const parts = [t('approvals.results.interactions', { n: interactions(m), reactions: m.reactions ?? 0, comments: m.comments ?? 0, shares: m.shares ?? 0 })]
@@ -152,6 +162,7 @@ useLive(['approval.', 'outcome.'], load)
     <!-- Résultats réels des actions -->
     <template v-if="tab === 'results'">
       <p class="muted mb-4 max-w-3xl text-sm">{{ t('approvals.results.intro') }}</p>
+      <CollectBar @collected="load" />
       <EmptyState v-if="!resultItems.length" :title="t('approvals.results.empty')" :text="t('approvals.results.emptyText')" />
       <div class="space-y-3">
         <div v-for="item in resultItems" :key="item.id" class="card px-4 py-3" :class="item.status === 'skipped' ? 'opacity-60' : ''">
@@ -162,10 +173,17 @@ useLive(['approval.', 'outcome.'], load)
             <StatusBadge v-else-if="item.status === 'pending'" :label="t('approvals.results.upcoming', { date: formatDay(item.dueAt) })" tone="gray" />
             <StatusBadge v-else-if="item.status === 'measured'" :label="t('approvals.results.measured', { date: formatDay(item.measuredAt) })" tone="green" />
             <StatusBadge v-else :label="t('approvals.results.skipped')" tone="gray" />
+            <span v-if="item.status === 'measured' && item.source === 'connector'" class="badge !bg-brand-500/10 !text-brand-600 dark:!text-brand-300">{{ t('collect.readBadge') }}</span>
+            <span v-else-if="item.status === 'pending' && item.collectAttempts" class="badge">{{ t('collect.attempts', { n: item.collectAttempts }) }}</span>
             <span class="muted ms-auto text-xs">{{ agentName(item.agentSlug) }}<template v-if="item.publishedAt"> · {{ t('approvals.results.done', { date: formatDay(item.publishedAt) }) }}</template></span>
           </div>
           <p class="mt-1.5 text-sm font-medium" dir="auto">{{ item.title }}</p>
           <p v-if="item.target" class="muted text-xs">{{ t('approvals.target', { target: item.target }) }}</p>
+          <p v-if="item.kind === 'page' && (item.keyword || item.link)" class="muted text-xs" dir="auto">
+            <template v-if="item.keyword">{{ t('approvals.results.keyword', { keyword: item.keyword }) }}</template>
+            <template v-if="item.keyword && /^https?:/.test(item.link)"> · </template>
+            <a v-if="/^https?:/.test(item.link)" :href="item.link" target="_blank" rel="noopener" class="text-brand-600 hover:underline dark:text-brand-300" dir="ltr">{{ item.link }}</a>
+          </p>
           <p v-if="item.status === 'measured'" class="mt-1 text-sm">{{ summary(item) }}</p>
           <p v-if="item.note" class="muted text-xs" dir="auto">{{ item.note }}</p>
           <div v-if="item.status !== 'skipped'" class="mt-2">
@@ -284,6 +302,16 @@ useLive(['approval.', 'outcome.'], load)
             <label class="flex items-center gap-2 self-end pb-2 text-sm"><input v-model="form.meeting" type="checkbox"> {{ t('approvals.results.fields.meeting') }}</label>
           </div>
           <p class="muted text-xs">{{ t('approvals.results.emailHint') }}</p>
+        </template>
+
+        <template v-else-if="measuring?.kind === 'page'">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div v-for="key in PAGE_FIELDS" :key="key">
+              <label class="label" :for="`result-${key}`">{{ t(`approvals.results.pageFields.${key}`) }}</label>
+              <input :id="`result-${key}`" v-model="form[key]" type="number" min="0" :step="key === 'position' ? '0.1' : '1'" class="input">
+            </div>
+          </div>
+          <p class="muted text-xs">{{ t('approvals.results.pageHint') }}</p>
         </template>
 
         <template v-else>

@@ -106,6 +106,15 @@ export default {
     name: 'Nom',
     window: { week: '7 derniers jours', month: '30 derniers jours', quarter: '90 derniers jours' },
     pace: { week: 'par semaine', month: 'par mois' },
+    presets: {
+      title: 'Suggestions',
+      hint: 'Indicateurs SEO, lus automatiquement dans Google Search Console ou Analytics quand un connecteur le permet.',
+      organicClicks: { name: 'Clics depuis la recherche', metric: 'clics / mois', hint: 'Google Search Console : total des clics des 28 derniers jours' },
+      searchImpressions: { name: 'Impressions dans la recherche', metric: 'impressions / mois', hint: 'Google Search Console : total des impressions des 28 derniers jours' },
+      searchPosition: { name: 'Position moyenne dans la recherche', metric: 'position', hint: 'Google Search Console : position moyenne des 28 derniers jours' },
+      organicSessions: { name: 'Visites depuis la recherche', metric: 'visites / mois', hint: 'Google Analytics : sessions issues de la recherche naturelle sur les 28 derniers jours' },
+      websiteLeads: { name: 'Contacts venus du site', metric: 'contacts / mois', hint: 'Google Analytics ou le CRM : formulaires et demandes de contact des 28 derniers jours' },
+    },
     measures: {
       customers_won: { label: 'Clients gagnés', hint: 'Prospects passés à « Client » dans le pipeline commercial.' },
       prospects_found: { label: 'Prospects trouvés', hint: 'Prospects ajoutés à la mémoire, par les agents ou par vous.' },
@@ -114,6 +123,7 @@ export default {
       meetings: { label: 'Rendez-vous obtenus', hint: 'Emails dont le résultat saisi comporte un rendez-vous.' },
       emails_sent: { label: 'Emails envoyés', hint: 'Emails validés et marqués comme réalisés.' },
       posts_published: { label: 'Publications', hint: 'Publications validées et marquées comme publiées.' },
+      pages_published: { label: 'Pages web publiées', hint: 'Pages et articles du site validés et marqués comme publiés.' },
       reply_rate: { label: 'Taux de réponse aux emails', hint: 'Part des emails mesurés qui ont obtenu une réponse.' },
       post_engagement: { label: 'Engagement par publication', hint: 'Moyenne des réactions, commentaires et partages des publications mesurées.' },
       pipeline_active: { label: 'Prospects en cours', hint: 'Prospects actuellement « Contacté » ou « En discussion ».' },

@@ -100,7 +100,7 @@ export async function createBusiness(input: IdentityInput) {
   await installCatalog(business.id, template?.agents ?? [], template?.extraSkills ?? [])
   await installHooks(business.id)
   for (const kpi of template?.kpis ?? []) {
-    await db().entity.create({ data: { businessId: business.id, type: 'kpi', name: kpi.name, summary: kpi.hint, data: { metric: kpi.metric, ...(kpi.measure ? { measure: kpi.measure, period: kpi.period ?? 'month' } : {}) } as never, origin: 'template' } })
+    await db().entity.create({ data: { businessId: business.id, type: 'kpi', name: kpi.name, summary: kpi.hint, data: { metric: kpi.metric, ...(kpi.measure ? { measure: kpi.measure, period: kpi.period ?? 'month' } : {}), ...(kpi.collect ? { collect: true, collectHint: kpi.collectHint ?? '' } : {}) } as never, origin: 'template' } })
   }
   await emit('business.initialized', { code, name, template: business.template }, { businessId: business.id, actor: 'user' })
   return business

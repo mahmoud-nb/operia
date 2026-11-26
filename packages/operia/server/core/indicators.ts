@@ -23,6 +23,7 @@ export const MEASURES = {
   meetings: { kind: 'count' },
   emails_sent: { kind: 'count' },
   posts_published: { kind: 'count' },
+  pages_published: { kind: 'count' },
   reply_rate: { kind: 'rate' },
   post_engagement: { kind: 'average' },
   pipeline_active: { kind: 'snapshot' },
@@ -88,6 +89,7 @@ function compute(facts: Facts, measure: MeasureKey, from: Date, to: Date): numbe
     case 'meetings': return measured('email').filter(o => o.metrics.meeting).length
     case 'emails_sent': return facts.outcomes.filter(o => o.kind === 'email' && inside(o.createdAt, from, to)).length
     case 'posts_published': return facts.outcomes.filter(o => o.kind === 'publication' && inside(o.createdAt, from, to)).length
+    case 'pages_published': return facts.outcomes.filter(o => o.kind === 'page' && inside(o.createdAt, from, to)).length
     case 'reply_rate': {
       const emails = measured('email')
       return emails.length ? emails.filter(o => o.metrics.replied).length / emails.length : null
@@ -151,6 +153,10 @@ export interface Indicator {
   values: { id: string, value: number, at: Date, source: string, note: string }[]
   /** Indicateur saisi sans valeur récente (plus d'une période et demie). */
   stale: boolean
+  /** Relevé automatiquement par les connecteurs (indicateur saisi), avec l'endroit où trouver le chiffre. */
+  collect: boolean
+  collectHint: string
+  collectedAt: string | null
 }
 
 async function describeIndicators(businessId: string, facts: Facts): Promise<Indicator[]> {
@@ -169,7 +175,7 @@ async function describeIndicators(businessId: string, facts: Facts): Promise<Ind
     const measure = isMeasure(data.measure) ? data.measure : null
     const period: Period = isPeriod(data.period) ? data.period : 'month'
     const values = entity.values.map(v => ({ id: v.id, value: v.value, at: v.at, source: v.source, note: v.note }))
-    const base = { id: entity.id, name: entity.name, summary: entity.summary, metric: String(data.metric ?? ''), period, values }
+    const base = { id: entity.id, name: entity.name, summary: entity.summary, metric: String(data.metric ?? ''), period, values, collect: Boolean(data.collect), collectHint: String(data.collectHint ?? ''), collectedAt: typeof data.collectedAt === 'string' ? data.collectedAt : null }
     if (measure) {
       const r = rolling(facts, measure, period)
       list.push({ ...base, measure, source: 'auto', format: formatOf(measure), value: r.value, previous: r.previous, at: null, series: r.series, stale: false })
@@ -233,6 +239,7 @@ const KEYWORDS: [MeasureKey, (text: string) => boolean][] = (() => {
   return [
     ['reply_rate', any('reply rate', 'response rate', 'taux de réponse', 'معدل الرد', 'نسبة الرد')],
     ['meetings', any('meeting', 'rendez-vous', 'rdv', 'demo', 'démo', 'موعد', 'مواعيد', 'لقاء')],
+    ['pages_published', any('article', 'blog', 'landing', 'web page', 'page web', 'pages web', 'مقال', 'مدونة')],
     ['posts_published', any('post', 'publication', 'منشور')],
     ['prospects_qualified', text => prospect(text) && any('qualif', 'مؤهل', 'مؤهَّل')(text)],
     ['prospects_contacted', text => prospect(text) && any('contact', 'تواصل')(text)],
@@ -408,6 +415,8 @@ export async function linkIndicator(businessId: string, id: string, input: Recor
     ...(input.measure !== undefined ? { measure: isMeasure(input.measure) ? input.measure : null } : {}),
     ...(input.period !== undefined ? { period: input.period } : {}),
     ...(typeof input.metric === 'string' ? { metric: input.metric.trim().slice(0, 80) } : {}),
+    ...(typeof input.collect === 'boolean' ? { collect: input.collect } : {}),
+    ...(typeof input.collectHint === 'string' ? { collectHint: input.collectHint.trim().slice(0, 300) } : {}),
   }
   await db().entity.update({ where: { id }, data: { data: next as never } })
   scheduleScoreboard(businessId)
@@ -450,7 +459,7 @@ export async function recordValue(businessId: string, id: string, input: { value
   const at = input.at ? new Date(String(input.at)) : new Date()
   if (Number.isNaN(at.getTime())) fail('indicators.invalidDate')
   const row = await db().kpiValue.create({ data: { businessId, entityId: id, value, at, source: input.source ?? 'manual', note: String(input.note ?? '').slice(0, 500) } })
-  const actor = input.source === 'mcp' ? 'mcp' : input.source === 'agent' ? 'orchestrator' : 'user'
+  const actor = input.source === 'mcp' ? 'mcp' : input.source === 'agent' ? 'orchestrator' : input.source === 'connector' ? 'connector' : 'user'
   await emit('kpi.recorded', { id, name: entity.name, value, at: at.toISOString() }, { businessId, actor })
   return row
 }

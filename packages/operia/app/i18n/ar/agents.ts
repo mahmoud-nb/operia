@@ -51,6 +51,8 @@ export default {
       best: 'الأفضل: «{title}» ({n} تفاعل)',
       emails: 'الرسائل المقيسة: {n} · نسبة الرد {rate}%',
       meetings: 'المواعيد: {n}',
+      pages: 'صفحات الويب: {n} مقاسة، {clicks} نقرة من البحث مقابل {impressions} مرة ظهور',
+      position: 'متوسط الترتيب {n}',
       link: 'عرض كل النتائج',
     },
     fields: { role: 'الدور', mission: 'المهمة', criteria: 'معايير الأداء (معيار في كل سطر)' },

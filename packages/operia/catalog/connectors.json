@@ -353,5 +353,24 @@
       "transport": "http",
       "url": ""
     }
+  },
+  {
+    "slug": "google-search-console",
+    "name": {
+      "en": "Google Search Console",
+      "fr": "Google Search Console",
+      "ar": "Google Search Console"
+    },
+    "category": "Analytics",
+    "kind": "mcp",
+    "description": {
+      "en": "Reading search performance through MCP (impressions, clicks, position by page and query), to measure the SEO results of the site.",
+      "fr": "Lecture des performances dans la recherche via MCP (impressions, clics, position par page et par requête), pour mesurer les résultats SEO du site.",
+      "ar": "قراءة الأداء في البحث عبر MCP (مرات الظهور، النقرات، الترتيب حسب الصفحة والاستعلام)، لقياس نتائج تحسين محركات البحث للموقع."
+    },
+    "config": {
+      "transport": "http",
+      "url": ""
+    }
   }
 ]

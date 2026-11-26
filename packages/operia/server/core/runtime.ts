@@ -41,6 +41,8 @@ export interface RunOptions {
   meta?: Record<string, any>
   /** Impose un modèle (« fournisseur:modèle ») : escalade d'une étape jugée faible. */
   modelRef?: string
+  /** Niveau de modèle imposé (tâche simple confiée à l'orchestrateur : lecture de résultats…). */
+  tier?: Tier
   /** Exécution refaite par escalade : run d'origine, modèle utilisé et note obtenue. */
   escalatedFrom?: { runId: string, model: string, score: number }
 }
@@ -94,7 +96,7 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
 
   const purpose = opts.purpose ?? 'agent.step'
   let resolved: Resolved = (opts.modelRef ? await resolveRef(opts.modelRef, 'escalation', t('gateway.reasonEscalation')) : null)
-    ?? await resolveModel(agent.modelTier as Tier, agent.model)
+    ?? await resolveModel(opts.tier ?? agent.modelTier as Tier, opts.tier ? '' : agent.model)
   // Chaîne de repli : modèles suivants du classement, utilisés si le fournisseur échoue.
   const alternatives = [...(resolved.alternatives ?? [])]
   const routing: Record<string, any> = {

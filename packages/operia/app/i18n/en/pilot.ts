@@ -50,6 +50,7 @@ export default {
     reopen: 'Reopen',
     actions: {
       ask: 'Add to the questions',
+      chat: 'Prepare with the orchestrator',
       workflow: 'Prepare the mission',
       improve_agent: 'Suggest a revision of the agent',
       open: 'Open',

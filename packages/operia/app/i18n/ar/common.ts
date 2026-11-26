@@ -91,6 +91,7 @@ export default {
     prospect_converted: 'عميل محتمل أصبح عميلًا',
     kpi_recorded: 'تسجيل قيمة مؤشر',
     goal_achieved: 'تحقيق هدف',
+    results_collected: 'قراءة النتائج في الموصلات',
     mission_proposed: 'اقتُرحت مهمة',
     mission_approved: 'تمت الموافقة على المهمة',
     mission_started: 'بدأت المهمة',
@@ -166,6 +167,7 @@ export default {
   approvalTypes: {
     publication: 'منشور',
     email: 'بريد إلكتروني',
+    page: 'صفحة ويب',
     crm: 'تحديث نظام إدارة العملاء',
     decision: 'قرار',
     system: 'تطوير النظام',

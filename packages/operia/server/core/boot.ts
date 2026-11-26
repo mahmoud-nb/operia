@@ -5,6 +5,7 @@ import { seedProviders } from './gateway'
 import { startHooks } from './hooks'
 import { DEFAULT_LOCALE, setUiLocaleCache, t } from './i18n'
 import { registerMcpExecutor } from './mcp/client'
+import { startCollector } from './collect'
 import { startOutcomes } from './outcomes'
 import { startIndexer } from './search'
 import { BRAND, homeDir } from './paths'
@@ -47,6 +48,7 @@ export function boot(): Promise<void> {
     startHooks()
     startIndexer()
     startOutcomes()
+    startCollector()
     // Une exécution interrompue par un arrêt du serveur ne doit pas rester « en cours ».
     const interrupted = t('errors.interrupted')
     await db().run.updateMany({ where: { status: 'running' }, data: { status: 'failed', error: interrupted, finishedAt: new Date() } })

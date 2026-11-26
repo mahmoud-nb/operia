@@ -201,6 +201,49 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
       break
     }
 
+    case 'results.collect': {
+      // Lecture des résultats : un outil de lecture par élément, choisi d'après son nom,
+      // puis enregistrement des chiffres trouvés dans les réponses (JSON) des connecteurs.
+      const items: { ref: string, kind: string, label: string }[] = meta.items ?? []
+      const reads = (req.tools ?? []).filter(t => t.name.startsWith('mcp__'))
+      const pattern = (kind: string) => (kind === 'publication' ? /post|stat|engag|social/i : kind === 'email' ? /mail|inbox|message|repl|thread/i : kind === 'page' ? /console|seo|page|ranking/i : /revenue|metric|kpi|report|value|sales|figure/i)
+      if (done.includes('result_record') || done.includes('indicator_value')) {
+        content = [text(s('collect.done'))]
+      }
+      else if (first) {
+        content = items.flatMap((item) => {
+          const read = reads.find(t => pattern(item.kind).test(t.name))
+          return read ? [call(read.name, { query: item.label, ref: item.ref })] : []
+        })
+        if (!content.length) content = [text(s('collect.none'))]
+      }
+      else {
+        const uses = new Map<string, Record<string, any>>()
+        for (const message of req.messages) {
+          for (const block of message.content) if (block.type === 'tool_use') uses.set((block as any).id, (block as any).input ?? {})
+        }
+        const results = req.messages.at(-1)?.content.filter(b => b.type === 'tool_result') ?? []
+        for (const result of results) {
+          const input = uses.get((result as any).toolUseId) ?? {}
+          const item = items.find(i => i.ref === input.ref)
+          let data: Record<string, any> = {}
+          try { data = JSON.parse(String((result as any).content)) }
+          catch { continue }
+          if (!item || !data || typeof data !== 'object') continue
+          const evidence = `${s('collect.read')}: ${JSON.stringify(data).slice(0, 160)}`
+          if (item.kind === 'indicator' && typeof data.value === 'number') content.push(call('indicator_value', { ref: item.ref, value: data.value, date: data.date ?? '', evidence }))
+          else if (item.kind === 'email' && typeof data.replied === 'boolean') content.push(call('result_record', { ref: item.ref, replied: data.replied, ...(data.sentiment ? { sentiment: data.sentiment } : {}), ...(typeof data.meeting === 'boolean' ? { meeting: data.meeting } : {}), evidence }))
+          else if (item.kind === 'publication' || item.kind === 'page') {
+            const keys = item.kind === 'page' ? ['impressions', 'clicks', 'position', 'sessions', 'leads'] : ['impressions', 'reactions', 'comments', 'shares', 'clicks', 'leads']
+            const counters = Object.fromEntries(keys.filter(k => typeof data[k] === 'number').map(k => [k, data[k]]))
+            if (Object.keys(counters).length) content.push(call('result_record', { ref: item.ref, ...counters, evidence }))
+          }
+        }
+        if (!content.length) content = [text(s('collect.none'))]
+      }
+      break
+    }
+
     case 'advisor.review': {
       if (first && has('insight_suggest')) {
         content = [call('insight_suggest', { kind: 'opportunity', priority: 2, title: s('advisor.title'), detail: s('advisor.detail'), why: s('advisor.why') })]

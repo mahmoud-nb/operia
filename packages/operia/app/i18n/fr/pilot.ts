@@ -51,6 +51,7 @@ export default {
     reopen: 'Rouvrir',
     actions: {
       ask: 'Ajouter aux questions',
+      chat: 'Préparer avec l’orchestrateur',
       workflow: 'Préparer la mission',
       improve_agent: "Proposer une révision de l'agent",
       open: 'Ouvrir',

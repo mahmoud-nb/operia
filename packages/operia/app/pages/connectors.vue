@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, Plug, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { BarChart3, Copy, Plug, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 
 // Catalogue centralisé de connecteurs. MCP est le standard d'intégration :
 // un connecteur = un serveur MCP ajouté explicitement par l'utilisateur.
@@ -89,6 +89,15 @@ async function remove() {
   await load()
 }
 
+// Lecture automatique des résultats (publications, emails, indicateurs) par ce connecteur.
+async function setCollect(allowed: boolean) {
+  await api('/results/collect', { method: 'PUT', body: { connector: selected.value.slug, allowed } })
+  toast(allowed ? t('collect.connectorOn') : t('collect.connectorOff'), 'success')
+  await load()
+}
+
+const readTools = (connector: any) => (connector.tools ?? []).filter((tool: any) => tool.level === 'read').length
+
 async function copy(text: string) {
   await navigator.clipboard.writeText(text)
   toast(t('actions.copied'), 'success')
@@ -124,6 +133,7 @@ onMounted(load)
           </div>
           <p class="muted mt-1 line-clamp-2 text-sm">{{ connector.description }}</p>
           <p class="muted mt-2 text-xs">{{ t(`connectorKinds.${connector.kind}`) }}<template v-if="connector.tools?.length"> · {{ t('agent.toolCount', { n: connector.tools.length }) }}</template></p>
+          <p v-if="connector.enabled && connector.collect && readTools(connector)" class="mt-1 flex items-center gap-1 text-xs text-brand-600 dark:text-brand-300"><BarChart3 class="size-3" /> {{ t('collect.readsResults') }}</p>
         </button>
       </div>
     </section>
@@ -174,6 +184,16 @@ onMounted(load)
               </div>
             </div>
             <p class="muted mt-1 text-xs">{{ t('connectors.assignHint') }}</p>
+          </div>
+
+          <div class="rounded-lg p-3" style="background: var(--surface-2)">
+            <label class="flex items-start gap-2 text-sm">
+              <input type="checkbox" class="mt-0.5" :checked="selected.collect" @change="setCollect(($event.target as HTMLInputElement).checked)">
+              <span>
+                <span class="font-medium">{{ t('collect.connectorLabel') }}</span>
+                <span class="muted block text-xs">{{ readTools(selected) ? t('collect.connectorHint', { n: readTools(selected) }) : t('collect.connectorNoRead') }}</span>
+              </span>
+            </label>
           </div>
         </template>
 

@@ -1,5 +1,7 @@
 // Chemins secondaires : boucle d'amélioration, versions, revue stratégique, hooks,
 // workflows, tâche du roadmap, client MCP, relations, suppression.
+import { spawn } from 'node:child_process'
+
 const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
 let business = ''
 async function api(method, path, body) {
@@ -218,6 +220,88 @@ if (!['list_pipeline', 'update_prospect_stage'].every(name => refreshed.tools.so
 }
 const slug = (await api('GET', '/connectors')).find(c => c.name === 'Operia (auto-test)').slug
 await api('DELETE', `/connectors/${slug}`)
+
+// Lecture automatique des résultats par un connecteur (faux serveur MCP en lecture seule).
+{
+  const fake = spawn(process.execPath, ['tests/fake-mcp.mjs'], { stdio: 'ignore' })
+  try {
+    await sleep(1500)
+    const callOperia = async (name, args) => {
+      const res = await fetch(`${new URL(BASE).origin}/mcp`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: { business: b.code, ...args } } }),
+      })
+      const raw = await res.text()
+      const payload = JSON.parse(raw.trim().startsWith('{') ? raw : raw.split('\n').find(l => l.startsWith('data:')).slice(5))
+      return payload.result?.content?.[0]?.text ?? ''
+    }
+    // Une publication et un email réalisés, un prospect visé, un indicateur à relever.
+    await api('POST', '/entities', { type: 'prospect', name: 'Fake Corp', summary: 'Prospect de test (lecture automatique)', data: { score: 75 } })
+    const done = []
+    for (const [type, title, channel] of [['publication', 'Post: why self-hosting media pays off', 'LinkedIn'], ['email', 'First contact — Fake Corp', 'Email'], ['publication', 'Guide: image CDN costs explained', 'Website']]) {
+      const reply = await callOperia('submit_for_approval', { type, title, content: `${title}\n\nTest content.`, channel, ...(channel === 'Website' ? { keyword: 'image cdn cost' } : {}) })
+      const id = reply.match(/reference (\w+)/)[1]
+      await api('POST', `/approvals/${id}/decide`, { action: 'approve' })
+      await sleep(300)
+      await api('POST', `/approvals/${id}/decide`, { action: 'manual_done', note: 'Fait' })
+      done.push(id)
+    }
+    const board = await api('GET', '/scoreboard')
+    const revenue = board.indicators.find(i => i.source === 'manual' && !i.values.length)
+    await api('PUT', `/indicators/${revenue.id}/link`, { collect: true, collectHint: 'Revenue tool, current month' })
+
+    // Connecteur personnalisé : n'est pas une source tant que l'utilisateur ne l'autorise pas.
+    const leftover = (await api('GET', '/connectors')).find(c => c.name === 'Fake results')
+    if (leftover) await api('DELETE', `/connectors/${leftover.slug}`)
+    await api('PUT', '/results/collect', { connector: 'fake-results', allowed: false }).catch(() => {})
+    await api('POST', '/connectors', { name: 'Fake results', category: 'Custom', transport: 'http', url: 'http://127.0.0.1:4797/mcp' })
+    const fakeSlug = (await api('GET', '/connectors')).find(c => c.name === 'Fake results').slug
+    await api('PATCH', `/connectors/${fakeSlug}`, { enabled: true })
+    const { tools } = await api('POST', `/connectors/${fakeSlug}/refresh`)
+    const levels = Object.fromEntries(tools.map(t => [t.name, t.level]))
+    if (levels.get_post_stats !== 'read' || levels.send_message !== 'execute') throw new Error(`niveaux des outils : ${JSON.stringify(levels)}`)
+    const before = await api('POST', '/results/collect')
+    if (before.status !== 'no-source') throw new Error(`lecture sans source autorisée : ${JSON.stringify(before)}`)
+    await api('PUT', '/results/collect', { connector: fakeSlug, allowed: true })
+    const status = await api('GET', '/results/collect')
+    if (!status.sources.some(s => s.slug === fakeSlug) || status.waiting < 3) throw new Error(`état de la lecture : ${JSON.stringify(status)}`)
+    ok('lecture automatique : source autorisée', { sources: status.sources.map(s => `${s.name} (${s.reads} lecture)`), waiting: status.waiting, auto: status.auto })
+
+    const report = await api('POST', '/results/collect')
+    // Trois résultats (publication, email, page) et les indicateurs à relever, dont l'indicateur SEO du template.
+    const collectable = (await api('GET', '/scoreboard')).indicators.filter(i => i.source === 'manual' && i.collect)
+    if (!collectable.some(i => i.collectHint.includes('Search Console'))) throw new Error(`indicateur SEO du template absent : ${JSON.stringify(collectable.map(i => i.name))}`)
+    if (report.status !== 'done' || report.recorded !== 3 + collectable.length) throw new Error(`lecture : ${JSON.stringify(report)}`)
+    const outcomes = (await api('GET', '/outcomes')).items.filter(o => done.includes(o.approvalId))
+    const post = outcomes.find(o => o.kind === 'publication')
+    const mail = outcomes.find(o => o.kind === 'email')
+    if (post.status !== 'measured' || post.source !== 'connector' || post.metrics.reactions !== 34 || !post.note) throw new Error(`publication lue : ${JSON.stringify(post)}`)
+    if (mail.status !== 'measured' || mail.metrics.replied !== true || mail.metrics.sentiment !== 'positive') throw new Error(`email lu : ${JSON.stringify(mail)}`)
+    const readValue = (await api('GET', '/scoreboard')).indicators.find(i => i.id === revenue.id)
+    if (readValue.value !== 12400 || readValue.values[0].source !== 'connector') throw new Error(`indicateur lu : ${JSON.stringify(readValue)}`)
+    // Page du site : résultats de recherche lus, conseil SEO avec une demande prête pour l'orchestrateur.
+    const web = outcomes.find(o => o.kind === 'page')
+    if (!web || web.status !== 'measured' || web.metrics.position !== 11.4 || web.keyword !== 'image cdn cost') throw new Error(`page lue : ${JSON.stringify(web)}`)
+    let seoTip
+    for (let i = 0; i < 10 && !seoTip; i++) {
+      await api('POST', '/advisor/scan')
+      seoTip = (await api('GET', '/insights?status=new')).find(x => x.fingerprint === `opportunity:seo-near:${web.id}`)
+    }
+    if (!seoTip || !seoTip.action?.to?.startsWith('/chat?ask=')) throw new Error('conseil SEO absent')
+    ok('page web : résultats de recherche et conseil SEO', { metrics: web.metrics, tip: seoTip.title, ask: decodeURIComponent(seoTip.action.to.slice(10)).slice(0, 80) })
+    const card = (await api('GET', '/pipeline')).prospects.find(p => p.name === 'Fake Corp')
+    if (card?.stage !== 'discussion') throw new Error(`prospect après réponse lue : ${card?.stage}`)
+    ok('lecture automatique : résultats enregistrés', { post: post.metrics, email: mail.metrics, indicator: readValue.value, prospect: card.stage, evidence: post.note.slice(0, 60) })
+
+    const again = await api('POST', '/results/collect')
+    ok('lecture suivante', again.status)
+    await api('DELETE', `/connectors/${fakeSlug}`)
+  }
+  finally {
+    fake.kill()
+  }
+}
 
 // Recherche dans la mémoire : index d'extraits (vectoriseur local en simulation) et recherche hybride
 let index

@@ -90,6 +90,7 @@ export default {
     prospect_converted: 'Prospect became a customer',
     kpi_recorded: 'Indicator value recorded',
     goal_achieved: 'Goal achieved',
+    results_collected: 'Results read in the connectors',
     mission_proposed: 'Mission proposed',
     mission_approved: 'Mission approved',
     mission_started: 'Mission started',
@@ -165,6 +166,7 @@ export default {
   approvalTypes: {
     publication: 'Publication',
     email: 'Email',
+    page: 'Web page',
     crm: 'CRM update',
     decision: 'Decision',
     system: 'System change',

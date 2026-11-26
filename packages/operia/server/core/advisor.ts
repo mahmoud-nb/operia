@@ -3,11 +3,12 @@ import { emit } from './bus'
 import { resolveEmbedding } from './embeddings'
 import { TIERS, hasRealProvider, rank, resolveModel } from './gateway'
 import { candidates } from './gateway/router'
-import { t, tl } from './i18n'
+import { t, tl, uiLocale } from './i18n'
 import { completeness } from './memory'
-import { channelStats, outcomeStatsByAgent } from './outcomes'
+import { channelStats, ctrOf, outcomeStatsByAgent, type Metrics } from './outcomes'
 import { pipelineSignals, pipelineStats, stageOf } from './pipeline'
 import { PERIODS, scoreboardSignals, type MeasureKey } from './indicators'
+import { collectSources } from './collect'
 import { runAgent } from './runtime'
 import { searchAvailable } from './web'
 
@@ -169,6 +170,48 @@ async function detect(businessId: string): Promise<Finding[]> {
       priority: 2,
       ...texts('lowConversion', { detail: { rate: Math.round(funnel.rates.reply * 100), n: funnel.reached.contacted }, why: { replies: funnel.reached.discussion, n: funnel.reached.contacted } }),
       action: { type: 'open', to: '/pipeline' },
+    })
+  }
+
+  // ── Référencement : pages du site mesurées quatre semaines après publication ──
+  // Une action à la fois par page : invisible dans la recherche, presque en première page, ou peu cliquée.
+  // Nombres décimaux à la façon de la langue de l'interface (11,4 en français).
+  const num = (value: number) => value.toLocaleString(({ fr: 'fr-FR', ar: 'ar-u-nu-latn', en: 'en-US' } as Record<string, string>)[uiLocale()] ?? 'en-US', { maximumFractionDigits: 1 })
+  const seoAsk = (key: string, params: Record<string, unknown>) => ({ type: 'chat', to: `/chat?ask=${encodeURIComponent(t(`advisor.${key}.prompt`, params))}` })
+  const pages = await db().outcome.findMany({ where: { businessId, kind: 'page', status: 'measured', measuredAt: { gt: new Date(now - 120 * DAY) } }, orderBy: { measuredAt: 'desc' }, take: 20 })
+  let seoTips = 0
+  for (const page of pages) {
+    if (seoTips >= 3) break
+    const m = (page.metrics ?? {}) as Metrics
+    const ctr = ctrOf(m)
+    const title = page.title
+    if (m.impressions === 0) {
+      findings.push({ fingerprint: `risk:seo-invisible:${page.id}`, kind: 'risk', priority: 2, ...texts('seoInvisible', { title: { title }, detail: { title } }), action: seoAsk('seoInvisible', { title }) })
+      seoTips++
+    }
+    else if (typeof m.position === 'number' && m.position > 7 && m.position <= 20 && (m.impressions ?? 0) >= 50) {
+      findings.push({ fingerprint: `opportunity:seo-near:${page.id}`, kind: 'opportunity', priority: 2, ...texts('seoNearFirstPage', { title: { title }, detail: { title, position: num(m.position), impressions: m.impressions } }), action: seoAsk('seoNearFirstPage', { title, position: num(m.position) }) })
+      seoTips++
+    }
+    else if ((m.impressions ?? 0) >= 300 && ctr !== null && ctr < 0.015) {
+      const rate = num(ctr * 100)
+      findings.push({ fingerprint: `improvement:seo-ctr:${page.id}`, kind: 'improvement', priority: 2, ...texts('seoLowCtr', { title: { title }, detail: { title, ctr: rate, impressions: m.impressions, clicks: m.clicks ?? 0 } }), action: seoAsk('seoLowCtr', { title, ctr: rate, impressions: m.impressions }) })
+      seoTips++
+    }
+  }
+
+  // ── Lecture automatique : des résultats saisis à la main alors qu'un connecteur pourrait les lire ──
+  const [manualResults, dueResults] = await Promise.all([
+    db().outcome.count({ where: { businessId, status: 'measured', source: { in: ['manual', ''] } } }),
+    db().outcome.count({ where: { businessId, status: 'pending', dueAt: { lte: new Date() } } }),
+  ])
+  if ((manualResults >= 5 || dueResults >= 3) && !(await collectSources()).length) {
+    findings.push({
+      fingerprint: 'opportunity:auto-results',
+      kind: 'opportunity',
+      priority: 3,
+      ...texts('autoResults', { detail: { manual: manualResults, due: dueResults } }),
+      action: { type: 'open', to: '/connectors' },
     })
   }
 

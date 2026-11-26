@@ -22,6 +22,10 @@ A tool that acts on a real business must leave you in control. Operia distinguis
 6. The **result is recorded** in the log.
 7. A few days later, you enter its **real results** in *Approvals › Results*: reactions, comments, shares and contacts for a post; reply, tone and meeting for an email. A reminder appears in the advice when the date comes, and an assistant connected through MCP can enter them for you (`record_result`).
 
+**Web pages and SEO.** A page or an article of the website (channel "Website" or "Blog") is measured four weeks after publication, the time search engines need: impressions and clicks in search results, average position, visits and contacts. The advice then points to the pages almost on the first page, the pages seen but rarely clicked (title and description to rewrite) and those absent from search, each with a request ready for the orchestrator. Site-wide SEO indicators (organic clicks, impressions, average position, visits from search) can be added in one click on the dashboard and read in Google Search Console or Analytics.
+
+**Automatic reading.** When a connector can read them (LinkedIn, Gmail, a CRM, an analytics tool, or any MCP server whose tools are marked "Read"), Operia reads these results itself when they are due, with the connector's read-only tools: nothing is written in those tools. Each figure is recorded with what was read, marked "Read by a connector", and stays editable; what is not found is tried again (3 times at most), then stays to be entered. The same reading can update an entered indicator (revenue, MRR…) when you tick "Read it automatically in the connectors". You choose the connectors used in *Connectors*, and can switch the automatic reading off or start a reading on demand in *Approvals › Results*. Automatic reading needs a real AI model.
+
 These facts close the loop: they appear in the context of every agent ("what worked"), on each agent's page, in the advice (low reply rate, channel that performs better) and in the revision of agents' instructions, where they weigh more than ratings.
 
 ## The sales pipeline

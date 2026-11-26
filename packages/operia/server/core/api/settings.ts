@@ -1,5 +1,6 @@
 import { scheduleScan } from '../advisor'
 import { catalog } from '../catalog'
+import { collectAllowed, collectSettings, forgetConnector } from '../collect'
 import { encrypt, mask, decrypt } from '../crypto'
 import { db, getSetting, setSetting } from '../db'
 import { emit } from '../bus'
@@ -91,11 +92,14 @@ export function registerSettings(r: Router): void {
   r.get('/connectors', h(async () => {
     const { connectors: defs } = await catalog(uiLocale())
     const rows = await db().connector.findMany({ orderBy: [{ category: 'asc' }, { name: 'asc' }] })
+    const settings = await collectSettings()
     return rows.map((row) => {
       const def = defs.find(d => d.slug === row.slug)
+      // Lecture des résultats : seulement pour un serveur MCP (outils en lecture).
+      const collect = row.kind === 'mcp' && collectAllowed(settings, row)
       return def
-        ? { ...connectorView(row), name: def.name, description: def.description, secretLabel: def.secretLabel ?? '', docs: def.docs ?? '', builtin: true }
-        : { ...connectorView(row), builtin: false }
+        ? { ...connectorView(row), collect, name: def.name, description: def.description, secretLabel: def.secretLabel ?? '', docs: def.docs ?? '', builtin: true }
+        : { ...connectorView(row), collect, builtin: false }
     })
   }))
 
@@ -134,6 +138,7 @@ export function registerSettings(r: Router): void {
     if (connectors.some(c => c.slug === param('slug'))) fail('connectors.builtinLocked')
     await disconnect(param('slug'))
     await db().connector.delete({ where: { slug: param('slug') } })
+    await forgetConnector(param('slug'))
   }))
 
   // ───────────── Hooks ─────────────

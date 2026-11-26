@@ -51,6 +51,8 @@ export default {
       best: 'Meilleure : « {title} » ({n} interactions)',
       emails: '{n} email(s) mesuré(s) · {rate} % de réponses',
       meetings: '{n} rendez-vous',
+      pages: 'Pages web : {n} mesurée(s), {clicks} clics depuis la recherche pour {impressions} impressions',
+      position: 'position moyenne {n}',
       link: 'Voir tous les résultats',
     },
     fields: { role: 'Rôle', mission: 'Mission', criteria: 'Critères de performance (un par ligne)' },

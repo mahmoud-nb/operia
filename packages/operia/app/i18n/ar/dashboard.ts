@@ -106,6 +106,15 @@ export default {
     name: 'الاسم',
     window: { week: 'آخر 7 أيام', month: 'آخر 30 يومًا', quarter: 'آخر 90 يومًا' },
     pace: { week: 'في الأسبوع', month: 'في الشهر' },
+    presets: {
+      title: 'اقتراحات',
+      hint: 'مؤشرات تحسين محركات البحث، تُقرأ تلقائيًا في Google Search Console أو Analytics عندما يتيح ذلك موصل.',
+      organicClicks: { name: 'النقرات من محركات البحث', metric: 'نقرة / شهر', hint: 'Google Search Console: مجموع النقرات خلال آخر 28 يومًا' },
+      searchImpressions: { name: 'مرات الظهور في البحث', metric: 'ظهور / شهر', hint: 'Google Search Console: مجموع مرات الظهور خلال آخر 28 يومًا' },
+      searchPosition: { name: 'متوسط الترتيب في البحث', metric: 'الترتيب', hint: 'Google Search Console: متوسط الترتيب خلال آخر 28 يومًا' },
+      organicSessions: { name: 'الزيارات من البحث', metric: 'زيارة / شهر', hint: 'Google Analytics: الجلسات القادمة من البحث الطبيعي خلال آخر 28 يومًا' },
+      websiteLeads: { name: 'جهات اتصال من الموقع', metric: 'جهة اتصال / شهر', hint: 'Google Analytics أو نظام إدارة العملاء: النماذج وطلبات التواصل خلال آخر 28 يومًا' },
+    },
     measures: {
       customers_won: { label: 'عملاء مكتسبون', hint: 'عملاء محتملون انتقلوا إلى «عميل» في مسار المبيعات.' },
       prospects_found: { label: 'عملاء محتملون تم العثور عليهم', hint: 'عملاء محتملون أُضيفوا إلى الذاكرة، من قبل الوكلاء أو من قبلك.' },
@@ -114,6 +123,7 @@ export default {
       meetings: { label: 'مواعيد تم الحصول عليها', hint: 'رسائل تتضمن نتيجتها المسجلة موعدًا.' },
       emails_sent: { label: 'رسائل مُرسلة', hint: 'رسائل تمت الموافقة عليها وتعليمها كمُنجزة.' },
       posts_published: { label: 'منشورات', hint: 'منشورات تمت الموافقة عليها وتعليمها كمنشورة.' },
+      pages_published: { label: 'صفحات ويب منشورة', hint: 'صفحات ومقالات الموقع التي تمت الموافقة عليها وتعليمها كمنشورة.' },
       reply_rate: { label: 'معدل الرد على الرسائل', hint: 'نسبة الرسائل المقاسة التي تلقت ردًا.' },
       post_engagement: { label: 'التفاعل لكل منشور', hint: 'متوسط الإعجابات والتعليقات والمشاركات للمنشورات المقاسة.' },
       pipeline_active: { label: 'عملاء محتملون قيد المتابعة', hint: 'عملاء محتملون حاليًا في «تم التواصل» أو «قيد النقاش».' },

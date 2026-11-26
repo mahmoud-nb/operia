@@ -50,6 +50,8 @@ export default {
       best: 'Best: “{title}” ({n} interactions)',
       emails: '{n} email(s) measured · {rate}% replies',
       meetings: '{n} meeting(s)',
+      pages: 'Web pages: {n} measured, {clicks} clicks from search for {impressions} impressions',
+      position: 'average position {n}',
       link: 'See all results',
     },
     fields: { role: 'Role', mission: 'Mission', criteria: 'Performance criteria (one per line)' },

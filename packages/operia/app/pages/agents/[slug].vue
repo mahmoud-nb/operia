@@ -133,6 +133,9 @@ watch([currentId, slug], load)
       <p v-if="data.outcomes.emails.measured">
         {{ t('agent.results.emails', { n: data.outcomes.emails.measured, rate: Math.round(data.outcomes.emails.replyRate * 100) }) }}<template v-if="data.outcomes.emails.meetings"> · {{ t('agent.results.meetings', { n: data.outcomes.emails.meetings }) }}</template>
       </p>
+      <p v-if="data.outcomes.pages?.measured">
+        {{ t('agent.results.pages', { n: data.outcomes.pages.measured, clicks: data.outcomes.pages.clicks, impressions: data.outcomes.pages.impressions }) }}<template v-if="data.outcomes.pages.avgPosition"> · {{ t('agent.results.position', { n: formatNumber(data.outcomes.pages.avgPosition) }) }}</template>
+      </p>
       <NuxtLink to="/approvals?tab=results" class="muted inline-block text-xs hover:underline">{{ t('agent.results.link') }}</NuxtLink>
     </div>
 

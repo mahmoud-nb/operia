@@ -104,6 +104,15 @@ export default {
     name: 'Name',
     window: { week: 'Last 7 days', month: 'Last 30 days', quarter: 'Last 90 days' },
     pace: { week: 'per week', month: 'per month' },
+    presets: {
+      title: 'Suggestions',
+      hint: 'SEO indicators, read automatically in Google Search Console or Analytics when a connector can.',
+      organicClicks: { name: 'Organic search clicks', metric: 'clicks / month', hint: 'Google Search Console: total clicks of the last 28 days' },
+      searchImpressions: { name: 'Search impressions', metric: 'impressions / month', hint: 'Google Search Console: total impressions of the last 28 days' },
+      searchPosition: { name: 'Average search position', metric: 'position', hint: 'Google Search Console: average position of the last 28 days' },
+      organicSessions: { name: 'Visits from search', metric: 'sessions / month', hint: 'Google Analytics: sessions from organic search over the last 28 days' },
+      websiteLeads: { name: 'Contacts from the website', metric: 'contacts / month', hint: 'Google Analytics or the CRM: forms and contact requests of the last 28 days' },
+    },
     measures: {
       customers_won: { label: 'Customers won', hint: 'Prospects moved to "Customer" in the sales pipeline.' },
       prospects_found: { label: 'Prospects found', hint: 'Prospects added to the memory, by the agents or by you.' },
@@ -112,6 +121,7 @@ export default {
       meetings: { label: 'Meetings obtained', hint: 'Emails whose recorded result includes a meeting.' },
       emails_sent: { label: 'Emails sent', hint: 'Emails approved and marked as done.' },
       posts_published: { label: 'Posts published', hint: 'Posts approved and marked as published.' },
+      pages_published: { label: 'Web pages published', hint: 'Pages and articles of the site approved and marked as published.' },
       reply_rate: { label: 'Email reply rate', hint: 'Share of measured emails that got a reply.' },
       post_engagement: { label: 'Engagement per post', hint: 'Average reactions, comments and shares of the measured posts.' },
       pipeline_active: { label: 'Prospects in progress', hint: 'Prospects currently "Contacted" or "In discussion".' },

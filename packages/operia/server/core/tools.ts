@@ -190,18 +190,19 @@ export const TOOLS: ToolImpl[] = [
       type: z.enum(['publication', 'email', 'crm', 'decision']),
       title: z.string(),
       summary: z.string().describe('Why this action, what result is expected'),
-      channel: z.string().default('').describe('LinkedIn, Reddit (r/…), X, Email…'),
+      channel: z.string().default('').describe('LinkedIn, Reddit (r/…), X, Email, or Website for a page or article of the site…'),
       target: z.string().default('').describe('Recipient, community or audience'),
       content: z.string().describe('Complete final content, ready to use'),
       checks: z.array(z.string()).default([]).describe('Checks performed before presentation'),
+      keyword: z.string().default('').describe('Website page or article: the main search query it targets'),
     }),
-    async run({ type, title, summary, channel, target, content, checks }, ctx) {
+    async run({ type, title, summary, channel, target, content, checks, keyword }, ctx) {
       const approval = await createApproval({
         businessId: ctx.business.id,
         type,
         title,
         summary,
-        payload: { channel, target, content },
+        payload: { channel, target, content, ...(keyword ? { keyword } : {}) },
         checks,
         agentSlug: ctx.agent.slug,
         missionId: ctx.missionId,

@@ -107,6 +107,9 @@ export default {
     invalidDate: 'Invalid date.',
     invalidValue: 'Enter a number.',
   },
+  collect: {
+    title: 'Reading results in the connectors ({n})',
+  },
   routing: {
     invalidStrategy: 'Unknown strategy.',
     simulation: 'Offline simulation',
@@ -407,6 +410,29 @@ export default {
       detail: 'No recent value for {names}. Enter the latest figure on the dashboard, give it to the orchestrator in the conversation, or let an assistant connected through MCP read it from your tools.',
       why: 'No value entered for more than one and a half periods.',
     },
+    autoResults: {
+      title: 'Let the results fill in by themselves',
+      detail: 'You have entered {manual} results by hand and {due} are waiting. Connect LinkedIn, Gmail, your CRM or your analytics tool (MCP server): Operia will read reactions, replies and figures when they are due, without writing anything in those tools.',
+      why: 'Results entered by hand, and no connector able to read them.',
+    },
+    seoInvisible: {
+      title: 'Page not seen in search: {title}',
+      detail: 'Four weeks after publication, "{title}" has not appeared in any search result. It may not be indexed (check it in Search Console), or it targets a query nobody types.',
+      why: 'Zero search impressions measured for this page.',
+      prompt: 'The web page "{title}" has had no impressions in search results four weeks after publication. Help me find out why (indexing, target query, internal links) and what to change.',
+    },
+    seoNearFirstPage: {
+      title: 'Almost on the first page: {title}',
+      detail: '"{title}" ranks on average at position {position} ({impressions} impressions). A few improvements can bring it to the first page, where most clicks happen: richer content on the query, internal links, a sharper title.',
+      why: 'Average position between 8 and 20, with real impressions.',
+      prompt: 'The web page "{title}" ranks on average at position {position} in search results. Propose concrete changes to bring it to the first page: content to add for the target query, internal links, title and headings.',
+    },
+    seoLowCtr: {
+      title: 'Seen but rarely clicked: {title}',
+      detail: '"{title}" appeared {impressions} times in search results but got only {clicks} clicks ({ctr}%). Its title and description probably do not make people want to click.',
+      why: 'Click rate under 1.5% with at least 300 impressions.',
+      prompt: 'The web page "{title}" has a click rate of {ctr}% for {impressions} impressions in search results. Propose three new titles and meta descriptions that better match the search intent, and submit the best one for my approval.',
+    },
     routingSavings: {
       title: 'Possible saving on the {tier} tier',
       detail: '{cheap} gets ratings close to {current} ({q1}/5 vs {q2}/5) for {ratio} times less per run. Switch the strategy to Balanced, or pin {cheap} for this tier.',
@@ -494,6 +520,11 @@ export default {
     },
   },
   sim: {
+    collect: {
+      done: 'Results read in the connectors and recorded.',
+      none: 'Nothing found in the connectors: the results stay to be entered.',
+      read: 'Read in the connector',
+    },
     notice: '> **Simulation mode** — no AI model was called. This content is a demonstration template. Add an API key in **Settings → Models** to get real analysis work.',
     expected: 'Structured Markdown deliverable.',
     extract: {
