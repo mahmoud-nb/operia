@@ -8,6 +8,7 @@ import { connectorTools, type ConnectorTool } from './mcp/client'
 import { recordOutcome } from './outcomes'
 import { runAgent } from './runtime'
 import type { ToolImpl } from './tools'
+import { maintenance } from './transfer'
 
 const tool = <T extends z.ZodType>(def: ToolImpl<T>) => def as unknown as ToolImpl
 
@@ -311,6 +312,7 @@ export function scheduleCollect(businessId: string, delay = 30_000): void {
   clearTimeout(timers.get(businessId))
   timers.set(businessId, setTimeout(async () => {
     timers.delete(businessId)
+    if (maintenance()) return scheduleCollect(businessId, 60_000)
     try {
       const settings = await collectSettings()
       if (!settings.enabled || !(await autoAllowed())) return
@@ -333,6 +335,7 @@ export function startCollector(): void {
   })
   // Puis une fois par heure : nouvelles tentatives et indicateurs à relever.
   setInterval(async () => {
+    if (maintenance()) return
     for (const business of await db().business.findMany({ where: { status: 'active' }, select: { id: true } })) scheduleCollect(business.id, 1000)
   }, HOUR).unref()
 }

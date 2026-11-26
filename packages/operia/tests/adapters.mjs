@@ -124,7 +124,9 @@ console.log('[routage] conseils :', plan.hints.map(h => h.id))
 
 // Résultats réels : emails mesurés, rédigés par deux modèles. fake-mini obtient nettement
 // plus de réponses que la moyenne, fake-broken nettement moins : le moins cher est écarté.
-{
+// Les résultats sont écrits directement dans la base : SQLite seulement.
+if ((await api('GET', '/database')).dialect !== 'sqlite') console.log('[routage] résultats réels : vérifiés sur SQLite seulement (données de test écrites dans le fichier)')
+else {
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(`${(await api('GET', '/state')).home}/data/operia.db`)
   const insert = db.prepare(`INSERT INTO "Outcome" ("id", "businessId", "kind", "channel", "title", "model", "status", "metrics", "source", "dueAt", "measuredAt", "createdAt", "updatedAt") VALUES (?, ?, 'email', 'Email', ?, ?, 'measured', ?, 'manual', ?, ?, ?, ?)`)

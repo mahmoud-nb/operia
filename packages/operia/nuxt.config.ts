@@ -29,6 +29,8 @@ export default defineNuxtConfig({
     serverAssets: [
       { baseName: 'catalog', dir: './catalog' },
       { baseName: 'migrations', dir: './prisma/migrations' },
+      { baseName: 'migrations-postgresql', dir: './prisma/migrations-postgresql' },
+      { baseName: 'migrations-mysql', dir: './prisma/migrations-mysql' },
     ],
   },
   typescript: {

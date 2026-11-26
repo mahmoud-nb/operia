@@ -2,6 +2,7 @@ import { db } from './db'
 import { emit } from './bus'
 import { catalog } from './catalog'
 import { fail, tl } from './i18n'
+import { stableJson } from './text'
 
 // Workflows : plans de mission types, lancés à la main, par l'orchestrateur ou par
 // une automatisation. Ceux du catalogue sont fournis dans la langue de travail du
@@ -125,7 +126,8 @@ export async function validate(businessId: string, def: Omit<WorkflowDef, 'id'>)
   return issues
 }
 
-const fields = (def: Omit<WorkflowDef, 'id'>) => JSON.stringify([def.title, def.description, def.objective, def.params, def.steps, def.deliverables])
+// Clés triées : la base peut avoir réordonné les objets JSON (PostgreSQL, MySQL).
+const fields = (def: Omit<WorkflowDef, 'id'>) => stableJson([def.title, def.description, def.objective, def.params, def.steps, def.deliverables])
 
 function fromRow(row: { slug: string, title: string, description: string, objective: string, params: unknown, steps: unknown, deliverables: unknown }): WorkflowDef {
   return {

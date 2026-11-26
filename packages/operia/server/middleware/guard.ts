@@ -1,5 +1,8 @@
 import { createError, defineEventHandler, getRequestHeader } from 'h3'
 import { boot } from '../core/boot'
+import { DatabaseError } from '../core/database'
+import { t } from '../core/i18n'
+import { maintenance } from '../core/transfer'
 
 // Operia est un serveur local qui détient des clés API et peut agir : il n'accepte
 // que les requêtes adressées à la machine elle-même (protection contre le DNS
@@ -30,5 +33,18 @@ export default defineEventHandler(async (event) => {
     if (!allowed(originHost)) throw createError({ statusCode: 403, statusMessage: 'Forbidden', message: 'Origin not allowed.' })
   }
 
-  await boot()
+  // Changement de base en cours : seul l'avancement du transfert reste consultable.
+  if (maintenance() && !path.startsWith('/api/database')) {
+    throw createError({ statusCode: 503, statusMessage: 'Service Unavailable', message: t('database.maintenance') })
+  }
+
+  await boot().catch((error) => {
+    if (!(error instanceof DatabaseError)) throw error
+    throw createError({
+      statusCode: 503,
+      statusMessage: 'Service Unavailable',
+      message: t(`database.errors.${error.code}`, error.params),
+      data: { database: true, code: error.code, detail: error.detail },
+    })
+  })
 })

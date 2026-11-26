@@ -26,7 +26,7 @@
   },
   "scripts": {
     "dev": "nuxt dev --port 4747 --host 127.0.0.1",
-    "generate": "prisma generate && node scripts/patch-prisma.mjs",
+    "generate": "node scripts/generate.mjs",
     "build": "pnpm generate && nuxt build",
     "start": "node bin/operia.mjs start",
     "prepack": "pnpm build",
@@ -38,6 +38,8 @@
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@prisma/adapter-mariadb": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@prisma/driver-adapter-utils": "7.10.1",
     "@tailwindcss/vite": "^4.3.5",
@@ -47,6 +49,7 @@
     "dompurify": "^3.4.18",
     "jiti": "2.7.0",
     "lucide-vue-next": "^1.0.0",
+    "mariadb": "3.5.4",
     "marked": "^18.2.0",
     "node-html-parser": "^9.0.7",
     "nuxt": "^4.6.4",

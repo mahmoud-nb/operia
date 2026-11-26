@@ -1,6 +1,7 @@
 import { createError, createRouter, defineEventHandler, useBase } from 'h3'
 import { registerAgents } from '../core/api/agents'
 import { registerBusiness } from '../core/api/business'
+import { registerDatabase } from '../core/api/database'
 import { registerGovernance } from '../core/api/governance'
 import { registerMemory } from '../core/api/memory'
 import { registerSettings } from '../core/api/settings'
@@ -14,6 +15,7 @@ registerAgents(router)
 registerWork(router)
 registerGovernance(router)
 registerSettings(router)
+registerDatabase(router)
 router.use('/**', defineEventHandler(() => {
   throw createError({ statusCode: 404, statusMessage: 'Not Found', message: "Route d'API inconnue." })
 }))

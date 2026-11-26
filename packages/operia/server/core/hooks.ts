@@ -6,6 +6,7 @@ import { scheduleScoreboard } from './indicators'
 import { releaseApproval } from './governance'
 import { t } from './i18n'
 import { proposeFromWorkflow } from './orchestrator'
+import { maintenance } from './transfer'
 
 // Hooks : le système nerveux. Des déclencheurs déterministes « événement → action »,
 // sans LLM pour décider quoi faire. Automatiser sans consommer de tokens.
@@ -128,6 +129,7 @@ function scheduleContextCheck(businessId: string): void {
   clearTimeout(contextTimers.get(businessId))
   contextTimers.set(businessId, setTimeout(async () => {
     contextTimers.delete(businessId)
+    if (maintenance()) return scheduleContextCheck(businessId)
     try {
       const payload = await gapPayload(businessId)
       await emit(payload.missing.length ? 'context.incomplete' : 'context.complete', payload, { businessId })
@@ -158,6 +160,8 @@ function lastOccurrence(event: string, params: Record<string, any>, now: Date): 
 }
 
 async function tick(): Promise<void> {
+  // Changement de base en cours : les automatisations attendent la minute suivante.
+  if (maintenance()) return
   const hooks = await db().hook.findMany({ where: { enabled: true, event: { startsWith: 'schedule.' } } })
   const now = new Date()
   for (const hook of hooks) {

@@ -10,6 +10,7 @@ import { pipelineSignals, pipelineStats, stageOf } from './pipeline'
 import { PERIODS, scoreboardSignals, type MeasureKey } from './indicators'
 import { collectSources } from './collect'
 import { runAgent } from './runtime'
+import { maintenance } from './transfer'
 import { searchAvailable } from './web'
 
 // Business Advisor : le mode proactif de l'orchestrateur.
@@ -569,6 +570,7 @@ export function scheduleScan(businessId: string, delay = 1500): void {
   clearTimeout(timers.get(businessId))
   timers.set(businessId, setTimeout(() => {
     timers.delete(businessId)
+    if (maintenance()) return scheduleScan(businessId, 5000)
     scan(businessId).catch(error => console.error('[advisor] scan failed', error))
   }, delay))
 }

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // CLI d'Operia : prépare le workspace, démarre le serveur local et ouvre l'interface.
 import { spawn } from 'node:child_process'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
+import readline from 'node:readline/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -17,6 +19,8 @@ Operia ${pkg.version} — le système d'exploitation de votre business
 Usage
   operia start [options]     Démarre le serveur local et ouvre l'interface
   operia init [dossier]      Crée un workspace dans le dossier indiqué
+                             (demande quelle base de données utiliser)
+  operia db                  Indique la base de données du workspace
   operia mcp                 Explique comment brancher Claude Code / Cowork
   operia --version
 
@@ -25,6 +29,15 @@ Options de « start »
                    ${CONFIG}, sinon ~/.operia)
   --port <n>       Port souhaité (défaut : 4747, ou le premier port libre suivant)
   --no-open        Ne pas ouvrir le navigateur
+
+Base de données (« init » et « start »)
+  --db <adresse>   SQLite intégrée par défaut. Sinon, une base vide sur un serveur :
+                     postgresql://utilisateur:motdepasse@serveur:5432/operia
+                     mysql://utilisateur:motdepasse@serveur:3306/operia (MySQL ou MariaDB)
+                   L'adresse est enregistrée chiffrée dans le workspace. La variable
+                   d'environnement OPERIA_DATABASE_URL, si elle est définie, prime.
+                   Changer de base plus tard, avec copie des données :
+                   Réglages › Espace de travail › Base de données.
 `
 
 function parse(argv) {
@@ -32,8 +45,8 @@ function parse(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--no-open') args.open = false
-    else if (arg === '--dir' || arg === '--port') args[arg.slice(2)] = argv[++i]
-    else if (arg.startsWith('--dir=') || arg.startsWith('--port=')) args[arg.slice(2, arg.indexOf('='))] = arg.slice(arg.indexOf('=') + 1)
+    else if (arg === '--dir' || arg === '--port' || arg === '--db') args[arg.slice(2)] = argv[++i]
+    else if (arg.startsWith('--dir=') || arg.startsWith('--port=') || arg.startsWith('--db=')) args[arg.slice(2, arg.indexOf('='))] = arg.slice(arg.indexOf('=') + 1)
     else if (arg === '-h' || arg === '--help') args.help = true
     else if (arg === '-v' || arg === '--version') args.version = true
     else args._.push(arg)
@@ -48,8 +61,101 @@ function resolveHome(dir) {
   return path.join(os.homedir(), '.operia')
 }
 
-function initWorkspace(home) {
+// ───────────── Base de données ─────────────
+
+const DIALECTS = { postgres: 'PostgreSQL', postgresql: 'PostgreSQL', mysql: 'MySQL / MariaDB', mariadb: 'MySQL / MariaDB', file: 'SQLite', sqlite: 'SQLite' }
+
+function dialectOf(url) {
+  return DIALECTS[String(url).trim().match(/^([a-z0-9+]+):/i)?.[1]?.toLowerCase() ?? '']
+}
+
+function maskUrl(url) {
+  try {
+    const parsed = new URL(url)
+    if (parsed.password) parsed.password = '••••'
+    return decodeURIComponent(parsed.toString())
+  }
+  catch {
+    return url.replace(/:[^:@/]*@/, ':••••@')
+  }
+}
+
+/** Vérifie une adresse de base avant de l'enregistrer ; renvoie un message d'erreur ou ''. */
+function checkUrl(url) {
+  const dialect = dialectOf(url)
+  if (!dialect) return 'Adresse non reconnue : utilisez postgresql://, mysql://, mariadb:// ou file:.'
+  if (dialect === 'SQLite') return ''
+  try {
+    const parsed = new URL(url)
+    if (!parsed.hostname) return "Indiquez le serveur dans l'adresse."
+    if (!parsed.pathname.replace(/^\//, '')) return "Indiquez le nom de la base à la fin de l'adresse (…/nom_de_la_base)."
+  }
+  catch {
+    return 'Adresse de connexion invalide.'
+  }
+  return ''
+}
+
+/** Enregistre la base du workspace ; le serveur chiffre l'adresse à sa première lecture. */
+function saveDatabase(home, url) {
+  const file = path.join(home, 'data', 'database.json')
+  const sqliteDefault = dialectOf(url) === 'SQLite' && ['', 'operia.db'].includes(url.replace(/^(file|sqlite):(\/\/)?/i, ''))
+  if (sqliteDefault) fs.rmSync(file, { force: true })
+  else fs.writeFileSync(file, `${JSON.stringify({ url, savedAt: new Date().toISOString() }, null, 2)}\n`, { mode: 0o600 })
+}
+
+/** Adresse enregistrée dans le workspace (déchiffrée avec la clé du workspace). */
+function savedDatabase(home) {
+  const file = path.join(home, 'data', 'database.json')
+  if (!fs.existsSync(file)) return ''
+  const { url = '' } = JSON.parse(fs.readFileSync(file, 'utf8'))
+  if (!url.startsWith('v1:')) return url
+  try {
+    const key = Buffer.from(fs.readFileSync(path.join(home, 'data', '.secret'), 'utf8').trim(), 'hex')
+    const [, iv, tag, data] = url.split(':')
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64'))
+    decipher.setAuthTag(Buffer.from(tag, 'base64'))
+    return Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]).toString('utf8')
+  }
+  catch {
+    return '(adresse chiffrée illisible : la clé data/.secret a changé)'
+  }
+}
+
+/** Choix interactif de la base à la création du workspace. */
+async function askDatabase() {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
+  try {
+    console.log(`
+Base de données
+  1) SQLite — intégrée, aucun serveur à installer (recommandé pour commencer)
+  2) PostgreSQL
+  3) MySQL / MariaDB
+`)
+    const choice = (await rl.question('Votre choix [1] : ')).trim() || '1'
+    if (choice !== '2' && choice !== '3') return ''
+    const example = choice === '2' ? 'postgresql://utilisateur:motdepasse@localhost:5432/operia' : 'mysql://utilisateur:motdepasse@localhost:3306/operia'
+    console.log(`\nLa base doit exister et être vide. Exemple : ${example}`)
+    for (;;) {
+      const url = (await rl.question('Adresse de connexion (vide : SQLite) : ')).trim()
+      if (!url) return ''
+      const error = checkUrl(url)
+      if (!error) return url
+      console.log(`  ${error}`)
+    }
+  }
+  finally {
+    rl.close()
+  }
+}
+
+function initWorkspace(home, database) {
   fs.mkdirSync(path.join(home, 'data'), { recursive: true })
+  if (database !== undefined) {
+    const error = checkUrl(database)
+    if (error) throw new Error(`--db : ${error}`)
+    saveDatabase(home, database)
+  }
   const file = path.join(home, CONFIG)
   if (!fs.existsSync(file)) {
     fs.writeFileSync(file, `${JSON.stringify({ name: 'operia-workspace', createdWith: pkg.version, createdAt: new Date().toISOString() }, null, 2)}\n`)
@@ -82,16 +188,21 @@ function openBrowser(url) {
   catch { /* pas de navigateur disponible : l'adresse est affichée */ }
 }
 
+/** Attend que le serveur réponde ; renvoie '' s'il est prêt, sinon la raison connue (base injoignable…). */
 async function waitFor(url, attempts = 60) {
   for (let i = 0; i < attempts; i++) {
     try {
       const response = await fetch(url)
-      if (response.ok) return true
+      if (response.ok) return ''
+      if (response.status === 503) {
+        const body = await response.json().catch(() => ({}))
+        if (body?.data?.database) return body.message ?? 'base de données injoignable'
+      }
     }
     catch { /* le serveur démarre */ }
     await new Promise(resolve => setTimeout(resolve, 250))
   }
-  return false
+  return 'timeout'
 }
 
 async function start(args) {
@@ -106,7 +217,7 @@ async function start(args) {
     console.error("Le serveur n'est pas construit. Depuis les sources : « pnpm build », ou « pnpm dev » pour le mode développement.")
     process.exit(1)
   }
-  const home = initWorkspace(resolveHome(args.dir))
+  const home = initWorkspace(resolveHome(args.dir), args.db)
   const port = await freePort(Number(args.port) || 4747)
   const url = `http://localhost:${port}`
 
@@ -116,18 +227,44 @@ async function start(args) {
   process.env.HOST = '127.0.0.1'
   process.env.PORT = String(port)
 
+  const database = process.env.OPERIA_DATABASE_URL?.trim() || savedDatabase(home)
   console.log(`\n  Operia ${pkg.version}`)
   console.log(`  Workspace : ${home}`)
+  if (database) console.log(`  Base      : ${maskUrl(database)}`)
   await import(pathToFileURL(entry).href)
 
-  const ready = await waitFor(`http://127.0.0.1:${port}/api/state`)
-  console.log(ready ? `  Interface : ${url}\n  MCP       : ${url}/mcp\n\n  Ctrl+C pour arrêter.\n` : `  Le serveur ne répond pas encore sur ${url}.\n`)
-  if (ready && args.open !== false) openBrowser(url)
+  const problem = await waitFor(`http://127.0.0.1:${port}/api/state`)
+  if (!problem) console.log(`  Interface : ${url}\n  MCP       : ${url}/mcp\n\n  Ctrl+C pour arrêter.\n`)
+  else if (problem === 'timeout') console.log(`  Le serveur ne répond pas encore sur ${url}.\n`)
+  else console.log(`\n  Base de données : ${problem}\n  Corrigez l'adresse (operia start --db <adresse>, ou OPERIA_DATABASE_URL), puis relancez Operia.\n`)
+  if (!problem && args.open !== false) openBrowser(url)
 }
 
-function init(args) {
-  const home = initWorkspace(path.resolve(args._[1] ?? '.'))
-  console.log(`Workspace prêt : ${home}\nDémarrez avec : operia start --dir "${home}"`)
+async function init(args) {
+  const home = path.resolve(args._[1] ?? '.')
+  const fresh = !fs.existsSync(path.join(home, CONFIG))
+  // Nouveau workspace créé depuis un terminal : on demande quelle base utiliser.
+  let database = args.db
+  if (database === undefined && fresh && process.stdin.isTTY && !process.env.OPERIA_DATABASE_URL) {
+    const chosen = await askDatabase()
+    if (chosen) database = chosen
+  }
+  initWorkspace(home, database)
+  const saved = savedDatabase(home)
+  console.log(`\nWorkspace prêt : ${home}`)
+  console.log(`Base de données : ${saved ? maskUrl(saved) : 'SQLite (data/operia.db)'}`)
+  console.log(`Démarrez avec : operia start --dir "${home}"`)
+}
+
+function showDatabase(args) {
+  const home = resolveHome(args.dir)
+  const env = process.env.OPERIA_DATABASE_URL?.trim()
+  const saved = fs.existsSync(path.join(home, CONFIG)) ? savedDatabase(home) : ''
+  const url = env || saved
+  console.log(`Workspace : ${home}`)
+  if (!url) console.log(`Base      : SQLite (${path.join(home, 'data', 'operia.db')})`)
+  else console.log(`Base      : ${dialectOf(url) ?? '?'} — ${maskUrl(url)}\nDéfinie par : ${env ? 'la variable OPERIA_DATABASE_URL' : 'le réglage du workspace (data/database.json)'}`)
+  console.log('\nPour changer de base, avec copie des données : Réglages › Espace de travail › Base de données.')
 }
 
 function mcp() {
@@ -152,6 +289,7 @@ const command = args._[0] ?? (args.help || args.version ? '' : 'start')
 if (args.version) console.log(pkg.version)
 else if (args.help || command === 'help') console.log(HELP)
 else if (command === 'start') start(args).catch((error) => { console.error(error.message); process.exit(1) })
-else if (command === 'init') init(args)
+else if (command === 'init') init(args).catch((error) => { console.error(error.message); process.exit(1) })
+else if (command === 'db') showDatabase(args)
 else if (command === 'mcp') mcp()
 else { console.error(`Commande inconnue : ${command}\n${HELP}`); process.exit(1) }

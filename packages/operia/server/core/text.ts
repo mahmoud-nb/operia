@@ -72,3 +72,13 @@ export function chunkMarkdown(markdown: string, size = 1200): { heading: string,
   flush()
   return out
 }
+
+/**
+ * JSON à clés triées : deux valeurs égales donnent le même texte, quel que soit
+ * l'ordre des clés (PostgreSQL et MySQL réordonnent les objets JSON enregistrés).
+ */
+export function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item)
+    ? Object.fromEntries(Object.keys(item).sort().map(key => [key, item[key]]))
+    : item)
+}

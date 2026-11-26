@@ -4,6 +4,7 @@ import { catalog } from './catalog'
 import { fail, LOCALES } from './i18n'
 import { interactions, type Metrics } from './outcomes'
 import { pipelineStats, type PipelineStats } from './pipeline'
+import { maintenance } from './transfer'
 
 // Objectifs et indicateurs mesurés à partir des faits.
 //
@@ -399,6 +400,7 @@ export function scheduleScoreboard(businessId: string): void {
   clearTimeout(timers.get(businessId))
   timers.set(businessId, setTimeout(() => {
     timers.delete(businessId)
+    if (maintenance()) return scheduleScoreboard(businessId)
     scoreboard(businessId).catch(error => console.error('[indicators]', error))
   }, 1500).unref())
 }

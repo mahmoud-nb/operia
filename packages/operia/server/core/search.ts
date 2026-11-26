@@ -3,6 +3,7 @@ import { emit, onEvent } from './bus'
 import { choiceForIndex, decodeVector, dot, embed, encodeVector, LOCAL_MODEL, resolveEmbedding } from './embeddings'
 import { ENTITY_TYPES, SECTIONS, compactData, readDoc } from './memory'
 import { chunkMarkdown, chunkText, sha1, tokens } from './text'
+import { maintenance } from './transfer'
 
 // Recherche dans la mémoire : index d'extraits + recherche hybride.
 //
@@ -189,6 +190,7 @@ export function scheduleIndex(businessId: string, delay = 2500): void {
   clearTimeout(timers.get(businessId))
   timers.set(businessId, setTimeout(() => {
     timers.delete(businessId)
+    if (maintenance()) return scheduleIndex(businessId, 5000)
     syncIndex(businessId).catch(error => console.error('[search] index update failed', error?.message ?? error))
   }, delay))
 }

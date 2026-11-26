@@ -7,7 +7,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const file = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../server/generated/prisma/client.ts')
+const generated = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../server/generated')
+// Un client par base : SQLite (référence), PostgreSQL, MySQL / MariaDB.
+const clients = ['prisma', 'prisma-postgresql', 'prisma-mysql']
 const original = "globalThis['__dirname'] = path.dirname(fileURLToPath(import.meta.url))"
 const patched = [
   'try {',
@@ -18,19 +20,22 @@ const patched = [
   '}',
 ].join('\n')
 
-if (!fs.existsSync(file)) {
-  console.error('[patch-prisma] client généré introuvable : lancez « prisma generate ».')
-  process.exit(1)
-}
-const source = fs.readFileSync(file, 'utf8')
-if (source.includes(patched)) {
-  console.log('[patch-prisma] déjà appliqué.')
-}
-else if (source.includes(original)) {
-  fs.writeFileSync(file, source.replace(original, patched))
-  console.log('[patch-prisma] client Prisma corrigé pour le bundle Nitro.')
-}
-else {
-  // Le client généré a changé de forme : à revoir lors d'une montée de version de Prisma.
-  console.warn('[patch-prisma] motif introuvable — vérifiez le démarrage du build sous Windows.')
+for (const name of clients) {
+  const file = path.join(generated, name, 'client.ts')
+  if (!fs.existsSync(file)) {
+    console.error(`[patch-prisma] client ${name} introuvable : lancez « pnpm generate ».`)
+    process.exit(1)
+  }
+  const source = fs.readFileSync(file, 'utf8')
+  if (source.includes(patched)) {
+    console.log(`[patch-prisma] ${name} : déjà appliqué.`)
+  }
+  else if (source.includes(original)) {
+    fs.writeFileSync(file, source.replace(original, patched))
+    console.log(`[patch-prisma] ${name} : client corrigé pour le bundle Nitro.`)
+  }
+  else {
+    // Le client généré a changé de forme : à revoir lors d'une montée de version de Prisma.
+    console.warn(`[patch-prisma] ${name} : motif introuvable — vérifiez le démarrage du build sous Windows.`)
+  }
 }

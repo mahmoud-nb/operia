@@ -1,5 +1,6 @@
 import { registerSystemExecutors } from './agents'
 import { catalog } from './catalog'
+import { databaseConfig, maskUrl } from './database'
 import { db, getSetting, migrate } from './db'
 import { seedProviders } from './gateway'
 import { startHooks } from './hooks'
@@ -36,13 +37,26 @@ async function seedConnectors(): Promise<void> {
   }
 }
 
+/** Données de référence (fournisseurs, connecteurs) : au démarrage et après un changement de base. */
+export async function seedReference(): Promise<void> {
+  setUiLocaleCache(await getSetting('ui.locale', DEFAULT_LOCALE))
+  await seedProviders()
+  await seedConnectors()
+}
+
+let lastError = ''
+
 export function boot(): Promise<void> {
   ready ??= (async () => {
-    const applied = await migrate()
+    const applied = await migrate().catch((error: Error) => {
+      // Base injoignable : le message est affiché une fois, puis à chaque changement.
+      if (error.message !== lastError) console.error(`[${BRAND.slug}] base de données : ${error.message}`)
+      lastError = error.message
+      throw error
+    })
+    lastError = ''
     if (applied.length) console.log(`[${BRAND.slug}] migrations: ${applied.join(', ')}`)
-    setUiLocaleCache(await getSetting('ui.locale', DEFAULT_LOCALE))
-    await seedProviders()
-    await seedConnectors()
+    await seedReference()
     registerMcpExecutor()
     registerSystemExecutors()
     startHooks()
@@ -55,6 +69,7 @@ export function boot(): Promise<void> {
     await db().task.updateMany({ where: { status: 'in_progress', missionId: { not: null } }, data: { status: 'failed', output: interrupted } })
     await db().mission.updateMany({ where: { status: { in: ['running', 'approved'] } }, data: { status: 'failed' } })
     console.log(`[${BRAND.slug}] workspace : ${homeDir()}`)
+    if (databaseConfig().dialect !== 'sqlite') console.log(`[${BRAND.slug}] base : ${maskUrl(databaseConfig())}`)
   })().catch((error) => {
     ready = null
     throw error

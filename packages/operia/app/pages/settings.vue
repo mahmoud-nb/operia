@@ -440,12 +440,14 @@ watch(currentId, load)
         <p><span class="muted">{{ t('settings.workspace.folder') }}</span> <code class="break-all" dir="ltr">{{ settings.workspace.home }}</code></p>
         <ul class="muted list-disc space-y-1 ps-5">
           <li><code dir="ltr">data/operia.db</code> — {{ t('settings.workspace.db') }}</li>
+          <li><code dir="ltr">data/database.json</code> — {{ t('settings.workspace.dbConfig') }}</li>
           <li><code dir="ltr">businesses/&lt;code&gt;/memory/*.md</code> — {{ t('settings.workspace.memory') }}</li>
           <li><code dir="ltr">businesses/&lt;code&gt;/outputs/</code> — {{ t('settings.workspace.outputs') }}</li>
           <li><code dir="ltr">data/.secret</code> — {{ t('settings.workspace.secret') }}</li>
         </ul>
         <p class="muted">{{ t('settings.workspace.local') }}</p>
       </div>
+      <DatabasePanel class="mt-5" />
     </template>
 
     <Modal :open="Boolean(selected)" size="xl" :title="selected?.name" @close="selected = null">

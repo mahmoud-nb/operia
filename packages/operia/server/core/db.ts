@@ -1,68 +1,56 @@
-import crypto from 'node:crypto'
 import { PrismaClient } from '../generated/prisma/client'
-import { dbFile } from './paths'
-import { PrismaNodeSqlite, openDatabase } from './sqlite-adapter'
+import { createClient, databaseConfig, explain, migrateDatabase, reachable, type DatabaseConfig } from './database'
+import { PrismaNodeSqlite } from './sqlite-adapter'
+
+// Accès à la base du workspace. Le client est du type SQLite (schéma de référence) ;
+// pour PostgreSQL et MySQL / MariaDB, un client généré à partir du même schéma prend
+// sa place (voir database.ts).
 
 let client: PrismaClient | null = null
+let active: DatabaseConfig | null = null
 
 export function db(): PrismaClient {
-  if (!client) client = new PrismaClient({ adapter: new PrismaNodeSqlite(dbFile()) })
+  if (client) return client
+  // Avant la connexion du démarrage, seule une base SQLite peut s'ouvrir directement.
+  const config = databaseConfig()
+  if (config.dialect !== 'sqlite') throw new Error('Database not connected yet.')
+  active = config
+  client = new PrismaClient({ adapter: new PrismaNodeSqlite(config.url) })
   return client
 }
 
+/** Base en cours d'utilisation. */
+export function activeDatabase(): DatabaseConfig {
+  return active ?? databaseConfig()
+}
+
+/** Remplace le client (changement de base) ; l'ancien est fermé. */
+export async function useClient(next: PrismaClient, config: DatabaseConfig): Promise<void> {
+  const previous = client
+  client = next
+  active = config
+  if (previous && previous !== next) await previous.$disconnect().catch(() => {})
+}
+
 /**
- * Applique les migrations SQL embarquées dans le paquet sur la base du workspace.
- * Le suivi utilise la table `_prisma_migrations`, au même format que Prisma.
+ * Connexion à la base du workspace et application des migrations embarquées
+ * (suivi dans `_prisma_migrations`, au même format que Prisma).
  */
 export async function migrate(): Promise<string[]> {
-  const storage = useStorage('assets:migrations')
-  const keys = (await storage.getKeys()).filter(k => k.endsWith('migration.sql')).sort()
-
-  const sqlite = openDatabase(dbFile())
-  const applied: string[] = []
+  const config = databaseConfig()
+  const reuse = client && active?.dialect === config.dialect && active.url === config.url
+  // Serveur arrêté ou introuvable : message précis, sans attendre le délai du pilote.
+  if (!reuse) await reachable(config)
+  const next = reuse ? client! : await createClient(config)
   try {
-    sqlite.exec(`CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
-      "id" TEXT PRIMARY KEY NOT NULL,
-      "checksum" TEXT NOT NULL,
-      "finished_at" DATETIME,
-      "migration_name" TEXT NOT NULL,
-      "logs" TEXT,
-      "rolled_back_at" DATETIME,
-      "started_at" DATETIME NOT NULL DEFAULT current_timestamp,
-      "applied_steps_count" INTEGER UNSIGNED NOT NULL DEFAULT 0
-    )`)
-    const rows = sqlite.prepare('SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL').all()
-    const done = new Set(rows.map(row => String(row.migration_name)))
-
-    for (const key of keys) {
-      const name = key.split(':').at(-2) ?? key
-      if (done.has(name)) continue
-      const raw = await storage.getItemRaw(key)
-      const sql = typeof raw === 'string' ? raw : Buffer.from(raw as Uint8Array).toString('utf8')
-      const checksum = crypto.createHash('sha256').update(sql).digest('hex')
-      // Tout ou rien : une migration qui échoue ne laisse pas la base à moitié modifiée.
-      sqlite.exec('BEGIN')
-      try {
-        sqlite.exec(sql)
-        sqlite
-          .prepare('INSERT INTO "_prisma_migrations" (id, checksum, finished_at, migration_name, applied_steps_count) VALUES (?, ?, ?, ?, 1)')
-          .run(crypto.randomUUID(), checksum, Date.now(), name)
-        sqlite.exec('COMMIT')
-      }
-      catch (error) {
-        try {
-          sqlite.exec('ROLLBACK')
-        }
-        catch { /* rien à annuler */ }
-        throw new Error(`Migration ${name} failed: ${(error as Error).message}`)
-      }
-      applied.push(name)
-    }
+    const applied = await migrateDatabase(next, config)
+    await useClient(next, config)
+    return applied
   }
-  finally {
-    sqlite.close()
+  catch (error) {
+    if (!reuse) await next.$disconnect().catch(() => {})
+    throw explain(error, config)
   }
-  return applied
 }
 
 // ───────────── Réglages (clé / valeur JSON) ─────────────

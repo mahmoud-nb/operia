@@ -2,6 +2,7 @@ import { db } from './db'
 import { emit, onEvent } from './bus'
 import { fail, tl } from './i18n'
 import { advance, findProspect, pipelineBrief } from './pipeline'
+import { maintenance } from './transfer'
 
 // Résultats réels des actions sorties du système.
 //
@@ -173,7 +174,7 @@ export function startOutcomes(): void {
   onEvent(async (event) => {
     if (event.type === 'approval.completed' && event.payload.id) await trackApproval(String(event.payload.id))
   })
-  const check = () => checkDue().catch(error => console.error('[outcomes] due check failed', error?.message ?? error))
+  const check = () => maintenance() ? undefined : checkDue().catch(error => console.error('[outcomes] due check failed', error?.message ?? error))
   setTimeout(check, 5000).unref()
   setInterval(check, 10 * 60_000).unref()
 }
