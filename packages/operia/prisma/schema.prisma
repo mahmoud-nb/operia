@@ -48,6 +48,7 @@ model Business {
   questions     Question[]
   chunks        MemoryChunk[]
   outcomes      Outcome[]
+  workflows     Workflow[]
 }
 
 // Source de connaissance autorisée par l'utilisateur (site, dossier, dépôt…).
@@ -497,6 +498,35 @@ model Hook {
   runs          Int      @default(0)
   lastRunAt     DateTime?
   createdAt     DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([businessId, slug])
+}
+
+// Workflow propre au business : créé dans l'éditeur, ou version modifiée d'un
+// workflow du catalogue (même identifiant, pour que les automatisations continuent
+// de fonctionner). Les workflows du catalogue non modifiés ne sont pas copiés ici.
+model Workflow {
+  id           String   @id @default(cuid())
+  businessId   String
+  // Identifiant utilisé par les automatisations et l'orchestrateur.
+  slug         String
+  title        String
+  description  String   @default("")
+  objective    String   @default("")
+  // [{ key, label, required }]
+  params       Json     @default("[]")
+  // [{ title, agent, skill, task, expected, why }]
+  steps        Json     @default("[]")
+  // string[]
+  deliverables Json     @default("[]")
+  // Workflow du catalogue d'origine (version modifiée ou copie).
+  basedOn      String   @default("")
+  // Un workflow du catalogue masqué garde une ligne désactivée.
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 

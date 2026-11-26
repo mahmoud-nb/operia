@@ -201,6 +201,36 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
       break
     }
 
+    case 'workflow.draft': {
+      // Brouillon : deux ou trois étapes confiées aux agents de l'équipe selon l'intention.
+      if (first && has('workflow_draft')) {
+        // Intention lue dans la description seulement (la consigne cite tous les agents).
+        const wish = user.split('## Description').pop() ?? user
+        const topic = firstClause(wish, 50)
+        const lead = INTENTS.content.test(wish) ? pick('content-strategist', 'social-media-manager')
+          : INTENTS.acquisition.test(wish) ? pick('lead-researcher', 'prospecting-agent', 'account-analyst')
+            : INTENTS.competitors.test(wish) ? pick('market-analyst') : pick('product-strategist', 'planner')
+        const finisher = pick('planner', 'product-strategist', 'content-strategist')
+        const opener = lead ?? agents[0]?.slug ?? ''
+        const steps = [
+          { title: s('draft.step1'), agent: opener, skill: '', task: s('draft.task1', { topic: '{{topic}}' }), expected: s('draft.expected1'), why: s('draft.why1') },
+          ...(finisher && finisher !== opener ? [{ title: s('draft.step2'), agent: finisher, skill: '', task: s('draft.task2'), expected: s('draft.expected2'), why: s('draft.why2') }] : []),
+        ]
+        content = [call('workflow_draft', {
+          title: s('draft.title', { topic }),
+          description: s('draft.description'),
+          objective: s('draft.objective', { topic: '{{topic}}' }),
+          params: [{ key: 'topic', label: s('draft.param'), required: true }],
+          steps,
+          deliverables: [s('draft.deliverable1'), s('draft.deliverable2')],
+        })]
+      }
+      else {
+        content = [text(s('draft.done'))]
+      }
+      break
+    }
+
     case 'results.collect': {
       // Lecture des résultats : un outil de lecture par élément, choisi d'après son nom,
       // puis enregistrement des chiffres trouvés dans les réponses (JSON) des connecteurs.

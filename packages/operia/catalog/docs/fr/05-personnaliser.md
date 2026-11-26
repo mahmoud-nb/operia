@@ -25,6 +25,16 @@ Un même skill sert plusieurs agents. L'orchestrateur lit la description des ski
 
 Un workflow est un plan de mission type, instancié **sans appel au modèle** : plus rapide, moins cher et plus prévisible qu'un plan reconstruit à chaque fois. Lancez-en un depuis la conversation ou depuis *Automatisations* ; le plan vous est présenté pour validation.
 
+**Éditeur visuel.** Dans *Automatisations › Workflows*, créez un workflow ou ouvrez-en un pour le modifier. L'éditeur affiche le flux de haut en bas : lancement, paramètres, étapes, livrables. Cliquez sur un bloc pour le modifier dans le panneau latéral ; insérez une étape avec les boutons **+**, réordonnez les étapes par glisser-déposer (ou avec les flèches), dupliquez-les ou supprimez-les. Pour chaque étape : l'agent, le skill, les consignes, le résultat attendu et pourquoi cet agent. Chaque étape reçoit automatiquement les livrables des précédentes.
+
+- **Les paramètres** sont ce qui change d'un lancement à l'autre (un segment, un produit, un thème). Ils sont demandés au lancement et s'insèrent dans les textes en un clic.
+- **Vérification en direct** : agent ou consignes manquants, paramètre inconnu, agent ou skill désactivé… Les erreurs bloquent l'enregistrement ; les avertissements signalent ce qui mérite d'être vérifié.
+- **Aperçu** : le plan tel qu'il sera proposé, avec des valeurs d'exemple.
+- **Lancement** : à la main, par l'orchestrateur (qui voit vos workflows), ou par une automatisation ajoutée depuis l'éditeur (un événement ou une date fixe).
+- **Le décrire à l'orchestrateur** : écrivez en une phrase ce que le workflow doit permettre ; l'orchestrateur rédige les étapes avec vos agents, et vous les ajustez avant d'enregistrer.
+
+Un workflow du catalogue que vous modifiez devient votre version, avec le même identifiant : les automatisations qui le lancent continuent de fonctionner, et vous pouvez revenir à la version du catalogue à tout moment. Vous pouvez aussi dupliquer un workflow, le masquer (il n'est plus proposé ni lancé) ou supprimer ceux que vous avez créés.
+
 ## Hooks
 
 Un hook relie un événement à une action, de façon déterministe.

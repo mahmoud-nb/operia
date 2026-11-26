@@ -110,6 +110,17 @@ export default {
   collect: {
     title: 'Reading results in the connectors ({n})',
   },
+  workflows: {
+    invalid: 'The workflow has {n} error(s) to fix before saving.',
+    hidden: 'The workflow "{title}" is hidden: show it again in Automations before launching it.',
+    notCatalog: 'Only a modified catalogue workflow can go back to its original version.',
+    catalogLocked: 'A catalogue workflow cannot be deleted: hide it instead.',
+    copyTitle: '{title} (copy)',
+    describe: 'Describe in a sentence or two what the workflow should achieve.',
+    draftTitle: 'Workflow draft',
+    draftFailed: 'The orchestrator could not draft the workflow. Try again, or start from a blank workflow.',
+    noDraft: 'The orchestrator did not propose a workflow. Rephrase the description and try again.',
+  },
   routing: {
     invalidStrategy: 'Unknown strategy.',
     simulation: 'Offline simulation',
@@ -531,6 +542,23 @@ export default {
     },
   },
   sim: {
+    draft: {
+      title: 'Workflow: {topic}',
+      description: 'Draft prepared from your description (simulation mode).',
+      objective: 'Make concrete progress on: {topic}',
+      param: 'Subject or priority',
+      step1: 'Analyse the situation',
+      task1: 'Analyse the current situation on {topic} using the memory and, if useful, the web. Identify the facts, the gaps and the opportunities.',
+      expected1: 'Summary of the situation, key facts, three opportunities.',
+      why1: 'This agent knows the subject best.',
+      step2: 'Turn the analysis into an action plan',
+      task2: 'From the analysis of the previous step, propose a prioritised action plan with owners and deadlines.',
+      expected2: 'Prioritised action plan.',
+      why2: 'Turning findings into planned actions is the role of this agent.',
+      deliverable1: 'Situation analysis',
+      deliverable2: 'Action plan',
+      done: 'Workflow draft saved.',
+    },
     collect: {
       done: 'Results read in the connectors and recorded.',
       none: 'Nothing found in the connectors: the results stay to be entered.',

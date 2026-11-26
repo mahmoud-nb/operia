@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
-import { catalog, type CatalogWorkflow } from './catalog'
+import { getWorkflow, listWorkflows, normalize, validate, type WorkflowView } from './workflows'
 import { db } from './db'
 import { emit } from './bus'
 import type { ChatMessage } from './gateway/types'
@@ -108,9 +108,9 @@ export async function proposeFromWorkflow(
   opts: { conversationId?: string | null, autoApprove?: boolean } = {},
 ) {
   const language = await languageOf(businessId)
-  const { workflows } = await catalog(language)
-  const workflow = workflows.find(w => w.id === workflowId)
+  const workflow = await getWorkflow(businessId, workflowId)
   if (!workflow) fail('orchestrator.unknownWorkflow', { workflow: workflowId })
+  if (!workflow.enabled) fail('workflows.hidden', { title: workflow.title })
   const missing = workflow.params.filter(p => p.required && !params[p.key]?.trim()).map(p => p.label)
   if (missing.length) fail('orchestrator.missingParams', { params: missing.join(', ') })
 
@@ -384,8 +384,7 @@ async function situation(businessId: string, language: string): Promise<string> 
     db().approval.count({ where: { businessId, status: 'pending' } }),
     db().mission.findMany({ where: { businessId, status: { in: ['proposed', 'running', 'approved'] } }, take: 5 }),
   ])
-  const { workflows } = await catalog(language)
-  const usable = workflows.filter(w => w.steps.some(s => agents.some(a => a.slug === s.agent)))
+  const usable = (await listWorkflows(businessId)).filter(w => w.available)
 
   return [
     '## Your team of agents',
@@ -671,8 +670,63 @@ export async function proposeAgentRevision(businessId: string, slug: string) {
   })
 }
 
-export async function workflowsFor(businessId: string): Promise<(CatalogWorkflow & { available: boolean })[]> {
-  const { workflows } = await catalog(await languageOf(businessId))
-  const agents = await db().agent.findMany({ where: { businessId, enabled: true }, select: { slug: true } })
-  return workflows.map(w => ({ ...w, available: w.steps.some(s => agents.some(a => a.slug === s.agent)) }))
+export async function workflowsFor(businessId: string, opts: { hidden?: boolean } = {}): Promise<WorkflowView[]> {
+  return listWorkflows(businessId, opts)
+}
+
+/**
+ * Brouillon de workflow rédigé par l'orchestrateur à partir d'une description : il
+ * n'est pas enregistré, l'utilisateur le relit et l'ajuste dans l'éditeur.
+ */
+export async function draftWorkflow(businessId: string, description: string) {
+  const text = description.trim()
+  if (text.length < 10) fail('workflows.describe')
+  const [agents, skills, language] = await Promise.all([
+    db().agent.findMany({ where: { businessId, enabled: true, slug: { not: 'orchestrator' } } }),
+    db().skill.findMany({ where: { businessId, enabled: true }, select: { slug: true, description: true } }),
+    languageOf(businessId),
+  ])
+  let draft: Record<string, any> | null = null
+  const result = await runAgent({
+    businessId,
+    agentSlug: 'orchestrator',
+    purpose: 'workflow.draft',
+    title: tl(language, 'workflows.draftTitle'),
+    task: [
+      'Design a reusable workflow (a standard mission plan) from the description below, then save it with workflow_draft (a single call).',
+      '- 2 to 6 steps, in execution order. Each step is done by one agent of the team and receives the deliverables of the previous steps.',
+      '- For each step: a short title, the agent, the most relevant skill if any, the task written as instructions to the agent, the expected result and why this agent.',
+      '- Parameters: only what changes from one launch to the next (a segment, a product, a theme). Use them in the texts as {{key}} (lowercase keys). Mark a parameter required only when the workflow cannot work without it.',
+      '- Deliverables: what the user gets at the end, in a few words each.',
+      `- Agents of the team: ${agents.map(a => `${a.slug} (${a.mission.slice(0, 90)})`).join('; ')}.`,
+      `- Skills: ${skills.map(s => `${s.slug} (${s.description.slice(0, 60)})`).join('; ')}.`,
+      '',
+      `## Description\n${text}`,
+    ].join('\n'),
+    onlyTools: ['workflow_draft'],
+    extraTools: [tool({
+      name: 'workflow_draft',
+      label: 'Draft a workflow',
+      group: 'orchestration',
+      level: 'prepare',
+      description: 'Saves the drafted workflow; the user reviews it in the visual editor before saving it.',
+      schema: z.object({
+        title: z.string(),
+        description: z.string().default(''),
+        objective: z.string().default(''),
+        params: z.array(z.object({ key: z.string(), label: z.string(), required: z.boolean().default(false) })).default([]),
+        steps: z.array(z.object({ title: z.string(), agent: z.string(), skill: z.string().default(''), task: z.string(), expected: z.string().default(''), why: z.string().default('') })).min(1),
+        deliverables: z.array(z.string()).default([]),
+      }),
+      async run(input) {
+        draft = input
+        return 'Draft saved.'
+      },
+    })],
+    meta: { agents: agents.map(a => ({ slug: a.slug, name: a.name })), skills: skills.map(s => s.slug) },
+  })
+  const proposal = draft as Record<string, any> | null
+  if (!proposal) fail(result.status === 'failed' ? 'workflows.draftFailed' : 'workflows.noDraft')
+  const def = normalize(proposal)
+  return { workflow: def, issues: await validate(businessId, def), runId: result.runId }
 }

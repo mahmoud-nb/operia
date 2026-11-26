@@ -111,6 +111,17 @@ export default {
   collect: {
     title: 'Lecture des résultats dans les connecteurs ({n})',
   },
+  workflows: {
+    invalid: 'Le workflow contient {n} erreur(s) à corriger avant l’enregistrement.',
+    hidden: 'Le workflow « {title} » est masqué : réaffichez-le dans Automatisations avant de le lancer.',
+    notCatalog: 'Seul un workflow du catalogue modifié peut revenir à sa version d’origine.',
+    catalogLocked: 'Un workflow du catalogue ne peut pas être supprimé : masquez-le plutôt.',
+    copyTitle: '{title} (copie)',
+    describe: 'Décrivez en une ou deux phrases ce que le workflow doit permettre d’obtenir.',
+    draftTitle: 'Brouillon de workflow',
+    draftFailed: 'L’orchestrateur n’a pas pu rédiger le workflow. Réessayez, ou partez d’un workflow vierge.',
+    noDraft: 'L’orchestrateur n’a pas proposé de workflow. Reformulez la description et réessayez.',
+  },
   routing: {
     invalidStrategy: 'Stratégie inconnue.',
     simulation: 'Simulation hors ligne',
@@ -532,6 +543,23 @@ export default {
     },
   },
   sim: {
+    draft: {
+      title: 'Workflow : {topic}',
+      description: 'Brouillon préparé à partir de votre description (mode simulation).',
+      objective: 'Avancer concrètement sur : {topic}',
+      param: 'Sujet ou priorité',
+      step1: 'Analyser la situation',
+      task1: 'Analyse la situation actuelle sur {topic} à partir de la mémoire et, si utile, du web. Identifie les faits, les manques et les opportunités.',
+      expected1: 'Synthèse de la situation, faits clés, trois opportunités.',
+      why1: 'Cet agent est le plus proche du sujet.',
+      step2: 'Transformer l’analyse en plan d’action',
+      task2: 'À partir de l’analyse de l’étape précédente, propose un plan d’action priorisé avec responsables et échéances.',
+      expected2: 'Plan d’action priorisé.',
+      why2: 'Transformer des constats en actions planifiées est le rôle de cet agent.',
+      deliverable1: 'Analyse de la situation',
+      deliverable2: 'Plan d’action',
+      done: 'Brouillon de workflow enregistré.',
+    },
     collect: {
       done: 'Résultats lus dans les connecteurs et enregistrés.',
       none: 'Rien trouvé dans les connecteurs : les résultats restent à saisir.',

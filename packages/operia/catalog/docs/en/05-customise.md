@@ -25,6 +25,16 @@ The same skill serves several agents. The orchestrator reads the skills' descrip
 
 A workflow is a standard mission plan, instantiated **without calling the model**: faster, cheaper and more predictable than a plan rebuilt every time. Start one from the conversation or from *Automation*; the plan is presented to you for approval.
 
+**Visual editor.** In *Automation › Workflows*, create a workflow, or open one to change it. The editor shows the flow from top to bottom: launch, parameters, steps, deliverables. Click a block to edit it in the side panel; insert a step with the **+** buttons, reorder the steps by drag and drop (or with the arrows), duplicate or delete them. For each step: the agent, the skill, the instructions, the expected result and why this agent. Each step automatically receives the deliverables of the previous ones.
+
+- **Parameters** are what changes from one launch to the next (a segment, a product, a theme). They are asked at launch and inserted in the texts with one click.
+- **Live checks**: missing agent or instructions, unknown parameter, disabled agent or skill… Errors block the save; warnings point out what to check.
+- **Preview**: the plan as it will be proposed, with sample values.
+- **Launch**: by hand, by the orchestrator (which sees your workflows), or by an automation added from the editor (an event or a schedule).
+- **Describe it to the orchestrator**: write in a sentence what the workflow should achieve; the orchestrator drafts the steps with your agents, and you adjust them before saving.
+
+A catalogue workflow you change becomes your own version, with the same identifier: the automations that launch it keep working, and you can go back to the catalogue version at any time. You can also duplicate a workflow, hide it (it is no longer proposed or launched) or delete the ones you created.
+
 ## Hooks
 
 A hook links an event to an action, deterministically.

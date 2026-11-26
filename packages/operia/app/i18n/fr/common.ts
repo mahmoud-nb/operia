@@ -92,6 +92,8 @@ export default {
     kpi_recorded: 'Valeur d’indicateur enregistrée',
     goal_achieved: 'Objectif atteint',
     results_collected: 'Résultats lus dans les connecteurs',
+    workflow_updated: 'Workflow modifié',
+    workflow_deleted: 'Workflow supprimé',
     mission_proposed: 'Mission proposée',
     mission_approved: 'Mission validée',
     mission_started: 'Mission démarrée',

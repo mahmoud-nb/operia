@@ -1,7 +1,8 @@
 import { db } from '../db'
 import { fail } from '../i18n'
 import { emit } from '../bus'
-import { approveMission, cancelMission, postUserMessage, proposeFromWorkflow, runRoadmapTask, updateMissionPlan, workflowsFor } from '../orchestrator'
+import { approveMission, cancelMission, draftWorkflow, postUserMessage, proposeFromWorkflow, runRoadmapTask, updateMissionPlan, workflowsFor } from '../orchestrator'
+import { deleteWorkflow, duplicateWorkflow, getWorkflow, normalize, resetWorkflow, saveWorkflow, setWorkflowEnabled, validate } from '../workflows'
 import { h, type Router } from './helpers'
 
 /** Date saisie dans un formulaire (AAAA-MM-JJ) ; vide ou invalide = pas d'échéance. */
@@ -51,7 +52,30 @@ export function registerWork(r: Router): void {
   r.post('/missions/:id/cancel', h(async ({ param }) => cancelMission(param('id'))))
   r.put('/missions/:id/plan', h(async ({ param, body }) => updateMissionPlan(param('id'), body.steps ?? [])))
 
-  r.get('/workflows', h(async ({ business }) => workflowsFor((await business()).id)))
+  r.get('/workflows', h(async ({ business, query }) => workflowsFor((await business()).id, { hidden: query.all === '1' })))
+
+  // Éditeur visuel : lecture, vérification, enregistrement, copie, masquage, retour au catalogue.
+  r.get('/workflows/:id', h(async ({ business, param }) => {
+    const workflow = await getWorkflow((await business()).id, param('id'))
+    if (!workflow) fail('orchestrator.unknownWorkflow', { workflow: param('id') })
+    return workflow
+  }))
+
+  r.post('/workflows/validate', h(async ({ business, body }) => ({ issues: await validate((await business()).id, normalize(body.workflow ?? {})) })))
+
+  r.post('/workflows/draft', h(async ({ business, body }) => draftWorkflow((await business()).id, String(body.description ?? ''))))
+
+  r.post('/workflows', h(async ({ business, body }) => saveWorkflow((await business()).id, null, body.workflow ?? {})))
+
+  r.put('/workflows/:id', h(async ({ business, param, body }) => saveWorkflow((await business()).id, param('id'), body.workflow ?? {})))
+
+  r.patch('/workflows/:id', h(async ({ business, param, body }) => setWorkflowEnabled((await business()).id, param('id'), Boolean(body.enabled))))
+
+  r.post('/workflows/:id/duplicate', h(async ({ business, param }) => duplicateWorkflow((await business()).id, param('id'))))
+
+  r.post('/workflows/:id/reset', h(async ({ business, param }) => resetWorkflow((await business()).id, param('id'))))
+
+  r.delete('/workflows/:id', h(async ({ business, param }) => deleteWorkflow((await business()).id, param('id'))))
 
   r.post('/workflows/:id/start', h(async ({ business, param, body }) => proposeFromWorkflow((await business()).id, param('id'), body.params ?? {}, { autoApprove: Boolean(body.autoApprove) })))
 

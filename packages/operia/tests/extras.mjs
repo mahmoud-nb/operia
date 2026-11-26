@@ -303,6 +303,81 @@ await api('DELETE', `/connectors/${slug}`)
   }
 }
 
+// Éditeur de workflows : vérification, création, lancement, version modifiée du catalogue, masquage, copie, suppression, brouillon.
+{
+  const team = (await api('GET', '/agents')).agents.filter(a => a.enabled && a.slug !== 'orchestrator')
+  const [first, second] = team
+  const all = await api('GET', '/workflows?all=1')
+  if (!all.length || !all.every(w => w.origin === 'catalog' || w.origin === 'modified' || w.origin === 'custom')) throw new Error('liste des workflows')
+
+  const invalid = { title: '', steps: [{ title: 'Étape', agent: 'agent-inexistant', task: 'Analyse {{segment}}' }] }
+  const { issues } = await api('POST', '/workflows/validate', { workflow: invalid })
+  const codes = issues.map(i => i.code)
+  if (!['titleRequired', 'agentUnknown', 'unknownPlaceholder'].every(c => codes.includes(c))) throw new Error(`vérification : ${codes}`)
+  const refused = await api('POST', '/workflows', { workflow: invalid }).catch(e => e.message)
+  if (!/400/.test(refused)) throw new Error('workflow invalide enregistré')
+  ok('workflow : vérification', codes)
+
+  const created = await api('POST', '/workflows', { workflow: {
+    title: 'Veille sectorielle',
+    description: 'Veille mensuelle sur un secteur.',
+    objective: 'Suivre le secteur {{secteur}}',
+    params: [{ key: 'secteur', label: 'Secteur à suivre', required: true }],
+    steps: [
+      { title: 'Collecter les nouvelles', agent: first.slug, task: 'Recherche les nouvelles du secteur {{secteur}} du dernier mois.', expected: 'Liste de faits datés' },
+      { title: 'Synthétiser', agent: second.slug, task: 'Synthétise les faits en trois enseignements.' },
+    ],
+    deliverables: ['Note de veille'],
+  } })
+  const id = created.workflow.id
+  if (created.workflow.origin !== 'custom' || id !== 'veille-sectorielle') throw new Error(`création : ${JSON.stringify(created.workflow)}`)
+  const missing = await api('POST', `/workflows/${id}/start`, { params: {} }).catch(e => e.message)
+  if (!/400/.test(missing)) throw new Error('paramètre requis non contrôlé')
+  const mission = await api('POST', `/workflows/${id}/start`, { params: { secteur: 'imprimerie' } })
+  const plan = await api('GET', `/missions/${mission.id}`).catch(() => null)
+  const tasks = plan?.tasks ?? []
+  if (mission.workflow !== id || !mission.objective.includes('imprimerie') || (tasks.length && !tasks[0].description.includes('imprimerie'))) throw new Error(`lancement : ${JSON.stringify({ objective: mission.objective, tasks: tasks.map(t => t.description) })}`)
+  await api('POST', `/missions/${mission.id}/cancel`).catch(() => {})
+  ok('workflow créé et lancé', { id, objective: mission.objective, steps: tasks.length })
+
+  // Version modifiée d'un workflow du catalogue : même identifiant, retour possible à l'original.
+  const base = all.find(w => w.id === 'roadmap-review')
+  const modified = await api('PUT', '/workflows/roadmap-review', { workflow: { ...base, title: `${base.title} (version maison)` } })
+  if (modified.workflow.origin !== 'modified' || modified.workflow.id !== 'roadmap-review') throw new Error('version modifiée')
+  const restored = await api('POST', '/workflows/roadmap-review/reset')
+  if (restored.origin !== 'catalog' || restored.title !== base.title) throw new Error('retour à la version du catalogue')
+  ok('workflow du catalogue : modifié puis rétabli', { modified: modified.workflow.title, restored: restored.title })
+
+  // Masquer : plus proposé ni lancé ; réafficher sans garder de copie.
+  await api('PATCH', '/workflows/roadmap-review', { enabled: false })
+  if ((await api('GET', '/workflows')).some(w => w.id === 'roadmap-review')) throw new Error('workflow masqué encore listé')
+  const blocked = await api('POST', '/workflows/roadmap-review/start', { params: {} }).catch(e => e.message)
+  if (!/400/.test(blocked)) throw new Error('workflow masqué lancé')
+  const shown = await api('PATCH', '/workflows/roadmap-review', { enabled: true })
+  if (!shown.enabled || shown.origin !== 'catalog') throw new Error('réaffichage')
+  ok('workflow masqué puis réaffiché', blocked.slice(0, 70))
+
+  // Copie, automatisation, suppression (l'automatisation est désactivée).
+  const copy = await api('POST', `/workflows/${id}/duplicate`)
+  if (copy.workflow.origin !== 'custom' || copy.workflow.id === id) throw new Error('copie')
+  const hook = await api('POST', '/hooks', { event: 'schedule.weekly', action: 'workflow.propose', params: { workflow: id, autoApprove: false, day: 1, hour: 8 } })
+  if ((await api('GET', `/workflows/${id}`)).hooks !== 1) throw new Error('automatisation non comptée')
+  const removed = await api('DELETE', `/workflows/${id}`)
+  const hookAfter = (await api('GET', '/hooks')).hooks.find(h => h.id === hook.id)
+  if (removed.hooksDisabled !== 1 || hookAfter?.enabled) throw new Error(`suppression : ${JSON.stringify({ removed, hook: hookAfter?.enabled })}`)
+  const catalogLocked = await api('DELETE', '/workflows/roadmap-review').catch(e => e.message)
+  if (!/400/.test(catalogLocked)) throw new Error('workflow du catalogue supprimé')
+  await api('DELETE', `/hooks/${hook.id}`)
+  await api('DELETE', `/workflows/${copy.workflow.id}`)
+  ok('workflow copié puis supprimé', { copy: copy.workflow.title, hooksDisabled: removed.hooksDisabled })
+
+  // Brouillon rédigé par l'orchestrateur (non enregistré).
+  const draft = await api('POST', '/workflows/draft', { description: 'Chaque mois, trouver des prospects dans le segment des agences et préparer une approche.' })
+  if (!draft.workflow.steps.length || draft.issues.some(i => i.level === 'error')) throw new Error(`brouillon : ${JSON.stringify(draft)}`)
+  if ((await api('GET', '/workflows?all=1')).some(w => w.title === draft.workflow.title)) throw new Error('brouillon enregistré à tort')
+  ok('workflow : brouillon de l’orchestrateur', { title: draft.workflow.title, steps: draft.workflow.steps.map(s => s.agent), params: draft.workflow.params.map(p => p.key) })
+}
+
 // Recherche dans la mémoire : index d'extraits (vectoriseur local en simulation) et recherche hybride
 let index
 for (let i = 0; i < 40; i++) {

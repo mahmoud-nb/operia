@@ -92,6 +92,8 @@ export default {
     kpi_recorded: 'تسجيل قيمة مؤشر',
     goal_achieved: 'تحقيق هدف',
     results_collected: 'قراءة النتائج في الموصلات',
+    workflow_updated: 'تعديل سير عمل',
+    workflow_deleted: 'حذف سير عمل',
     mission_proposed: 'اقتُرحت مهمة',
     mission_approved: 'تمت الموافقة على المهمة',
     mission_started: 'بدأت المهمة',

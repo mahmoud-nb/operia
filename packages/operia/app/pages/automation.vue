@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { Play, Plus, Trash2, Zap } from 'lucide-vue-next'
+import { Pencil, Play, Plus, Sparkles, Trash2, Zap } from 'lucide-vue-next'
 import { intlLocale, keyOf } from '~/i18n'
 
 // Hooks (événement → action, sans LLM) et workflows (plans de mission types).
 const { api, currentId, toast } = useApp()
 const { t, locale } = useI18n()
 
-const tab = ref('hooks')
+const route = useRoute()
+const tab = ref(String(route.query.tab ?? 'hooks'))
+// Nouveau workflow : vierge, ou rédigé par l'orchestrateur à partir d'une description.
+const describing = ref<{ text: string, busy: boolean } | null>(null)
+const pendingDraft = useState<any>('workflow.draft', () => null)
 const data = ref<any>({ hooks: [], events: {}, actions: {}, log: [] })
 const workflows = ref<any[]>([])
 const creating = ref<any>(null)
@@ -28,7 +32,7 @@ const actionIds = computed(() => Object.keys(data.value.actions ?? {}))
 
 async function load() {
   if (!currentId.value) return
-  const [hooks, list] = await Promise.all([api('/hooks'), api('/workflows')])
+  const [hooks, list] = await Promise.all([api('/hooks'), api('/workflows', { query: { all: '1' } })])
   data.value = hooks
   workflows.value = list
 }
@@ -52,6 +56,25 @@ async function create() {
   await api('/hooks', { method: 'POST', body })
   creating.value = null
   toast(t('automation.created'), 'success')
+  await load()
+}
+
+async function draftWorkflow() {
+  const state = describing.value!
+  state.busy = true
+  try {
+    const result = await api('/workflows/draft', { method: 'POST', body: { description: state.text } })
+    pendingDraft.value = result.workflow
+    describing.value = null
+    navigateTo('/workflows/new')
+  }
+  finally {
+    if (describing.value) describing.value.busy = false
+  }
+}
+
+async function setVisible(workflow: any, enabled: boolean) {
+  await api(`/workflows/${workflow.id}`, { method: 'PATCH', body: { enabled } })
   await load()
 }
 
@@ -83,6 +106,10 @@ useLive(['hook.'], load, 800)
   <div>
     <PageHeader :title="t('automation.title')" :subtitle="t('automation.subtitle')">
       <button v-if="tab === 'hooks'" class="btn btn-primary" @click="creating = { event: 'mission.completed', action: 'advisor.scan', workflow: workflows[0]?.id, autoApprove: false, title: '', detail: '' }"><Plus class="size-4" /> {{ t('automation.newHook') }}</button>
+      <template v-else-if="tab === 'workflows'">
+        <button class="btn" @click="describing = { text: '', busy: false }"><Sparkles class="size-4" /> {{ t('workflowEditor.describeAction') }}</button>
+        <NuxtLink to="/workflows/new" class="btn btn-primary"><Plus class="size-4" /> {{ t('workflowEditor.newWorkflow') }}</NuxtLink>
+      </template>
     </PageHeader>
     <Tabs v-model="tab" :tabs="tabs" />
 
@@ -122,8 +149,12 @@ useLive(['hook.'], load, 800)
 
     <template v-else-if="tab === 'workflows'">
       <div class="grid gap-3 md:grid-cols-2">
-        <div v-for="workflow in workflows" :key="workflow.id" class="card flex flex-col p-4" :class="workflow.available ? '' : 'opacity-60'">
-          <p class="text-sm font-semibold">{{ clean(workflow.title) }}</p>
+        <div v-for="workflow in workflows" :key="workflow.id" class="card flex flex-col p-4" :class="workflow.available && workflow.enabled ? '' : 'opacity-60'">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <p class="flex-1 text-sm font-semibold">{{ clean(workflow.title) }}</p>
+            <span class="badge !text-[10px]" :class="workflow.origin === 'custom' ? '!bg-brand-500/10 !text-brand-600 dark:!text-brand-300' : workflow.origin === 'modified' ? '!bg-violet-500/10 !text-violet-600' : ''">{{ t(`workflowEditor.origin.${workflow.origin}`) }}</span>
+            <span v-if="!workflow.enabled" class="badge !bg-amber-500/15 !text-[10px] !text-amber-700">{{ t('workflowEditor.hiddenBadge') }}</span>
+          </div>
           <p class="muted mt-1 text-sm">{{ workflow.description }}</p>
           <ol class="mt-3 flex-1 space-y-1 text-xs">
             <li v-for="(step, index) in workflow.steps" :key="index" class="flex gap-2">
@@ -131,9 +162,12 @@ useLive(['hook.'], load, 800)
               <span>{{ clean(step.title) }} <span class="muted">— {{ step.agent }}{{ step.skill ? ` · ${step.skill}` : '' }}</span></span>
             </li>
           </ol>
-          <div class="mt-3 flex items-center justify-between">
-            <span class="muted text-xs">{{ workflow.deliverables.join(' · ') }}</span>
-            <button class="btn shrink-0" :disabled="!workflow.available" :title="workflow.available ? '' : t('automation.agentsMissing')" @click="prepare(workflow)"><Play class="size-4 rtl:rotate-180" /> {{ t('automation.prepare') }}</button>
+          <p v-if="workflow.hooks" class="muted mt-2 flex items-center gap-1 text-xs"><Zap class="size-3" /> {{ t('workflowEditor.hookCount', { n: workflow.hooks }, workflow.hooks) }}</p>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <span class="muted min-w-0 flex-1 text-xs">{{ workflow.deliverables.join(' · ') }}</span>
+            <button v-if="!workflow.enabled" class="btn !py-1 text-xs" @click="setVisible(workflow, true)">{{ t('workflowEditor.show') }}</button>
+            <NuxtLink :to="`/workflows/${workflow.id}`" class="btn shrink-0"><Pencil class="size-4" /> {{ t('workflowEditor.edit') }}</NuxtLink>
+            <button class="btn shrink-0" :disabled="!workflow.available || !workflow.enabled" :title="workflow.available ? '' : t('automation.agentsMissing')" @click="prepare(workflow)"><Play class="size-4 rtl:rotate-180" /> {{ t('automation.prepare') }}</button>
           </div>
         </div>
       </div>
@@ -179,6 +213,18 @@ useLive(['hook.'], load, 800)
       <template #footer>
         <button class="btn" @click="creating = null">{{ t('actions.cancel') }}</button>
         <button class="btn btn-primary" @click="create">{{ t('actions.create') }}</button>
+      </template>
+    </Modal>
+
+    <Modal :open="Boolean(describing)" size="md" :title="t('workflowEditor.describeTitle')" @close="describing = null">
+      <div v-if="describing" class="space-y-2">
+        <label class="label" for="workflow-description">{{ t('workflowEditor.describeLabel') }}</label>
+        <textarea id="workflow-description" v-model="describing.text" class="input" rows="5" :placeholder="t('workflowEditor.describePlaceholder')" />
+        <p class="muted text-xs">{{ t('workflowEditor.describeHint') }}</p>
+      </div>
+      <template #footer>
+        <button class="btn" @click="describing = null">{{ t('actions.cancel') }}</button>
+        <button class="btn btn-primary" :disabled="!describing || describing.busy || describing.text.trim().length < 10" @click="draftWorkflow"><Sparkles class="size-4" /> {{ describing?.busy ? t('workflowEditor.drafting') : t('workflowEditor.draft') }}</button>
       </template>
     </Modal>
 
