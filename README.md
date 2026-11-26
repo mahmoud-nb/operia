@@ -44,6 +44,8 @@ packages/
         gateway/           Passerelle LLM : Claude, compatible OpenAI, simulation, routage, coûts, tarifs et comparatif
         memory.ts          Documents Markdown, entités, relations, recherche, complétude
         db.ts              Client Prisma, migrations appliquées au démarrage
+        database.ts        Choix de la base (SQLite, PostgreSQL, MySQL / MariaDB), connexion, migrations, copie
+        transfer.ts        Changement de base depuis l'interface : test, copie, bascule
         sqlite-adapter.ts  Adaptateur Prisma pour le SQLite intégré à Node
         governance.ts      Niveaux d'autorisation et validations
         tools.ts           Outils internes des agents
@@ -94,9 +96,11 @@ Après une modification de `prisma/schema.prisma` :
 pnpm --filter operia db:migration nom_de_la_migration
 ```
 
-La migration SQL est écrite dans `prisma/migrations/` et appliquée au prochain démarrage.
+La migration SQL est écrite pour chaque base — `prisma/migrations/` (SQLite), `prisma/migrations-postgresql/` et `prisma/migrations-mysql/` — et appliquée au prochain démarrage. Pour PostgreSQL et MySQL, la différence est calculée sans serveur, par rapport à la copie du schéma enregistrée à la migration précédente (`prisma/snapshot.prisma`). Une migration écrite à la main (reprise de données) doit être déclinée pour chaque base.
 
 Le moteur est le SQLite intégré à Node (`node:sqlite`), relié à Prisma par un petit adaptateur maison (`server/core/sqlite-adapter.ts`). Ce choix est délibéré : le paquet publié n'a **aucune dépendance**, donc ni binaire à télécharger ni script d'installation — condition pour que `npx operia` fonctionne partout. Les pilotes natifs essayés ont été écartés pour cette raison (`better-sqlite3` exige un script d'installation, `libsql` ne supporte pas le rechargement à chaud du serveur de développement).
+
+PostgreSQL et MySQL / MariaDB passent par les adaptateurs officiels de Prisma (`@prisma/adapter-pg`, `@prisma/adapter-mariadb`), écrits en JavaScript pur et embarqués dans le build. `pnpm generate` produit un client par base à partir du même schéma (`scripts/prisma-variants.mjs` : `LONGTEXT` pour les textes longs sous MySQL) ; le code applicatif ne voit qu'un type de client. Pour tester sur un vrai serveur : `BASE=… TARGET_URL=postgresql://… node tests/database.mjs` (copie, bascule et retour), ou lancer les suites avec `OPERIA_DATABASE_URL`.
 
 ## Vérifier
 

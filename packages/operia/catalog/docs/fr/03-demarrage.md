@@ -41,3 +41,15 @@ SaaS, e-commerce, agence, conseil, commerce local, générique. Un template four
 - « Prépare des posts LinkedIn pour cette semaine. »
 - « Renseigne-toi sur l'entreprise Exemple et dis-moi si elle est une bonne cible. »
 - « Comment mieux me présenter sur le web ? »
+
+## Base de données
+
+Par défaut, Operia utilise **SQLite**, intégré : aucun serveur à installer, tout tient dans le dossier `data` du workspace. Pour une base sur un serveur, sauvegardée ou surveillée par votre infrastructure, Operia fonctionne aussi avec **PostgreSQL** (13 ou plus récent) et **MySQL / MariaDB** (MySQL 8.0.13 ou plus récent, MariaDB 10.5 ou plus récent). La base doit exister, être vide et réservée à Operia ; l'utilisateur doit pouvoir y créer des tables.
+
+- **À la création du workspace** : `operia init` demande quelle base utiliser, ou `operia init --db postgresql://utilisateur:motdepasse@serveur:5432/operia` (ou `mysql://…`).
+- **Plus tard, avec vos données** : *Réglages › Espace de travail › Base de données*. Operia teste d'abord la connexion sans rien écrire, puis copie vos données dans la nouvelle base, vérifie la copie et l'utilise aussitôt, sans redémarrage. La base d'origine n'est pas modifiée : elle reste une sauvegarde et vous pouvez y revenir. Une base qui contient déjà des données Operia peut aussi être reprise telle quelle.
+- **Sur un serveur** : la variable d'environnement `OPERIA_DATABASE_URL` impose la base et prime sur le réglage du workspace.
+
+L'adresse de connexion est enregistrée chiffrée dans `data/database.json` ; le mot de passe n'est jamais affiché. Les clés API restent chiffrées avec la clé du workspace (`data/.secret`) : sauvegardez ce fichier avec la base. `operia db` indique la base utilisée.
+
+MongoDB n'est pas pris en charge : le moteur de données d'Operia (Prisma 7) ne le propose pas.

@@ -15,7 +15,7 @@ cd mon-business
 npm run start
 ```
 
-Node.js 22.16 ou plus récent. Aucune autre dépendance : la base de données est le SQLite intégré à Node.
+Node.js 22.16 ou plus récent. Aucune autre dépendance : la base de données est par défaut le SQLite intégré à Node. PostgreSQL et MySQL / MariaDB sont aussi pris en charge (voir « Base de données »).
 
 ## Ce que fait Operia
 
@@ -45,7 +45,8 @@ L'interface est disponible en **anglais** (par défaut), **français** et **arab
 | Commande | Rôle |
 |---|---|
 | `operia start [--dir <chemin>] [--port <n>] [--no-open]` | Démarre le serveur et ouvre l'interface |
-| `operia init [dossier]` | Crée un workspace |
+| `operia init [dossier] [--db <adresse>]` | Crée un workspace et demande quelle base de données utiliser |
+| `operia db` | Indique la base de données du workspace |
 | `operia mcp` | Indique comment brancher Claude Code ou un autre client MCP |
 
 Le workspace est le dossier courant s'il contient `operia.json`, sinon `~/.operia`.
@@ -56,9 +57,20 @@ Tout reste sur votre machine, dans le workspace :
 
 | Chemin | Contenu |
 |---|---|
-| `data/operia.db` | Base SQLite : business, agents, tâches, journal |
+| `data/operia.db` | Base SQLite par défaut : business, agents, tâches, journal |
+| `data/database.json` | Adresse de la base PostgreSQL ou MySQL / MariaDB, si vous en utilisez une (chiffrée) |
 | `data/.secret` | Clé de chiffrement des clés API — à sauvegarder avec la base |
 | `businesses/<code>/memory/*.md` | La mémoire métier, en Markdown |
 | `businesses/<code>/outputs/` | Les livrables des agents |
 
 Le serveur n'écoute que sur `127.0.0.1` et refuse les requêtes venant d'un autre hôte.
+
+## Base de données
+
+SQLite, intégré, convient à un usage sur une machine. Pour une base sur un serveur, Operia fonctionne aussi avec **PostgreSQL** (13+) et **MySQL / MariaDB** (MySQL 8.0.13+, MariaDB 10.5+), sur une base vide réservée à Operia :
+
+- à la création : `operia init --db postgresql://utilisateur:motdepasse@serveur:5432/operia` (ou `mysql://…`), ou la question posée par `operia init` ;
+- ensuite, avec copie des données et bascule sans redémarrage : *Réglages › Espace de travail › Base de données* (la base d'origine reste intacte) ;
+- sur un serveur : la variable `OPERIA_DATABASE_URL`, prioritaire.
+
+MongoDB n'est pas pris en charge (Prisma 7 ne le propose pas).
