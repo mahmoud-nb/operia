@@ -411,6 +411,33 @@ export async function bundledMigrations(dialect: Dialect): Promise<Migration[]> 
   return list
 }
 
+const BACKUPS_KEPT = 5
+let lastBackup = ''
+
+/** Copie de la base faite avant les dernières migrations (une seule lecture). */
+export function takeBackup(): string {
+  const file = lastBackup
+  lastBackup = ''
+  return file
+}
+
+/**
+ * Copie cohérente d'une base SQLite (VACUUM INTO) dans data/backups, avant de la migrer :
+ * en cas de problème avec une nouvelle version, on peut revenir à la précédente avec ses données.
+ * Seules les copies les plus récentes sont gardées.
+ */
+function backupSqlite(sqlite: DatabaseSync, file: string, before: string): string {
+  const dir = path.join(path.dirname(file), 'backups')
+  fs.mkdirSync(dir, { recursive: true })
+  const base = path.basename(file, path.extname(file))
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-')
+  const target = path.join(dir, `${base}-${stamp}-before-${before}.db`)
+  sqlite.exec(`VACUUM INTO '${target.replaceAll('\'', '\'\'')}'`)
+  const older = fs.readdirSync(dir).filter(name => name.startsWith(`${base}-`) && name.endsWith('.db')).sort().reverse()
+  for (const name of older.slice(BACKUPS_KEPT)) fs.rmSync(path.join(dir, name), { force: true })
+  return target
+}
+
 /** Applique les migrations manquantes sur un fichier SQLite. */
 export async function migrateSqlite(file: string): Promise<string[]> {
   const sqlite = new DatabaseSync(file)
@@ -428,7 +455,11 @@ export async function migrateSqlite(file: string): Promise<string[]> {
     )`)
     const rows = sqlite.prepare('SELECT migration_name FROM "_prisma_migrations" WHERE finished_at IS NOT NULL').all()
     const done = new Set(rows.map(row => String(row.migration_name)))
-    for (const { name, sql } of await bundledMigrations('sqlite')) {
+    const migrations = await bundledMigrations('sqlite')
+    const pending = migrations.filter(m => !done.has(m.name))
+    // Base existante qui va changer de structure (nouvelle version d'Operia) : copie de sécurité.
+    if (pending.length && done.size) lastBackup = backupSqlite(sqlite, file, pending[0]!.name)
+    for (const { name, sql } of migrations) {
       if (done.has(name)) continue
       const checksum = crypto.createHash('sha256').update(sql).digest('hex')
       // Tout ou rien : une migration qui échoue ne laisse pas la base à moitié modifiée.

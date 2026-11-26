@@ -160,7 +160,10 @@ useLiveRaw((event) => {
           <strong>{{ t('nav.simulation') }}</strong> — {{ t('nav.simulationHint') }}
         </NuxtLink>
         <div class="flex items-center justify-between">
-          <span class="muted text-[11px]">v{{ state?.brand.version }}</span>
+          <NuxtLink v-if="state?.update?.latest" :to="{ path: '/settings', query: { tab: 'workspace' } }" class="flex items-center gap-1.5 text-[11px] font-medium text-brand-700 dark:text-brand-300" :title="t('nav.updateAvailable', { version: state.update.latest })">
+            <span class="inline-block size-1.5 rounded-full bg-current" />v{{ state?.brand.version }} → {{ state.update.latest }}
+          </NuxtLink>
+          <span v-else class="muted text-[11px]">v{{ state?.brand.version }}</span>
           <button class="btn btn-ghost !p-1.5" :aria-label="dark ? t('nav.lightTheme') : t('nav.darkTheme')" @click="applyTheme(!dark)">
             <component :is="dark ? Sun : Moon" class="size-4" />
           </button>
@@ -170,6 +173,11 @@ useLiveRaw((event) => {
 
     <main class="min-w-0 flex-1 overflow-y-auto">
       <div class="mx-auto max-w-6xl px-6 py-6 lg:px-8">
+        <!-- Operia vient d'être mis à jour : lien vers les nouveautés (jusqu'à ce qu'elles soient vues) -->
+        <div v-if="state?.update?.updated" class="mb-5 flex flex-wrap items-center gap-2 rounded-lg bg-brand-500/10 px-4 py-2.5 text-sm" role="status">
+          <span>{{ t('nav.updated', { from: state.update.updated.from, to: state.update.updated.to }) }}</span>
+          <NuxtLink :to="{ path: '/settings', query: { tab: 'workspace' } }" class="font-medium underline">{{ t('nav.updatedNotes') }}</NuxtLink>
+        </div>
         <slot />
       </div>
     </main>

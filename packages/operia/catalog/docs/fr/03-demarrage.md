@@ -53,3 +53,15 @@ Par défaut, Operia utilise **SQLite**, intégré : aucun serveur à installer, 
 L'adresse de connexion est enregistrée chiffrée dans `data/database.json` ; le mot de passe n'est jamais affiché. Les clés API restent chiffrées avec la clé du workspace (`data/.secret`) : sauvegardez ce fichier avec la base. `operia db` indique la base utilisée.
 
 MongoDB n'est pas pris en charge : le moteur de données d'Operia (Prisma 7) ne le propose pas.
+
+## Mises à jour
+
+Operia vérifie une fois par jour si une nouvelle version est publiée (auprès du registre npm, sans rien envoyer sur votre workspace) et le signale en bas de la barre latérale. *Réglages › Espace de travail › Version et mises à jour* indique la version installée et ce qu'il faut faire :
+
+- **Workspace créé par `npx create-operia`** : un bouton installe la nouvelle version, puis un autre redémarre Operia.
+- **Autres installations** (globale, `npx operia`, sources) : la commande à lancer, prête à copier.
+- En ligne de commande : `operia update` (ou `operia update --check` pour seulement vérifier).
+
+Au redémarrage, si la base SQLite doit changer de structure, une copie est faite avant, dans `data/backups` (les cinq dernières sont gardées). Avec PostgreSQL ou MySQL / MariaDB, sauvegardez la base vous-même avant de mettre à jour. Après une mise à jour, Operia affiche les nouveautés de la version et permet de revenir à la précédente.
+
+Pour ne jamais vérifier automatiquement : décochez l'option dans les Réglages, ou définissez `OPERIA_UPDATE_CHECK=0`.

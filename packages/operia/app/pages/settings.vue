@@ -9,6 +9,10 @@ const { t, locale } = useI18n()
 const route = useRoute()
 
 const tab = ref(String(route.query.tab ?? 'preferences'))
+// Lien vers un onglet depuis une autre partie de l'interface (ex. la version dans la barre latérale).
+watch(() => route.query.tab, (value) => {
+  if (value) tab.value = String(value)
+})
 const data = ref<any>({ providers: [], routing: {}, tierOrder: [] })
 const selected = ref<any>(null)
 const form = ref<any>({})
@@ -447,6 +451,7 @@ watch(currentId, load)
         </ul>
         <p class="muted">{{ t('settings.workspace.local') }}</p>
       </div>
+      <UpdatesPanel class="mt-5" />
       <DatabasePanel class="mt-5" />
     </template>
 

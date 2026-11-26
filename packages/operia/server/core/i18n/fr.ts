@@ -122,6 +122,15 @@ export default {
     draftFailed: 'L’orchestrateur n’a pas pu rédiger le workflow. Réessayez, ou partez d’un workflow vierge.',
     noDraft: 'L’orchestrateur n’a pas proposé de workflow. Reformulez la description et réessayez.',
   },
+  updates: {
+    manualOnly: 'Operia ne peut pas s’installer lui-même ici : lancez la commande indiquée dans Réglages › Espace de travail.',
+    busy: 'Une installation est déjà en cours.',
+    invalidVersion: 'Numéro de version invalide.',
+    unknownVersion: 'Version {version} inconnue : vérifiez d’abord les mises à jour.',
+    alreadyInstalled: 'La version {version} est déjà installée.',
+    notSupervised: 'Operia n’a pas été lancé par « operia start » : redémarrez-le vous-même.',
+    runsInProgress: 'Des exécutions sont en cours ({count}) : attendez qu’elles se terminent avant de redémarrer.',
+  },
   database: {
     maintenance: 'Changement de base de données en cours : réessayez dans un instant.',
     busy: 'Un changement de base de données est déjà en cours.',

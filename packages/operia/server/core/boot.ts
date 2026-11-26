@@ -1,6 +1,6 @@
 import { registerSystemExecutors } from './agents'
 import { catalog } from './catalog'
-import { databaseConfig, maskUrl } from './database'
+import { databaseConfig, maskUrl, takeBackup } from './database'
 import { db, getSetting, migrate } from './db'
 import { seedProviders } from './gateway'
 import { startHooks } from './hooks'
@@ -10,6 +10,7 @@ import { startCollector } from './collect'
 import { startOutcomes } from './outcomes'
 import { startIndexer } from './search'
 import { BRAND, homeDir } from './paths'
+import { recordVersion, startUpdateChecks } from './updates'
 
 // Démarrage : migrations, données de référence, câblage des modules.
 // Les requêtes attendent la fin de cette initialisation (voir middleware).
@@ -56,13 +57,17 @@ export function boot(): Promise<void> {
     })
     lastError = ''
     if (applied.length) console.log(`[${BRAND.slug}] migrations: ${applied.join(', ')}`)
+    const backup = takeBackup()
+    if (backup) console.log(`[${BRAND.slug}] copie de la base avant migration : ${backup}`)
     await seedReference()
+    await recordVersion(backup)
     registerMcpExecutor()
     registerSystemExecutors()
     startHooks()
     startIndexer()
     startOutcomes()
     startCollector()
+    startUpdateChecks()
     // Une exécution interrompue par un arrêt du serveur ne doit pas rester « en cours ».
     const interrupted = t('errors.interrupted')
     await db().run.updateMany({ where: { status: 'running' }, data: { status: 'failed', error: interrupted, finishedAt: new Date() } })

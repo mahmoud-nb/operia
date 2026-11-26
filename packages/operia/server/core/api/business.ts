@@ -11,6 +11,7 @@ import { MEASURE_KEYS, PERIODS, deleteValue, linkGoal, linkIndicator, recordValu
 import { completeness } from '../memory'
 import { activate, configureAgents, createBusiness, proposeActivation, setStatus, suggestTemplate, type IdentityInput } from '../onboarding'
 import { BRAND, businessDir, homeDir } from '../paths'
+import { updateBadge } from '../updates'
 import { h, type Router } from './helpers'
 
 const IDENTITY = ['name', 'brand', 'tagline', 'activity', 'mission', 'vision', 'values', 'country', 'language', 'website'] as const
@@ -23,6 +24,7 @@ export function registerBusiness(r: Router): void {
     locale: uiLocale(),
     // Première utilisation : la langue n'a encore jamais été choisie.
     localeChosen: Boolean(await getSetting('ui.locale', '')),
+    update: await updateBadge(),
     businesses: await db().business.findMany({ orderBy: { createdAt: 'asc' }, select: { id: true, code: true, name: true, status: true, template: true, activity: true, language: true } }),
   })))
 

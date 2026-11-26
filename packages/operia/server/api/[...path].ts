@@ -5,6 +5,7 @@ import { registerDatabase } from '../core/api/database'
 import { registerGovernance } from '../core/api/governance'
 import { registerMemory } from '../core/api/memory'
 import { registerSettings } from '../core/api/settings'
+import { registerUpdates } from '../core/api/updates'
 import { registerWork } from '../core/api/work'
 
 // Toute l'API REST, regroupée par domaine dans server/core/api.
@@ -16,6 +17,7 @@ registerWork(router)
 registerGovernance(router)
 registerSettings(router)
 registerDatabase(router)
+registerUpdates(router)
 router.use('/**', defineEventHandler(() => {
   throw createError({ statusCode: 404, statusMessage: 'Not Found', message: "Route d'API inconnue." })
 }))

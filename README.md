@@ -46,6 +46,7 @@ packages/
         db.ts              Client Prisma, migrations appliquées au démarrage
         database.ts        Choix de la base (SQLite, PostgreSQL, MySQL / MariaDB), connexion, migrations, copie
         transfer.ts        Changement de base depuis l'interface : test, copie, bascule
+        updates.ts         Mises à jour : dernière version publiée, installation, redémarrage, nouveautés
         sqlite-adapter.ts  Adaptateur Prisma pour le SQLite intégré à Node
         governance.ts      Niveaux d'autorisation et validations
         tools.ts           Outils internes des agents

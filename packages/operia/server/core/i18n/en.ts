@@ -121,6 +121,15 @@ export default {
     draftFailed: 'The orchestrator could not draft the workflow. Try again, or start from a blank workflow.',
     noDraft: 'The orchestrator did not propose a workflow. Rephrase the description and try again.',
   },
+  updates: {
+    manualOnly: 'Operia cannot install itself here: run the command shown in Settings › Workspace.',
+    busy: 'An installation is already in progress.',
+    invalidVersion: 'Invalid version number.',
+    unknownVersion: 'Unknown version {version}: check for updates first.',
+    alreadyInstalled: 'Version {version} is already installed.',
+    notSupervised: 'Operia was not started with “operia start”: restart it yourself.',
+    runsInProgress: 'Runs are in progress ({count}): wait for them to finish before restarting.',
+  },
   database: {
     maintenance: 'Database change in progress: try again in a moment.',
     busy: 'A database change is already in progress.',

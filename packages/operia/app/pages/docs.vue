@@ -3,6 +3,7 @@
 // qui est réellement installé pour ce business (agents, skills, hooks, connecteurs).
 const { api, currentId } = useApp()
 const { t, locale } = useI18n()
+const route = useRoute()
 
 const data = ref<any>(null)
 const current = ref('guide:0')
@@ -10,6 +11,9 @@ const current = ref('guide:0')
 async function load() {
   if (!currentId.value) return
   data.value = await api('/docs')
+  // Lien direct vers un guide : /docs?guide=<identifiant> (ex. les nouveautés après une mise à jour).
+  const index = data.value.guides.findIndex((g: any) => g.slug === route.query.guide)
+  if (index >= 0) current.value = `guide:${index}`
 }
 onMounted(load)
 // Les guides sont servis dans la langue de l'interface.

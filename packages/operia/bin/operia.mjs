@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // CLI d'Operia : prépare le workspace, démarre le serveur local et ouvre l'interface.
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import readline from 'node:readline/promises'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
@@ -21,6 +21,8 @@ Usage
   operia init [dossier]      Crée un workspace dans le dossier indiqué
                              (demande quelle base de données utiliser)
   operia db                  Indique la base de données du workspace
+  operia update [--check]    Vérifie la dernière version publiée et l'installe
+                             (workspace créé par create-operia), ou indique la commande
   operia mcp                 Explique comment brancher Claude Code / Cowork
   operia --version
 
@@ -45,6 +47,7 @@ function parse(argv) {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--no-open') args.open = false
+    else if (arg === '--check') args.check = true
     else if (arg === '--dir' || arg === '--port' || arg === '--db') args[arg.slice(2)] = argv[++i]
     else if (arg.startsWith('--dir=') || arg.startsWith('--port=') || arg.startsWith('--db=')) args[arg.slice(2, arg.indexOf('='))] = arg.slice(arg.indexOf('=') + 1)
     else if (arg === '-h' || arg === '--help') args.help = true
@@ -205,6 +208,110 @@ async function waitFor(url, attempts = 60) {
   return 'timeout'
 }
 
+// ───────────── Installation et mises à jour ─────────────
+
+// Code de sortie par lequel le serveur demande à être relancé (après une mise à jour).
+const RESTART_CODE = 75
+
+const currentVersion = () => JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version
+
+function dependenciesOf(file) {
+  try {
+    const json = JSON.parse(fs.readFileSync(file, 'utf8'))
+    return { ...json.dependencies, ...json.devDependencies }
+  }
+  catch {
+    return {}
+  }
+}
+
+function managerOf(dir) {
+  if (fs.existsSync(path.join(dir, 'pnpm-lock.yaml'))) return 'pnpm'
+  if (fs.existsSync(path.join(dir, 'yarn.lock'))) return 'yarn'
+  if (fs.existsSync(path.join(dir, 'bun.lockb')) || fs.existsSync(path.join(dir, 'bun.lock'))) return 'bun'
+  if (fs.existsSync(path.join(dir, 'package-lock.json'))) return 'npm'
+  const agent = process.env.npm_config_user_agent ?? ''
+  return ['pnpm', 'yarn', 'bun'].find(name => agent.startsWith(name)) ?? 'npm'
+}
+
+/** Comment Operia est installé : dans un workspace, globalement, par npx, ou depuis les sources. */
+function installation() {
+  if (root.split(path.sep).includes('_npx')) return { mode: 'npx' }
+  // « npm run start » dans un workspace créé par create-operia.
+  const project = process.env.npm_package_json
+  if (project && dependenciesOf(project)[pkg.name]) return { mode: 'workspace', dir: path.dirname(project), manager: managerOf(path.dirname(project)) }
+  const marker = `${path.sep}node_modules${path.sep}`
+  const at = root.indexOf(marker)
+  if (at >= 0) {
+    const dir = root.slice(0, at)
+    if (dependenciesOf(path.join(dir, 'package.json'))[pkg.name]) return { mode: 'workspace', dir, manager: managerOf(dir) }
+    return { mode: 'global' }
+  }
+  if (fs.existsSync(path.join(root, '..', '..', 'pnpm-workspace.yaml'))) return { mode: 'source' }
+  return { mode: 'unknown' }
+}
+
+function compareVersions(a, b) {
+  const parse = v => /^v?(\d+)\.(\d+)\.(\d+)(?:-(.+))?/.exec(v) ?? []
+  const [, ...x] = parse(a)
+  const [, ...y] = parse(b)
+  for (let i = 0; i < 3; i++) if (Number(x[i]) !== Number(y[i])) return Number(x[i]) - Number(y[i])
+  if ((x[3] ?? '') === (y[3] ?? '')) return 0
+  return !x[3] ? 1 : !y[3] ? -1 : String(x[3]).localeCompare(String(y[3]))
+}
+
+function updateCommand(info, version) {
+  const spec = `${pkg.name}@${version}`
+  if (info.mode === 'workspace') return { npm: `npm install ${spec}`, pnpm: `pnpm add ${spec}`, yarn: `yarn add ${spec}`, bun: `bun add ${spec}` }[info.manager]
+  if (info.mode === 'global') return `npm install -g ${spec}`
+  if (info.mode === 'npx') return `npx ${spec} start`
+  if (info.mode === 'source') return 'git pull && pnpm install && pnpm build'
+  return `npm install ${spec}`
+}
+
+async function update(args) {
+  const registry = (process.env.OPERIA_REGISTRY_URL || 'https://registry.npmjs.org').replace(/\/+$/, '')
+  const version = currentVersion()
+  let latest
+  try {
+    const response = await fetch(`${registry}/${pkg.name}`, { headers: { accept: 'application/vnd.npm.install-v1+json' }, signal: AbortSignal.timeout(10_000) })
+    if (response.status === 404) {
+      console.log(`Operia ${version} — aucune version publiée sur le registre npm.`)
+      return
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    latest = (await response.json())['dist-tags']?.latest
+  }
+  catch (error) {
+    console.error(`Registre npm injoignable : ${error.message}`)
+    process.exit(1)
+  }
+  if (!latest || compareVersions(latest, version) <= 0) {
+    console.log(`Operia ${version} est à jour.`)
+    return
+  }
+  const info = installation()
+  const command = updateCommand(info, latest)
+  console.log(`Nouvelle version disponible : ${latest} (installée : ${version}).`)
+  if (args.check || info.mode !== 'workspace') {
+    console.log(`\nPour l'installer :\n  ${command}\n\nPuis redémarrez Operia. Nouveautés : Documentation › Nouveautés.`)
+    return
+  }
+  console.log(`\n$ ${command}\n`)
+  const [manager, ...rest] = command.split(' ')
+  const extra = process.env.OPERIA_REGISTRY_URL ? [`--registry=${registry}`] : []
+  const argv = [...rest, ...(manager === 'npm' ? ['--no-audit', '--no-fund'] : []), ...extra]
+  // Windows : npm, pnpm… sont des scripts .cmd, lancés par le shell.
+  const result = process.platform === 'win32'
+    ? spawnSync([manager, ...argv].join(' '), { cwd: info.dir, stdio: 'inherit', shell: true })
+    : spawnSync(manager, argv, { cwd: info.dir, stdio: 'inherit' })
+  if (result.status !== 0) {
+    console.error('\nL\'installation a échoué : Operia reste dans sa version actuelle.')
+    process.exit(result.status ?? 1)
+  }
+  console.log(`\nOperia ${latest} est installé. Redémarrez-le (« npm run start ») : les migrations s'appliquent au démarrage, après une copie de la base SQLite.`)
+}
+
 async function start(args) {
   // Operia s'appuie sur le SQLite intégré à Node (node:sqlite).
   const [major, minor] = process.versions.node.split('.').map(Number)
@@ -220,24 +327,57 @@ async function start(args) {
   const home = initWorkspace(resolveHome(args.dir), args.db)
   const port = await freePort(Number(args.port) || 4747)
   const url = `http://localhost:${port}`
+  const info = installation()
 
-  process.env.OPERIA_HOME = home
-  process.env.NITRO_HOST = '127.0.0.1'
-  process.env.NITRO_PORT = String(port)
-  process.env.HOST = '127.0.0.1'
-  process.env.PORT = String(port)
+  // Le serveur tourne dans un processus enfant : après une mise à jour installée depuis
+  // l'interface, il se termine avec le code 75 et la ligne de commande le relance.
+  const env = {
+    ...process.env,
+    OPERIA_HOME: home,
+    NITRO_HOST: '127.0.0.1',
+    NITRO_PORT: String(port),
+    HOST: '127.0.0.1',
+    PORT: String(port),
+    OPERIA_SUPERVISED: '1',
+    OPERIA_INSTALL: info.mode === 'unknown' ? '' : info.mode,
+    OPERIA_INSTALL_DIR: info.dir ?? '',
+    OPERIA_PACKAGE_MANAGER: info.manager ?? '',
+  }
 
   const database = process.env.OPERIA_DATABASE_URL?.trim() || savedDatabase(home)
-  console.log(`\n  Operia ${pkg.version}`)
+  console.log(`\n  Operia ${currentVersion()}`)
   console.log(`  Workspace : ${home}`)
   if (database) console.log(`  Base      : ${maskUrl(database)}`)
-  await import(pathToFileURL(entry).href)
 
-  const problem = await waitFor(`http://127.0.0.1:${port}/api/state`)
-  if (!problem) console.log(`  Interface : ${url}\n  MCP       : ${url}/mcp\n\n  Ctrl+C pour arrêter.\n`)
-  else if (problem === 'timeout') console.log(`  Le serveur ne répond pas encore sur ${url}.\n`)
-  else console.log(`\n  Base de données : ${problem}\n  Corrigez l'adresse (operia start --db <adresse>, ou OPERIA_DATABASE_URL), puis relancez Operia.\n`)
-  if (!problem && args.open !== false) openBrowser(url)
+  let stopping = false
+  let first = true
+  const launch = () => {
+    const child = spawn(process.execPath, [entry], { env, stdio: 'inherit' })
+    child.on('exit', (code, signal) => {
+      if (!stopping && code === RESTART_CODE) {
+        console.log(`\n  Redémarrage d'Operia ${currentVersion()}…\n`)
+        launch()
+        return
+      }
+      process.exit(code ?? (signal ? 1 : 0))
+    })
+    for (const name of ['SIGINT', 'SIGTERM']) {
+      process.removeAllListeners(name)
+      process.on(name, () => {
+        stopping = true
+        child.kill(name)
+      })
+    }
+    waitFor(`http://127.0.0.1:${port}/api/state`).then((problem) => {
+      if (!first) return
+      first = false
+      if (!problem) console.log(`  Interface : ${url}\n  MCP       : ${url}/mcp\n\n  Ctrl+C pour arrêter.\n`)
+      else if (problem === 'timeout') console.log(`  Le serveur ne répond pas encore sur ${url}.\n`)
+      else console.log(`\n  Base de données : ${problem}\n  Corrigez l'adresse (operia start --db <adresse>, ou OPERIA_DATABASE_URL), puis relancez Operia.\n`)
+      if (!problem && args.open !== false) openBrowser(url)
+    })
+  }
+  launch()
 }
 
 async function init(args) {
@@ -291,5 +431,6 @@ else if (args.help || command === 'help') console.log(HELP)
 else if (command === 'start') start(args).catch((error) => { console.error(error.message); process.exit(1) })
 else if (command === 'init') init(args).catch((error) => { console.error(error.message); process.exit(1) })
 else if (command === 'db') showDatabase(args)
+else if (command === 'update') update(args).catch((error) => { console.error(error.message); process.exit(1) })
 else if (command === 'mcp') mcp()
 else { console.error(`Commande inconnue : ${command}\n${HELP}`); process.exit(1) }

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 const generated = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../server/generated')
 // Un client par base : SQLite (référence), PostgreSQL, MySQL / MariaDB.
 const clients = ['prisma', 'prisma-postgresql', 'prisma-mysql']
+const processImport = "import * as process from 'node:process'\n"
 const original = "globalThis['__dirname'] = path.dirname(fileURLToPath(import.meta.url))"
 const patched = [
   'try {',
@@ -26,7 +27,16 @@ for (const name of clients) {
     console.error(`[patch-prisma] client ${name} introuvable : lancez « pnpm generate ».`)
     process.exit(1)
   }
-  const source = fs.readFileSync(file, 'utf8')
+  let source = fs.readFileSync(file, 'utf8')
+  // Nitro place en tête de chaque morceau du bundle « import process from 'node:process' » :
+  // un second import nommé « process » rend le morceau invalide (« Identifier 'process' has
+  // already been declared »). C'est le cas des clients PostgreSQL et MySQL, chargés à la
+  // demande dans leur propre morceau. Le « process » global de Node suffit.
+  if (source.includes(processImport)) {
+    source = source.replace(processImport, '')
+    fs.writeFileSync(file, source)
+    console.log(`[patch-prisma] ${name} : import de node:process retiré.`)
+  }
   if (source.includes(patched)) {
     console.log(`[patch-prisma] ${name} : déjà appliqué.`)
   }

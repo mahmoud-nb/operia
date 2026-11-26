@@ -1,11 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
+// Numéro de version : celui du paquet publié, seule source (voir package.json).
+import { version } from '../../package.json'
 
 // Identité du produit : un seul endroit à modifier pour renommer l'outil.
 export const BRAND = {
   name: 'Operia',
   slug: 'operia',
-  version: '0.1.0',
+  version,
   tagline: 'The operating system for your business',
 }
 

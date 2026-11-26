@@ -53,3 +53,15 @@ By default, Operia uses built-in **SQLite**: no server to install, everything li
 The connection address is stored encrypted in `data/database.json`; the password is never displayed. API keys stay encrypted with the workspace key (`data/.secret`): back up this file with the database. `operia db` shows the database in use.
 
 MongoDB is not supported: Operia's data engine (Prisma 7) does not offer it.
+
+## Updates
+
+Once a day, Operia checks whether a new version has been published (on the npm registry, without sending anything about your workspace) and shows it at the bottom of the sidebar. *Settings › Workspace › Version and updates* shows the installed version and what to do:
+
+- **Workspace created with `npx create-operia`**: one button installs the new version, another restarts Operia.
+- **Other installs** (global, `npx operia`, source): the command to run, ready to copy.
+- From the command line: `operia update` (or `operia update --check` to only check).
+
+At restart, if the SQLite database structure must change, a copy is made first in `data/backups` (the last five are kept). With PostgreSQL or MySQL / MariaDB, back up the database yourself before updating. After an update, Operia shows what is new in the version and lets you go back to the previous one.
+
+To never check automatically: untick the option in the Settings, or set `OPERIA_UPDATE_CHECK=0`.

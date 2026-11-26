@@ -47,6 +47,7 @@ L'interface est disponible en **anglais** (par défaut), **français** et **arab
 | `operia start [--dir <chemin>] [--port <n>] [--no-open]` | Démarre le serveur et ouvre l'interface |
 | `operia init [dossier] [--db <adresse>]` | Crée un workspace et demande quelle base de données utiliser |
 | `operia db` | Indique la base de données du workspace |
+| `operia update [--check]` | Vérifie la dernière version publiée et l'installe dans le workspace (ou indique la commande) |
 | `operia mcp` | Indique comment brancher Claude Code ou un autre client MCP |
 
 Le workspace est le dossier courant s'il contient `operia.json`, sinon `~/.operia`.
@@ -60,6 +61,7 @@ Tout reste sur votre machine, dans le workspace :
 | `data/operia.db` | Base SQLite par défaut : business, agents, tâches, journal |
 | `data/database.json` | Adresse de la base PostgreSQL ou MySQL / MariaDB, si vous en utilisez une (chiffrée) |
 | `data/.secret` | Clé de chiffrement des clés API — à sauvegarder avec la base |
+| `data/backups/` | Copies de la base SQLite faites avant chaque migration (les cinq dernières) |
 | `businesses/<code>/memory/*.md` | La mémoire métier, en Markdown |
 | `businesses/<code>/outputs/` | Les livrables des agents |
 
@@ -74,3 +76,7 @@ SQLite, intégré, convient à un usage sur une machine. Pour une base sur un se
 - sur un serveur : la variable `OPERIA_DATABASE_URL`, prioritaire.
 
 MongoDB n'est pas pris en charge (Prisma 7 ne le propose pas).
+
+## Mises à jour
+
+Operia vérifie chaque jour si une nouvelle version est publiée sur npm et le signale dans l'interface. Dans un workspace créé par `npx create-operia`, *Réglages › Espace de travail* l'installe et redémarre Operia en deux clics ; sinon, la commande à lancer est indiquée. En ligne de commande : `operia update`. Avant de migrer une base SQLite, une copie est faite dans `data/backups` ; les nouveautés de la version s'affichent après la mise à jour, avec la possibilité de revenir à la précédente. `OPERIA_UPDATE_CHECK=0` désactive la vérification automatique.

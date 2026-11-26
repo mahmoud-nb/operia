@@ -18,6 +18,8 @@ interface AppState {
   locale: string
   localeChosen: boolean
   businesses: BusinessRef[]
+  /** Nouvelle version disponible, ou mise à jour récente pas encore vue. */
+  update?: { latest: string, updated: { from: string, to: string } | null }
 }
 
 export interface LiveEvent {
