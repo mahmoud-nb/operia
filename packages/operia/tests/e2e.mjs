@@ -74,6 +74,42 @@ for (let i = 0; i < 40; i++) {
 
 const approvals = await api('GET', '/approvals?status=pending')
 step('validations en attente', approvals.items.map(a => `${a.type}: ${a.title}`))
+
+// Avis de l'orchestrateur : préparé automatiquement sur ce qui attend l'utilisateur.
+async function waitAdvice(subject, id) {
+  for (let i = 0; i < 40; i++) {
+    const { advice } = await api('GET', `/advice/${subject}/${id}`)
+    if (advice && advice.status !== 'pending') return advice
+    await sleep(300)
+  }
+  throw new Error(`avis toujours en préparation : ${subject} ${id}`)
+}
+if (approvals.items[0]) {
+  const advice = await waitAdvice('approval', approvals.items[0].id)
+  if (advice.status !== 'ready' || !advice.summary || !advice.verdict) throw new Error(`avis non préparé : ${JSON.stringify(advice)}`)
+  step("avis de l'orchestrateur", { verdict: advice.verdict, points: advice.points.length, suggestion: advice.suggestion.length > 0 })
+  const inbox = await api('GET', '/inbox')
+  if (!inbox.items.some(i => i.kind === 'approval' && i.id === approvals.items[0].id && i.advice?.status === 'ready')) throw new Error('validation absente de « À faire » ou sans avis')
+  step('à faire', { total: inbox.total, kinds: [...new Set(inbox.items.map(i => i.kind))], auto: inbox.auto })
+  const again = await api('POST', '/advice', { subject: 'approval', id: approvals.items[0].id, force: true })
+  if (again.status !== 'pending') throw new Error('nouvelle analyse non relancée')
+  step('nouvelle analyse', (await waitAdvice('approval', approvals.items[0].id)).status)
+  const open = (await api('GET', '/questions?status=open'))[0]
+  if (open) {
+    await api('POST', '/advice', { subject: 'question', id: open.id })
+    const suggested = await waitAdvice('question', open.id)
+    if (suggested.status !== 'ready' || !suggested.suggestion) throw new Error(`réponse suggérée absente : ${JSON.stringify(suggested)}`)
+    step('réponse suggérée', { verdict: suggested.verdict, answer: suggested.suggestion.slice(0, 60) })
+  }
+  const off = await api('PUT', '/advice/auto', { auto: false })
+  const on = await api('PUT', '/advice/auto', { auto: true })
+  if (off.auto !== false || on.auto !== true) throw new Error('réglage des avis automatiques ignoré')
+  const refused = await api('POST', '/advice', { subject: 'approval', id: 'inconnu' }).catch(e => e.message)
+  if (!String(refused).includes('400')) throw new Error('avis accepté sur un élément inconnu')
+}
+const live = await api('GET', '/activity/live')
+if (!Array.isArray(live.runs) || !Array.isArray(live.missions)) throw new Error('activité en direct mal formée')
+step('activité en direct', { runs: live.runs.length, missions: live.missions.length })
 if (approvals.items[0]) {
   await api('POST', `/approvals/${approvals.items[0].id}/decide`, { action: 'approve' })
   await sleep(800)

@@ -284,6 +284,31 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
       break
     }
 
+    case 'orchestrator.advice': {
+      // Avis sur un élément en attente : relecture d'un contenu ou réponse suggérée.
+      if (first && has('advice_save')) {
+        content = [call('advice_save', meta.subject === 'question'
+          ? {
+              verdict: 'unknown',
+              summary: s('advice.questionSummary'),
+              points: [{ kind: 'warn', text: s('advice.warn') }, { kind: 'tip', text: s('advice.tip') }],
+              suggestion: s('advice.answer', { name: business.name }),
+              sources: [],
+            }
+          : {
+              verdict: 'edit',
+              summary: s('advice.approvalSummary'),
+              points: [{ kind: 'ok', text: s('advice.ok') }, { kind: 'warn', text: s('advice.warn') }, { kind: 'tip', text: s('advice.tip') }],
+              suggestion: meta.content ? `${String(meta.content).trim()}\n\n${s('advice.addition')}` : '',
+              sources: [],
+            })]
+      }
+      else {
+        content = [text(s('advice.done'))]
+      }
+      break
+    }
+
     case 'agent.improve': {
       if (first && has('agent_revision_save')) {
         content = [call('agent_revision_save', {

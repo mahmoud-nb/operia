@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus, Send, Trash2, Workflow } from 'lucide-vue-next'
+import { Plus, Send, Sparkles, Trash2, Workflow } from 'lucide-vue-next'
 
 // L'orchestrateur est le seul interlocuteur : on lui parle ici, il propose des plans
 // que l'on valide dans le fil de la conversation.
@@ -29,6 +29,8 @@ async function loadList() {
 
 async function open(id: string | null) {
   active.value = id ? await api(`/conversations/${id}`) : null
+  // La réponse est arrivée : plus rien n'est attendu.
+  if (active.value?.messages?.at(-1)?.role !== 'user') typing.value = false
   await nextTick()
   thread.value?.scrollTo({ top: thread.value.scrollHeight })
 }
@@ -45,21 +47,39 @@ async function init() {
     text.value = prepared
     router.replace({ query: {} })
   }
+  else if (route.query.new) {
+    await open(null)
+    router.replace({ query: {} })
+  }
   else {
-    await open(conversations.value[0]?.id ?? null)
+    // Conversation demandée (?c=…), sinon la plus récente.
+    const requested = String(route.query.c ?? '')
+    await open(conversations.value.some(c => c.id === requested) ? requested : conversations.value[0]?.id ?? null)
   }
 }
+
+watch(() => [route.query.c, route.query.new], ([c, fresh]) => {
+  if (fresh) {
+    open(null)
+    router.replace({ query: {} })
+  }
+  else if (c && c !== active.value?.id) open(String(c))
+})
 
 async function send(value?: string) {
   const content = (value ?? text.value).trim()
   if (!content || sending.value) return
   sending.value = true
+  // Affiché dès l'envoi : la réponse peut arriver avant celle de la requête.
+  typing.value = true
   try {
     const result = await api('/chat', { method: 'POST', body: { conversationId: active.value?.id ?? null, text: content } })
     text.value = ''
-    typing.value = true
     await loadList()
     await open(result.conversationId)
+  }
+  catch {
+    typing.value = false
   }
   finally {
     sending.value = false
@@ -96,7 +116,7 @@ useLive(['chat.message', 'mission.', 'task.'], async (event) => {
 }, 300)
 useLiveRaw((event) => {
   if (event.businessId !== currentId.value) return
-  if (event.type === 'chat.typing' && event.payload.conversationId === active.value?.id) typing.value = event.payload.active
+  if (event.type === 'chat.typing' && (event.payload.conversationId === active.value?.id || sending.value)) typing.value = event.payload.active
   if (event.type === 'run.tool') activity.value = toolLabel(event.payload.tool, event.payload.label)
   if (event.type === 'run.started') activity.value = `${event.payload.agentName} — ${event.payload.title || t('chat.working')}`
   if (event.type === 'run.finished') activity.value = ''
@@ -104,7 +124,7 @@ useLiveRaw((event) => {
 </script>
 
 <template>
-  <div class="flex h-[calc(100vh-3rem)] gap-5">
+  <div class="flex h-[calc(100dvh-6.5rem)] gap-5">
     <div class="hidden w-56 shrink-0 flex-col md:flex">
       <button class="btn mb-3 w-full" @click="open(null)"><Plus class="size-4" /> {{ t('chat.new') }}</button>
       <div class="flex-1 space-y-1 overflow-y-auto">
@@ -129,7 +149,7 @@ useLiveRaw((event) => {
     <div class="card flex min-w-0 flex-1 flex-col">
       <div ref="thread" class="flex-1 space-y-4 overflow-y-auto p-5">
         <div v-if="!active?.messages.length" class="mx-auto mt-10 max-w-xl text-center">
-          <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-brand-600 text-lg font-bold text-white">O</div>
+          <span class="lm-orb mx-auto mb-4 size-12"><Sparkles class="size-6" /></span>
           <h2 class="text-lg font-semibold">{{ t('chat.emptyTitle') }}</h2>
           <p class="muted mt-1 text-sm">{{ t('chat.emptyText') }}</p>
           <div class="mt-5 grid gap-2 sm:grid-cols-2">
@@ -146,7 +166,7 @@ useLiveRaw((event) => {
             <MissionPlan :mission="missionOf(message)" :agents="agents" @changed="open(active.id)" />
           </div>
           <div v-else class="flex gap-3">
-            <div class="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white">O</div>
+            <span class="lm-orb mt-0.5 size-7"><Sparkles class="size-3.5" /></span>
             <div class="min-w-0 max-w-[85%]">
               <div class="rounded-2xl rounded-ss-sm px-4 py-2.5" :class="message.kind === 'notice' ? 'bg-amber-500/15' : ''" :style="message.kind === 'notice' ? '' : 'background: var(--surface-2)'">
                 <p v-if="message.kind === 'result'" class="mb-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">{{ t('chat.missionSummary') }}</p>
@@ -160,8 +180,8 @@ useLiveRaw((event) => {
           </div>
         </template>
 
-        <div v-if="typing || activity" class="muted flex items-center gap-2 text-xs">
-          <span class="inline-block size-1.5 animate-pulse rounded-full bg-brand-500" />
+        <div v-if="typing || activity" class="muted flex items-center gap-2 text-xs" role="status">
+          <span class="lm-pulse is-sm" />
           {{ activity || t('chat.thinking') }}
         </div>
       </div>

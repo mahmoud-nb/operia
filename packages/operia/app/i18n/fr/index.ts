@@ -1,5 +1,6 @@
 import agents from './agents'
 import approvals from './approvals'
+import assist from './assist'
 import business from './business'
 import chat from './chat'
 import common from './common'
@@ -13,6 +14,7 @@ import tracking from './tracking'
 export default {
   ...common,
   ...shell,
+  ...assist,
   ...dashboard,
   ...chat,
   ...approvals,

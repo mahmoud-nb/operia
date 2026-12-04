@@ -79,6 +79,7 @@ export default {
     onboarding_activate: 'الأهداف وخارطة الطريق',
     advisor_review: 'مراجعة استراتيجية',
     agent_improve: 'مراجعة وكيل',
+    orchestrator_advice: 'رأي المنسّق',
   },
   events: {
     run_fallback: 'التبديل إلى نموذج آخر',

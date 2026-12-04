@@ -34,6 +34,12 @@ export interface RunOptions {
   extraTools?: ToolImpl[]
   /** Restreint les outils à cette liste (appels à usage unique : extraction, activation…). */
   onlyTools?: string[]
+  /**
+   * Recherche sur le web autorisée même si l'agent n'a pas ces outils : recherche
+   * native du modèle quand il en dispose, sinon `web_search` (si configurée), et
+   * lecture de pages (`web_fetch`). Sert aux avis préparés par l'orchestrateur.
+   */
+  research?: boolean
   /** Section ajoutée au prompt système (réservée à l'orchestrateur). */
   systemExtra?: string
   maxIterations?: number
@@ -129,7 +135,7 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       routing: routing as never,
     },
   })
-  await emit('run.started', { id: run.id, agent: agent.slug, agentName: agent.name, purpose, title: opts.title ?? '', model: resolved.model }, { businessId: business.id, actor: `agent:${agent.slug}` })
+  await emit('run.started', { id: run.id, agent: agent.slug, agentName: agent.name, purpose, title: opts.title ?? '', model: resolved.model, missionId: opts.missionId ?? null }, { businessId: business.id, actor: `agent:${agent.slug}` })
 
   const started = Date.now()
   const effects: Effect[] = []
@@ -182,9 +188,15 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       if (allows(agent.permission, impl.level === 'execute' ? 'prepare' : impl.level)) tools.push(impl)
     }
     tools.push(...(opts.extraTools ?? []))
+    if (opts.research) {
+      if (nativeWebSearch(resolved)) useNativeSearch = true
+      else if (!tools.some(tool => tool.name === 'web_search') && (await searchAvailable())) tools.push(TOOL_INDEX.get('web_search')!)
+      if (!tools.some(tool => tool.name === 'web_fetch')) tools.push(TOOL_INDEX.get('web_fetch')!)
+    }
     if (opts.onlyTools) {
       tools = tools.filter(tool => opts.onlyTools!.includes(tool.name))
-      useNativeSearch = false
+      // La recherche native reste permise quand l'appel demande explicitement une recherche.
+      if (!opts.research) useNativeSearch = false
     }
     const toolMap = new Map(tools.map(tool => [tool.name, tool]))
     const toolDefs: ToolDef[] = tools.map(tool => ({ name: tool.name, description: tool.description, schema: tool.rawSchema ?? jsonSchemaOf(tool.schema) }))

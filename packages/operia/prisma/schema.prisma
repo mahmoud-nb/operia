@@ -49,6 +49,7 @@ model Business {
   chunks        MemoryChunk[]
   outcomes      Outcome[]
   workflows     Workflow[]
+  advices       Advice[]
 }
 
 // Source de connaissance autorisée par l'utilisateur (site, dossier, dépôt…).
@@ -478,6 +479,33 @@ model Insight {
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@unique([businessId, fingerprint])
+  @@index([businessId, status])
+}
+
+// Avis de l'orchestrateur sur un élément qui attend l'utilisateur (validation à
+// donner, question à laquelle répondre) : recherche, recommandation, version
+// proposée et sources. Préparé en arrière-plan, consultatif : l'utilisateur décide.
+model Advice {
+  id         String   @id @default(cuid())
+  businessId String
+  subject    String // approval | question
+  subjectId  String
+  // pending | ready | failed
+  status     String   @default("pending")
+  // approve | edit | reject (validation) · answer | unknown (question)
+  verdict    String   @default("")
+  summary    String   @default("")
+  points     Json     @default("[]") // [{ kind: ok | warn | tip, text }]
+  suggestion String   @default("") // version corrigée ou réponse proposée
+  sources    Json     @default("[]") // [{ title, url }]
+  runId      String?
+  error      String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([subject, subjectId])
   @@index([businessId, status])
 }
 

@@ -78,6 +78,7 @@ export default {
     onboarding_activate: 'Goals and roadmap',
     advisor_review: 'Strategic review',
     agent_improve: 'Agent revision',
+    orchestrator_advice: 'Orchestrator advice',
   },
   events: {
     run_fallback: 'Fallback to another model',

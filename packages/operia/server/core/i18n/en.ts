@@ -386,6 +386,12 @@ export default {
     escalated: 'The step "{step}" (scored {score}/5 with {from}) was redone with {to}.',
     escalatedSummary: 'Steps redone with a more powerful model: {steps}.',
   },
+  advice: {
+    runApproval: 'Opinion on "{title}"',
+    runQuestion: 'Suggested answer to a question',
+    unknownSubject: 'Unknown item type.',
+    notWaiting: 'This item is no longer waiting for you.',
+  },
   advisor: {
     gapTitle: 'Missing information: {label}',
     reviewTitle: 'Strategic review',
@@ -725,6 +731,16 @@ export default {
       p3: 'Assumptions and missing information clearly flagged.',
       n1: 'Approve or correct this deliverable.',
       n2: 'Complete the missing information in the memory.',
+    },
+    advice: {
+      approvalSummary: 'Usable draft: a few adjustments would make it clearer and more concrete before approval (simulated opinion).',
+      questionSummary: 'No reliable answer found in the memory: here is a draft to complete (simulated suggestion).',
+      ok: 'Tone consistent with the business memory.',
+      warn: 'Check the figures and names before sending.',
+      tip: 'End with a single, concrete call to action.',
+      answer: 'For {name}, my answer is: … (to complete)',
+      addition: 'Would a 15-minute exchange next week suit you?',
+      done: 'Opinion saved.',
     },
   },
 }

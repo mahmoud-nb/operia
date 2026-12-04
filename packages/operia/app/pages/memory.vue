@@ -51,6 +51,26 @@ async function load() {
   sources.value = sourceList
   questions.value = questionList
   if (tab.value === 'graph') graph.value = await api('/graph')
+  focusQuestion()
+}
+
+// Question ciblée depuis le panneau de l'orchestrateur (?q=…) : mise en avant.
+const focused = ref(String(route.query.q ?? ''))
+async function focusQuestion() {
+  if (!focused.value || tab.value !== 'questions') return
+  await nextTick()
+  document.getElementById(`question-${focused.value}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+watch(() => route.query.q, (value) => {
+  focused.value = String(value ?? '')
+  if (value) tab.value = 'questions'
+  focusQuestion()
+})
+
+function useSuggestion(question: any, suggestion: string) {
+  answers.value = { ...answers.value, [question.id]: suggestion }
+  toast(t('assist.advice.answerInserted'), 'info')
+  nextTick(() => document.getElementById(`answer-${question.id}`)?.focus())
 }
 
 function startEdit() {
@@ -355,7 +375,7 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
     <template v-else>
       <EmptyState v-if="!questions.length" :title="t('memory.noQuestion')" :text="t('memory.noQuestionText')" />
       <div class="space-y-3">
-        <div v-for="question in questions" :key="question.id" class="card p-4" :class="question.status !== 'open' ? 'opacity-70' : ''">
+        <div v-for="question in questions" :id="`question-${question.id}`" :key="question.id" class="card p-4 transition" :class="[question.status !== 'open' ? 'opacity-70' : '', focused === question.id ? 'ring-2 ring-brand-500/40' : '']">
           <div class="flex flex-wrap items-center gap-2">
             <span class="badge">{{ sectionTitle(question.topic) }}</span>
             <StatusBadge v-if="question.status !== 'open'" :status="question.status" />
@@ -363,6 +383,7 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
           <p class="mt-2 text-sm font-medium">{{ question.question }}</p>
           <p v-if="question.why" class="muted text-xs">{{ question.why }}</p>
           <template v-if="question.status === 'open'">
+            <AdviceCard class="mt-3" subject="question" :id="question.id" :initial="question.advice ?? null" @use="useSuggestion(question, $event)" />
             <label class="label mt-3" :for="`answer-${question.id}`">{{ t('memory.yourAnswer') }}</label>
             <textarea :id="`answer-${question.id}`" v-model="answers[question.id]" class="input" rows="2" dir="auto" />
             <div class="mt-2 flex gap-2">

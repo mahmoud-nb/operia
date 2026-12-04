@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { adviceFor } from '../advice'
 import { scan } from '../advisor'
 import { departmentsView } from '../agents'
 import { catalog } from '../catalog'
@@ -170,10 +171,16 @@ export function registerBusiness(r: Router): void {
 
   r.post('/discovery/extract', h(async ({ business }) => extractKnowledge((await business()).id)))
 
-  r.get('/questions', h(async ({ business, query }) => db().question.findMany({
-    where: { businessId: (await business()).id, ...(query.status ? { status: query.status } : {}) },
-    orderBy: [{ status: 'asc' }, { priority: 'asc' }, { createdAt: 'asc' }],
-  })))
+  r.get('/questions', h(async ({ business, query }) => {
+    const b = await business()
+    const questions = await db().question.findMany({
+      where: { businessId: b.id, ...(query.status ? { status: query.status } : {}) },
+      orderBy: [{ status: 'asc' }, { priority: 'asc' }, { createdAt: 'asc' }],
+    })
+    // Avis préparé par l'orchestrateur pour les questions encore ouvertes.
+    const advice = await adviceFor(b.id, questions.filter(q => q.status === 'open').map(q => q.id))
+    return questions.map(q => ({ ...q, advice: advice.get(`question:${q.id}`) ?? null }))
+  }))
 
   r.post('/questions/:id/answer', h(async ({ param, body }) => answerQuestion(param('id'), String(body.answer ?? ''))))
 

@@ -1,3 +1,4 @@
+import { adviceFor } from '../advice'
 import { scan, strategicReview } from '../advisor'
 import { db } from '../db'
 import { emit } from '../bus'
@@ -22,7 +23,13 @@ export function registerGovernance(r: Router): void {
       db().approval.groupBy({ by: ['status'], where: { businessId: b.id }, _count: true }),
       db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true } }),
     ])
-    return { items, counts: Object.fromEntries(counts.map(c => [c.status, c._count])), types: APPROVAL_TYPES, agents }
+    const advice = await adviceFor(b.id, items.filter(item => item.status === 'pending').map(item => item.id))
+    return {
+      items: items.map(item => ({ ...item, advice: advice.get(`approval:${item.id}`) ?? null })),
+      counts: Object.fromEntries(counts.map(c => [c.status, c._count])),
+      types: APPROVAL_TYPES,
+      agents,
+    }
   }))
 
   r.post('/approvals/:id/decide', h(async ({ param, body }) => {

@@ -37,6 +37,8 @@ export function useApp() {
   const state = useState<AppState | null>('app.state', () => null)
   const currentId = useState<string>('app.business', () => '')
   const toasts = useState<{ id: number, kind: 'info' | 'success' | 'error', text: string }[]>('app.toasts', () => [])
+  /** Requêtes en cours lancées par l'utilisateur (les appels silencieux de fond ne comptent pas). */
+  const requests = useState<number>('app.requests', () => 0)
 
   const business = computed(() => state.value?.businesses.find(b => b.id === currentId.value) ?? null)
 
@@ -47,6 +49,8 @@ export function useApp() {
   }
 
   async function api<T = any>(path: string, opts: { method?: string, body?: any, query?: Record<string, any>, silent?: boolean } = {}): Promise<T> {
+    const tracked = !opts.silent
+    if (tracked) requests.value++
     try {
       return await $fetch<T>(`/api${path}`, {
         method: (opts.method ?? 'GET') as any,
@@ -59,6 +63,9 @@ export function useApp() {
       const message = error?.data?.message ?? error?.message ?? tr('app.unexpectedError')
       if (!opts.silent) toast(message, 'error')
       throw new Error(message)
+    }
+    finally {
+      if (tracked) requests.value = Math.max(0, requests.value - 1)
     }
   }
 
@@ -89,7 +96,7 @@ export function useApp() {
     }
   }
 
-  return { state, business, currentId, toasts, toast, api, refresh, select, setLocale }
+  return { state, business, currentId, toasts, requests, toast, api, refresh, select, setLocale }
 }
 
 // ───────────── Événements en direct (SSE) ─────────────

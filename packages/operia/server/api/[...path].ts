@@ -1,5 +1,6 @@
 import { createError, createRouter, defineEventHandler, useBase } from 'h3'
 import { registerAgents } from '../core/api/agents'
+import { registerAssist } from '../core/api/assist'
 import { registerBusiness } from '../core/api/business'
 import { registerDatabase } from '../core/api/database'
 import { registerGovernance } from '../core/api/governance'
@@ -15,6 +16,7 @@ registerMemory(router)
 registerAgents(router)
 registerWork(router)
 registerGovernance(router)
+registerAssist(router)
 registerSettings(router)
 registerDatabase(router)
 registerUpdates(router)

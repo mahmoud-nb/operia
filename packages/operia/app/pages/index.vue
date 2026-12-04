@@ -1,10 +1,26 @@
 <script setup lang="ts">
-import { ArrowRight, Check, MessageSquare, Play } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, Check, CheckCheck, HelpCircle, ListChecks, MessageSquare, Play, ShieldCheck, Sparkles } from 'lucide-vue-next'
 
 const { api, currentId, toast } = useApp()
 const { t } = useI18n()
 const data = ref<any>(null)
 const busyTask = ref('')
+
+// ── L'orchestrateur accueille et guide : ce qui attend, ce qui travaille ──
+const { inbox } = useInbox()
+const { busy } = useActivity()
+const { openPanel } = useOrchestratorPanel()
+const userName = ref('')
+const waiting = computed(() => inbox.value?.total ?? 0)
+const topItems = computed(() => (inbox.value?.items ?? []).slice(0, 3))
+const ITEM_ICONS: Record<string, any> = { approval: ShieldCheck, mission: ListChecks, question: HelpCircle, outcome: BarChart3, todo: CheckCheck }
+const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', reject: 'red', answer: 'green', unknown: 'gray' }
+onMounted(async () => {
+  try {
+    userName.value = (await api('/settings', { silent: true })).preferences?.userName ?? ''
+  }
+  catch { /* facultatif */ }
+})
 
 // ── Plan de travail ──
 const HORIZONS = ['now', 'next', 'later']
@@ -67,9 +83,36 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
 
 <template>
   <div v-if="data">
-    <PageHeader :title="data.business.name" :subtitle="data.business.tagline || data.business.activity">
-      <NuxtLink to="/chat" class="btn btn-primary"><MessageSquare class="size-4" /> {{ t('dashboard.talk') }}</NuxtLink>
-    </PageHeader>
+    <PageHeader :title="data.business.name" :subtitle="data.business.tagline || data.business.activity" />
+
+    <!-- L'orchestrateur : ce qui vous attend, avec son avis -->
+    <section class="card lm-glow-top lm-sheen mb-5 p-4 sm:p-5">
+      <div class="flex flex-wrap items-start gap-4">
+        <span class="lm-orb size-11" :class="busy ? 'is-busy' : ''"><Sparkles class="size-5" /></span>
+        <div class="min-w-0 flex-1 basis-64">
+          <p class="text-base font-semibold">{{ userName ? t('assist.home.greeting', { name: userName }) : t('assist.home.greetingAnonymous') }}</p>
+          <p class="muted text-sm">
+            {{ t('assist.home.waiting', { n: waiting }, waiting) }}
+            <template v-if="busy"> {{ t('assist.home.busy') }}</template>
+          </p>
+          <ul v-if="topItems.length" class="mt-3 space-y-1.5">
+            <li v-for="item in topItems" :key="item.id">
+              <NuxtLink :to="inboxLink(item)" class="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-[var(--surface-2)]">
+                <component :is="ITEM_ICONS[item.kind]" class="muted size-4 shrink-0" />
+                <span class="min-w-0 flex-1 truncate" dir="auto">{{ item.title }}</span>
+                <StatusBadge v-if="item.advice?.status === 'ready' && item.advice.verdict" :label="t(`assist.advice.verdicts.${item.advice.verdict}`)" :tone="VERDICT_TONES[item.advice.verdict] ?? 'gray'" />
+                <span v-else-if="item.advice?.status === 'pending'" class="lm-pulse is-sm" :title="t('assist.advice.pendingShort')" />
+                <ArrowRight class="muted size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 rtl:rotate-180" />
+              </NuxtLink>
+            </li>
+          </ul>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button v-if="waiting > topItems.length" class="btn" @click="openPanel('inbox')">{{ t('assist.home.seeAll') }}</button>
+          <button class="btn btn-primary" @click="openPanel('chat')"><MessageSquare class="size-4" /> {{ t('assist.home.talk') }}</button>
+        </div>
+      </div>
+    </section>
 
     <NuxtLink v-if="data.business.status !== 'active'" to="/onboarding" class="mb-5 flex items-center justify-between rounded-xl bg-amber-500/15 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
       <span><strong>{{ t('dashboard.onboarding') }}</strong> {{ t('dashboard.onboardingHint') }}</span>
@@ -77,7 +120,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
     </NuxtLink>
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <NuxtLink to="/memory" class="card p-4 transition hover:border-brand-400">
+      <NuxtLink to="/memory" class="card lm-spotlight lm-lift p-4">
         <p class="muted text-xs">{{ t('dashboard.completeness') }}</p>
         <p class="mt-1 text-2xl font-semibold" :class="tone(data.completeness.score)">{{ data.completeness.score }} %</p>
         <div class="mt-2 h-1.5 overflow-hidden rounded-full" style="background: var(--surface-2)">
@@ -85,17 +128,17 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
         </div>
         <p class="muted mt-2 text-xs">{{ t('dashboard.openQuestions', { n: data.counts.questions }, data.counts.questions) }}</p>
       </NuxtLink>
-      <NuxtLink to="/approvals" class="card p-4 transition hover:border-brand-400">
+      <NuxtLink to="/approvals" class="card lm-spotlight lm-lift p-4">
         <p class="muted text-xs">{{ t('dashboard.pendingApprovals') }}</p>
         <p class="mt-1 text-2xl font-semibold">{{ data.counts.approvals }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.pendingApprovalsHint') }}</p>
       </NuxtLink>
-      <NuxtLink to="/tasks" class="card p-4 transition hover:border-brand-400">
+      <NuxtLink to="/tasks" class="card lm-spotlight lm-lift p-4">
         <p class="muted text-xs">{{ t('dashboard.openTasks') }}</p>
         <p class="mt-1 text-2xl font-semibold">{{ data.counts.tasks }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.activeAgents', { n: data.counts.agents }, data.counts.agents) }}</p>
       </NuxtLink>
-      <NuxtLink to="/journal" class="card p-4 transition hover:border-brand-400">
+      <NuxtLink to="/journal" class="card lm-spotlight lm-lift p-4">
         <p class="muted text-xs">{{ t('dashboard.weekCost') }}</p>
         <p class="mt-1 text-2xl font-semibold">{{ formatCost(data.week.cost) }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.weekRuns', { n: data.week.runs, tokens: formatTokens(data.week.tokens) }, data.week.runs) }}</p>
@@ -103,7 +146,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
     </div>
 
     <div class="mt-5 grid gap-5 lg:grid-cols-3">
-      <div class="space-y-5 lg:col-span-2">
+      <div class="min-w-0 space-y-5 lg:col-span-2">
         <!-- Indicateurs : calculés à partir des faits ou saisis -->
         <IndicatorsCard :indicators="data.indicators" :measures="data.measures" @changed="load" />
 
@@ -237,7 +280,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
         </section>
       </div>
 
-      <div class="space-y-5">
+      <div class="min-w-0 space-y-5">
         <GoalsCard :goals="data.goals" :indicators="data.indicators" :measures="data.measures" @changed="load" />
 
         <section class="card">

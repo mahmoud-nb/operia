@@ -15,8 +15,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:p-8" @mousedown.self="emit('close')">
-      <div class="card w-full shadow-2xl" :class="width" role="dialog" aria-modal="true">
+    <div v-if="open" class="lm-fade fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-[2px] sm:p-8" @mousedown.self="emit('close')">
+      <div class="card lm-pop w-full" :class="width" style="box-shadow: var(--shadow-pop)" role="dialog" aria-modal="true" :aria-label="title">
         <div class="flex items-center justify-between gap-4 border-b px-5 py-3" style="border-color: var(--border)">
           <h2 class="truncate text-base font-semibold">
             <slot name="title">{{ title }}</slot>

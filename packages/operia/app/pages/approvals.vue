@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { BarChart3, Check, CheckCheck, Copy, Play, X } from 'lucide-vue-next'
+import { BarChart3, Check, CheckCheck, Copy, Play, Sparkles, X } from 'lucide-vue-next'
 
 // Validation humaine : rien ne sort du système sans passer par ici.
 const { api, currentId, toast } = useApp()
 const { t } = useI18n()
 
 const route = useRoute()
+const router = useRouter()
 const tab = ref(String(route.query.tab ?? 'pending'))
 const data = ref<any>({ items: [], counts: {}, agents: [] })
 const selected = ref<any>(null)
@@ -36,7 +37,27 @@ async function load() {
   ])
   if (approvals) data.value = approvals
   results.value = outcomes
-  if (selected.value) selected.value = data.value.items.find((i: any) => i.id === selected.value.id) ?? null
+  if (selected.value) selected.value = data.value.items.find((i: any) => i.id === selected.value.id) ?? selected.value
+  openRequested()
+}
+
+// Élément ouvert depuis le panneau de l'orchestrateur (?open=…).
+function openRequested() {
+  const id = String(route.query.open ?? '')
+  if (!id || selected.value?.id === id) return
+  const item = data.value.items.find((i: any) => i.id === id)
+  if (item) open(item)
+}
+watch(() => route.query, (query) => {
+  if (query.tab && String(query.tab) !== tab.value) tab.value = String(query.tab)
+  else openRequested()
+})
+
+const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', reject: 'red' }
+
+function useSuggestion(suggestion: string) {
+  draft.value = suggestion
+  toast(t('assist.advice.inserted'), 'info')
 }
 
 /** Résultats à mesurer d'abord (échus en tête), puis mesurés, puis non mesurables. */
@@ -110,6 +131,7 @@ function summary(item: any): string {
 
 function open(item: any) {
   selected.value = item
+  if (route.query.open) router.replace({ query: { ...route.query, open: undefined } })
   draft.value = item.payload?.content ?? ''
   note.value = ''
 }
@@ -207,6 +229,12 @@ useLive(['approval.', 'outcome.'], load)
         </div>
         <p class="mt-1.5 text-sm font-medium">{{ item.title }}</p>
         <p class="muted line-clamp-2 text-sm">{{ item.summary }}</p>
+        <p v-if="item.advice?.status === 'ready'" class="mt-2 flex items-center gap-1.5 text-xs">
+          <Sparkles class="size-3.5 shrink-0 text-brand-500" />
+          <StatusBadge v-if="item.advice.verdict" :label="t(`assist.advice.verdicts.${item.advice.verdict}`)" :tone="VERDICT_TONES[item.advice.verdict] ?? 'gray'" />
+          <span class="muted line-clamp-1" dir="auto">{{ item.advice.summary }}</span>
+        </p>
+        <p v-else-if="item.advice?.status === 'pending'" class="muted mt-2 flex items-center gap-1.5 text-xs"><span class="lm-pulse is-sm" /> {{ t('assist.advice.pendingShort') }}</p>
       </button>
     </div>
 
@@ -220,6 +248,8 @@ useLive(['approval.', 'outcome.'], load)
           <StatusBadge :status="selected.status" />
         </div>
         <p class="text-sm">{{ selected.summary }}</p>
+
+        <AdviceCard v-if="selected.status === 'pending'" :id="selected.id" subject="approval" :initial="selected.advice ?? null" @use="useSuggestion" />
 
         <div v-if="selected.checks?.length">
           <p class="label">{{ t('approvals.checks') }}</p>

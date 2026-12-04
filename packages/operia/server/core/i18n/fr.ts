@@ -387,6 +387,12 @@ export default {
     escalated: 'L’étape « {step} » (notée {score}/5 avec {from}) a été refaite avec {to}.',
     escalatedSummary: 'Étapes refaites avec un modèle plus puissant : {steps}.',
   },
+  advice: {
+    runApproval: 'Avis sur « {title} »',
+    runQuestion: 'Réponse suggérée à une question',
+    unknownSubject: "Type d'élément inconnu.",
+    notWaiting: "Cet élément n'attend plus votre intervention.",
+  },
   advisor: {
     gapTitle: 'Information manquante : {label}',
     reviewTitle: 'Revue stratégique',
@@ -726,6 +732,16 @@ export default {
       p3: 'Les hypothèses et informations manquantes clairement signalées.',
       n1: 'Valider ou corriger ce livrable.',
       n2: 'Compléter les informations manquantes dans la mémoire.',
+    },
+    advice: {
+      approvalSummary: 'Brouillon utilisable : quelques ajustements le rendraient plus clair et plus concret avant validation (avis simulé).',
+      questionSummary: 'Aucune réponse fiable dans la mémoire : voici une base à compléter (suggestion simulée).',
+      ok: 'Ton cohérent avec la mémoire du business.',
+      warn: 'Vérifier les chiffres et les noms avant l’envoi.',
+      tip: 'Terminer par un seul appel à l’action, concret.',
+      answer: 'Pour {name}, ma réponse est : … (à compléter)',
+      addition: 'Un échange de 15 minutes la semaine prochaine vous conviendrait-il ?',
+      done: 'Avis enregistré.',
     },
   },
 } satisfies typeof en

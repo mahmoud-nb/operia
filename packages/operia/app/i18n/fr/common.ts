@@ -79,6 +79,7 @@ export default {
     onboarding_activate: 'Objectifs et roadmap',
     advisor_review: 'Revue stratégique',
     agent_improve: "Révision d'un agent",
+    orchestrator_advice: "Avis de l'orchestrateur",
   },
   events: {
     run_fallback: 'Repli sur un autre modèle',

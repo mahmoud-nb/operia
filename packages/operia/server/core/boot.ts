@@ -1,3 +1,4 @@
+import { startAdvice } from './advice'
 import { registerSystemExecutors } from './agents'
 import { catalog } from './catalog'
 import { databaseConfig, maskUrl, takeBackup } from './database'
@@ -68,6 +69,7 @@ export function boot(): Promise<void> {
     startOutcomes()
     startCollector()
     startUpdateChecks()
+    await startAdvice()
     // Une exécution interrompue par un arrêt du serveur ne doit pas rester « en cours ».
     const interrupted = t('errors.interrupted')
     await db().run.updateMany({ where: { status: 'running' }, data: { status: 'failed', error: interrupted, finishedAt: new Date() } })
