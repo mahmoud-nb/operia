@@ -20,7 +20,7 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 - Pipeline commercial : étapes des prospects, conversion, actions guidées.
 - Objectifs et indicateurs mesurés automatiquement à partir des faits.
 
-**Automatisation.** Éditeur visuel de workflows : créer, modifier, dupliquer, masquer ; brouillon rédigé par l'orchestrateur à partir d'une description.
+**Automatisation.** Éditeur visuel de workflows : créer, modifier, dupliquer, masquer ; brouillon rédigé par l'orchestrateur à partir d'une description ; pause pour votre validation entre deux étapes et étapes conditionnelles.
 
 **Installation.**
 - Base de données au choix : SQLite intégrée, PostgreSQL ou MySQL / MariaDB, avec copie des données depuis les Réglages.

@@ -68,6 +68,7 @@ export default {
     open: 'Open',
     enabled: 'Active',
     inactive: 'Inactive',
+    waiting: 'Waiting for you',
   },
   purpose: {
     agent_step: 'Mission step',
@@ -79,6 +80,7 @@ export default {
     advisor_review: 'Strategic review',
     agent_improve: 'Agent revision',
     orchestrator_advice: 'Orchestrator advice',
+    mission_condition: 'Condition check',
   },
   events: {
     run_fallback: 'Fallback to another model',
@@ -101,9 +103,12 @@ export default {
     mission_failed: 'Mission failed',
     mission_cancelled: 'Mission cancelled',
     mission_updated: 'Plan updated',
+    mission_waiting: 'Mission waiting for your approval',
+    mission_resumed: 'Mission resumed',
     task_started: 'Step started',
     task_completed: 'Task completed',
     task_failed: 'Step failed',
+    task_skipped: 'Step skipped',
     task_created: 'Task created',
     task_updated: 'Task updated',
     approval_requested: 'Approval requested',
@@ -174,6 +179,7 @@ export default {
     decision: 'Decision',
     system: 'System change',
     tool: 'Connector action',
+    checkpoint: 'Mission checkpoint',
   },
   entityTypes: {
     product: { label: 'Product', plural: 'Products' },
@@ -221,6 +227,7 @@ export default {
     context_incomplete: 'Context incomplete',
     schedule_daily: 'Daily schedule',
     schedule_weekly: 'Weekly schedule',
+    mission_waiting: 'Mission waiting for your approval',
   },
   hookActions: {
     advisor_scan: { label: 'Analyse the context', description: 'Re-runs the Business Advisor: missing information, risks, opportunities.' },

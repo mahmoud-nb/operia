@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE `Task` ADD COLUMN `condition` LONGTEXT NOT NULL DEFAULT (''),
+    ADD COLUMN `gate` BOOLEAN NOT NULL DEFAULT false;
+

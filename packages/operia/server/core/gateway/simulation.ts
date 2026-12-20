@@ -309,6 +309,21 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
       break
     }
 
+    case 'mission.condition': {
+      // Condition d'une étape : remplie s'il y a des résultats précédents, sauf si elle
+      // exprime une absence (« aucun prospect trouvé ») — règle simple et prévisible.
+      if (first && has('condition_check')) {
+        const condition = String(meta.condition ?? '')
+        const absence = /\b(no|none|nothing|without|never|aucun|aucune|rien|sans|jamais|pas de)\b/i.test(condition) || /(^|\s)(لا|لم|بدون)(\s|$)/.test(condition)
+        const met = Number(meta.results ?? 0) > 0 && !absence
+        content = [call('condition_check', { met, reason: s(met ? 'condition.met' : 'condition.notMet', { condition: firstClause(condition, 80) }) })]
+      }
+      else {
+        content = [text(s('condition.done'))]
+      }
+      break
+    }
+
     case 'agent.improve': {
       if (first && has('agent_revision_save')) {
         content = [call('agent_revision_save', {

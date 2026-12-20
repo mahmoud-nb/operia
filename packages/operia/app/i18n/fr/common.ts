@@ -69,6 +69,7 @@ export default {
     open: 'Ouverte',
     enabled: 'Actif',
     inactive: 'Inactif',
+    waiting: 'En attente de vous',
   },
   purpose: {
     agent_step: 'Étape de mission',
@@ -80,6 +81,7 @@ export default {
     advisor_review: 'Revue stratégique',
     agent_improve: "Révision d'un agent",
     orchestrator_advice: "Avis de l'orchestrateur",
+    mission_condition: 'Vérification d’une condition',
   },
   events: {
     run_fallback: 'Repli sur un autre modèle',
@@ -102,9 +104,12 @@ export default {
     mission_failed: 'Mission en échec',
     mission_cancelled: 'Mission annulée',
     mission_updated: 'Plan modifié',
+    mission_waiting: 'Mission en attente de votre validation',
+    mission_resumed: 'Mission reprise',
     task_started: 'Étape démarrée',
     task_completed: 'Tâche terminée',
     task_failed: 'Étape en échec',
+    task_skipped: 'Étape ignorée',
     task_created: 'Tâche créée',
     task_updated: 'Tâche modifiée',
     approval_requested: 'Validation demandée',
@@ -175,6 +180,7 @@ export default {
     decision: 'Décision',
     system: 'Évolution du système',
     tool: 'Action via connecteur',
+    checkpoint: 'Point de validation',
   },
   entityTypes: {
     product: { label: 'Produit', plural: 'Produits' },
@@ -222,6 +228,7 @@ export default {
     context_incomplete: 'Contexte incomplet',
     schedule_daily: 'Planification quotidienne',
     schedule_weekly: 'Planification hebdomadaire',
+    mission_waiting: 'Mission en attente de votre validation',
   },
   hookActions: {
     advisor_scan: { label: 'Analyser le contexte', description: 'Relance le Business Advisor : informations manquantes, risques, opportunités.' },

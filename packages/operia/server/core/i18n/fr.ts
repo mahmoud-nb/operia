@@ -121,6 +121,7 @@ export default {
     draftTitle: 'Brouillon de workflow',
     draftFailed: 'L’orchestrateur n’a pas pu rédiger le workflow. Réessayez, ou partez d’un workflow vierge.',
     noDraft: 'L’orchestrateur n’a pas proposé de workflow. Reformulez la description et réessayez.',
+    allSkipped: 'Aucune étape à exécuter avec ces paramètres : chaque étape dépend d’un paramètre dont la condition n’est pas remplie.',
   },
   updates: {
     manualOnly: 'Operia ne peut pas s’installer lui-même ici : lancez la commande indiquée dans Réglages › Espace de travail.',
@@ -228,6 +229,7 @@ export default {
     outcome_recorded: 'Résultat enregistré',
     prospect_converted: 'Prospect devenu client',
     goal_achieved: 'Objectif atteint',
+    mission_waiting: 'Mission en attente de votre validation',
   },
   hookActions: {
     advisor_scan: 'Analyser le contexte',
@@ -386,6 +388,19 @@ export default {
     escalationReason: 'Étape refaite avec un modèle plus puissant : le résultat précédent a été noté {score}/5 avec {model}.',
     escalated: 'L’étape « {step} » (notée {score}/5 avec {from}) a été refaite avec {to}.',
     escalatedSummary: 'Étapes refaites avec un modèle plus puissant : {steps}.',
+    stepsLeftOut: 'Étapes non retenues (condition sur un paramètre) : {steps}.',
+    notWaiting: 'Cette mission n’attend pas votre validation.',
+    checkpointTitle: 'Continuer « {mission} » : étape « {step} »',
+    checkpointSummary: 'Étapes terminées : {done}. Relisez les livrables, puis continuez vers l’étape {n} « {step} » ou arrêtez la mission.',
+    checkpointNothing: 'Aucun livrable pour l’instant : les étapes précédentes ont été ignorées.',
+    waiting: 'La mission « {mission} » est en pause avant l’étape « {step} » : relisez les livrables, puis continuez ou arrêtez-la.',
+    checkpointResumed: 'Mission reprise.',
+    checkpointCancelled: 'Mission annulée pendant la pause.',
+    missionStoppedByUser: 'Mission « {mission} » arrêtée à votre demande avant l’étape « {step} ».',
+    conditionTitle: 'Condition de l’étape « {step} »',
+    conditionNotMet: 'Condition non remplie.',
+    stepSkipped: 'Étape « {step} » ignorée : {reason}',
+    conditionUnchecked: 'La condition de l’étape « {step} » n’a pas pu être vérifiée : l’étape est exécutée.',
   },
   advice: {
     runApproval: 'Avis sur « {title} »',
@@ -582,6 +597,11 @@ export default {
     },
   },
   sim: {
+    condition: {
+      met: 'Condition remplie (simulation) : « {condition} ».',
+      notMet: 'Condition non remplie (simulation) : « {condition} ».',
+      done: 'Condition vérifiée.',
+    },
     draft: {
       title: 'Workflow : {topic}',
       description: 'Brouillon préparé à partir de votre description (mode simulation).',

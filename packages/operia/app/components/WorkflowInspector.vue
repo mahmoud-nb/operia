@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, AlertTriangle, Info, Plus, Trash2, X, Zap } from 'lucide-vue-next'
+import { AlertCircle, AlertTriangle, GitBranch, Info, Plus, Trash2, UserCheck, X, Zap } from 'lucide-vue-next'
 
 // Panneau de l'éditeur de workflows : modifie le bloc sélectionné dans le flux
 // (informations générales, paramètres, étape, livrables, déclenchement).
@@ -29,7 +29,7 @@ const byDepartment = computed(() => {
   return [...groups.entries()]
 })
 const ownIssues = computed(() => props.issues.filter((i) => {
-  if (props.selected === 'general') return i.step === undefined && ['titleRequired', 'noSteps', 'tooManySteps'].includes(i.code) || (i.step === undefined && i.code === 'unknownPlaceholder')
+  if (props.selected === 'general') return i.step === undefined && ['titleRequired', 'noSteps', 'tooManySteps', 'unknownPlaceholder', 'allConditional'].includes(i.code)
   if (props.selected === 'params') return ['paramKey', 'paramDuplicate', 'paramLabel', 'unusedParam'].includes(i.code)
   return i.step !== undefined && i.step === stepIndex.value
 }))
@@ -57,6 +57,11 @@ function insertParam(target: any, prop: string, field: string, key: string) {
   })
 }
 const usableParams = computed(() => props.draft.params.filter((p: any) => p.key))
+
+// Condition sur un paramètre : le premier paramètre est proposé d'office.
+watch(() => step.value?.when?.type, (type) => {
+  if (type === 'param' && step.value && !step.value.when.param && usableParams.value[0]) step.value.when.param = usableParams.value[0].key
+})
 
 // ── Déclenchement : automatisations qui proposent ce workflow ──
 const newTrigger = ref({ event: 'schedule.weekly', autoApprove: false })
@@ -166,6 +171,59 @@ async function removeHook(hook: any) {
       </div>
       <div><label class="label" for="step-expected">{{ t('workflowEditor.fields.expected') }}</label><textarea id="step-expected" v-model="step.expected" class="input" rows="2" :placeholder="t('workflowEditor.placeholders.expected')" /></div>
       <div><label class="label" for="step-why">{{ t('workflowEditor.fields.why') }}</label><input id="step-why" v-model="step.why" class="input" :placeholder="t('workflowEditor.placeholders.why')"></div>
+
+      <!-- Contrôle de l'exécution : pause avant l'étape, condition -->
+      <section class="space-y-3 border-t pt-4" style="border-color: var(--border)">
+        <h4 class="flex items-center gap-2 text-sm font-semibold"><GitBranch class="size-4 text-violet-500" /> {{ t('workflowEditor.control.title') }}</h4>
+        <div>
+          <label class="flex items-start gap-2 text-sm" :class="stepIndex === 0 ? 'opacity-60' : ''">
+            <input v-model="step.gate" type="checkbox" class="mt-0.5" :disabled="stepIndex === 0">
+            <span>
+              <span class="flex items-center gap-1.5"><UserCheck class="size-3.5 text-amber-500" /> {{ t('workflowEditor.control.gate') }}</span>
+              <span class="muted mt-0.5 block text-xs">{{ stepIndex === 0 ? t('workflowEditor.control.gateFirst') : t('workflowEditor.control.gateHint') }}</span>
+            </span>
+          </label>
+        </div>
+        <div>
+          <label class="label" for="step-when">{{ t('workflowEditor.control.run') }}</label>
+          <select id="step-when" v-model="step.when.type" class="input">
+            <option value="">{{ t('workflowEditor.control.modes.always') }}</option>
+            <option value="param">{{ t('workflowEditor.control.modes.param') }}</option>
+            <option value="result" :disabled="stepIndex === 0">{{ t('workflowEditor.control.modes.result') }}</option>
+          </select>
+          <p v-if="stepIndex === 0 && !step.when.type" class="muted mt-1 text-xs">{{ t('workflowEditor.control.resultFirst') }}</p>
+        </div>
+        <template v-if="step.when.type === 'param'">
+          <p v-if="!usableParams.length" class="rounded-lg bg-amber-500/10 p-2.5 text-xs text-amber-700 dark:text-amber-300">{{ t('workflowEditor.control.noParams') }}</p>
+          <div v-else class="grid gap-2 sm:grid-cols-2">
+            <div>
+              <label class="label" for="step-when-param">{{ t('workflowEditor.control.param') }}</label>
+              <select id="step-when-param" v-model="step.when.param" class="input">
+                <option value="" disabled>—</option>
+                <option v-for="param in usableParams" :key="param.uid" :value="param.key">{{ param.label || param.key }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="step-when-op">{{ t('workflowEditor.control.op') }}</label>
+              <select id="step-when-op" v-model="step.when.op" class="input">
+                <option v-for="op in ['filled', 'empty', 'equals']" :key="op" :value="op">{{ t(`workflowEditor.control.ops.${op}`) }}</option>
+              </select>
+            </div>
+            <div v-if="step.when.op === 'equals'" class="sm:col-span-2">
+              <label class="label" for="step-when-value">{{ t('workflowEditor.control.value') }}</label>
+              <input id="step-when-value" v-model="step.when.value" class="input" :placeholder="t('workflowEditor.control.valuePlaceholder')">
+            </div>
+          </div>
+          <p class="muted text-xs">{{ t('workflowEditor.control.paramHint') }}</p>
+        </template>
+        <template v-else-if="step.when.type === 'result'">
+          <div>
+            <label class="label" for="step-when-text">{{ t('workflowEditor.control.text') }}</label>
+            <textarea id="step-when-text" v-model="step.when.text" class="input" rows="2" :placeholder="t('workflowEditor.control.textPlaceholder')" />
+          </div>
+          <p class="muted text-xs">{{ t('workflowEditor.control.resultHint') }}</p>
+        </template>
+      </section>
     </template>
 
     <!-- Livrables -->

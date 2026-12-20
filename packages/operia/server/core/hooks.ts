@@ -23,6 +23,7 @@ export const HOOK_EVENTS: string[] = [
   'task.completed',
   'mission.completed',
   'mission.failed',
+  'mission.waiting',
   'context.incomplete',
   'schedule.daily',
   'schedule.weekly',

@@ -5,6 +5,17 @@ export default {
     tabs: { pending: 'Pending', todo: 'Approved, to do', results: 'Results', history: 'History' },
     reasonRequired: 'Give the reason for the rejection: it is used to improve the agent.',
     toast: { approve: 'Approved.', reject: 'Rejected: the feedback is recorded.', manual_done: 'Marked as done.' },
+    checkpoint: {
+      continue: 'Continue the mission',
+      stop: 'Stop the mission',
+      continued: 'Mission resumed.',
+      stopped: 'Mission stopped.',
+      next: 'Next step: {step}',
+      deliverables: 'Deliverables so far',
+      noteLabel: 'Instruction for the next steps (optional)',
+      notePlaceholder: 'Example: focus on the two most promising prospects',
+      openMission: 'Open the mission',
+    },
     results: {
       intro: 'The real results of published posts and sent emails, recorded a few days later. They feed the advice, the revision of agents and the context of every agent: improvements rest on facts.',
       empty: 'No result to measure yet',

@@ -12,7 +12,8 @@ import { fail, t } from './i18n'
 
 export type Level = 'read' | 'prepare' | 'execute'
 export const LEVELS: Level[] = ['read', 'prepare', 'execute']
-export const APPROVAL_TYPES = ['publication', 'email', 'crm', 'decision', 'system', 'tool'] as const
+// checkpoint : pause d'une mission avant une étape ; valider la reprend, refuser l'arrête.
+export const APPROVAL_TYPES = ['publication', 'email', 'crm', 'decision', 'system', 'tool', 'checkpoint'] as const
 
 export function allows(permission: string, level: Level): boolean {
   return LEVELS.indexOf(permission as Level) >= LEVELS.indexOf(level)
@@ -61,6 +62,14 @@ export function registerExecutor(kind: string, executor: Executor): void {
   executors.set(kind, executor)
 }
 
+// Suites d'une décision propres à un type (reprise ou arrêt d'une mission en pause),
+// exécutées avant la réponse pour que l'interface voie tout de suite le nouvel état.
+type DecisionHandler = (approval: { id: string, businessId: string, missionId: string | null, taskId: string | null, note: string }, action: 'approve' | 'reject') => Promise<void>
+const decisionHandlers = new Map<string, DecisionHandler>()
+export function onDecision(type: string, handler: DecisionHandler): void {
+  decisionHandlers.set(type, handler)
+}
+
 export async function decideApproval(
   id: string,
   action: 'approve' | 'reject' | 'manual_done',
@@ -80,9 +89,11 @@ export async function decideApproval(
 
   if (approval.status !== 'pending') fail('errors.approvalAlreadyHandled')
 
+  const handler = decisionHandlers.get(approval.type)
   if (action === 'reject') {
     const updated = await db().approval.update({ where: { id }, data: { status: 'rejected', note: opts.note ?? '', decidedAt: new Date() } })
     await emit('approval.rejected', { id, type: approval.type, title: approval.title, note: opts.note ?? '' }, { businessId: approval.businessId, actor: 'user' })
+    if (handler) await handler(updated, 'reject')
     return updated
   }
 
@@ -95,6 +106,10 @@ export async function decideApproval(
   await emit('approval.approved', { id, type: approval.type, title: approval.title }, { businessId: approval.businessId, actor: 'user' })
   if (approval.type === 'publication' || approval.type === 'email') {
     await emit('content.approved', { id, type: approval.type, title: approval.title }, { businessId: approval.businessId, actor: 'user' })
+  }
+  if (handler) {
+    await handler(updated, 'approve')
+    return db().approval.findUniqueOrThrow({ where: { id } })
   }
   return updated
 }

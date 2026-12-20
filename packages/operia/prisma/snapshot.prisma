@@ -261,7 +261,7 @@ model Mission {
   rationale      String   @default("") // pourquoi ce plan / cette stratégie
   deliverables   Json     @default("[]")
   workflow       String   @default("") // identifiant du workflow d'origine, le cas échéant
-  // proposed → approved → running → done | failed | cancelled
+  // proposed → approved → running (⇄ waiting : pause avant une étape) → done | failed | cancelled
   status         String   @default("proposed")
   summary        String   @default("")
   createdAt      DateTime @default(now())
@@ -286,7 +286,12 @@ model Task {
   agentSlug   String   @default("") // vide = tâche de l'utilisateur
   skillSlug   String   @default("")
   why         String   @default("") // pourquoi cet agent / ce skill
-  // todo | in_progress | review | done | failed | cancelled
+  // Étape de mission : attendre la validation de l'utilisateur avant de la lancer.
+  gate        Boolean  @default(false)
+  // Étape de mission : condition sur les résultats précédents, vérifiée par
+  // l'orchestrateur juste avant l'étape (vide = toujours exécutée).
+  condition   String   @default("")
+  // todo | in_progress | waiting | review | done | skipped | failed | cancelled
   status      String   @default("todo")
   priority    Int      @default(2) // 1 haute · 2 normale · 3 basse
   horizon     String   @default("") // now | next | later (roadmap)

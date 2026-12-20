@@ -93,7 +93,8 @@ export function useOrchestratorPanel() {
 /** Lien vers l'endroit où l'on agit sur un élément en attente. */
 export function inboxLink(item: InboxItem): string {
   switch (item.kind) {
-    case 'approval': return `/approvals?open=${item.id}`
+    // Point de validation d'une mission : on décide sur la carte de mission, dans la conversation.
+    case 'approval': return item.type === 'checkpoint' && item.conversationId ? `/chat?c=${item.conversationId}` : `/approvals?open=${item.id}`
     case 'todo': return `/approvals?tab=todo&open=${item.id}`
     case 'question': return `/memory?tab=questions&q=${item.id}`
     case 'mission': return item.conversationId ? `/chat?c=${item.conversationId}` : '/chat'

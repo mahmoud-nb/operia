@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BarChart3, Check, CheckCheck, Copy, Play, Sparkles, X } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, Check, CheckCheck, Copy, Play, Sparkles, Square, X } from 'lucide-vue-next'
 
 // Validation humaine : rien ne sort du système sans passer par ici.
 const { api, currentId, toast } = useApp()
@@ -136,8 +136,11 @@ function open(item: any) {
   note.value = ''
 }
 
+// Point de validation d'une mission : continuer ou arrêter ; la consigne est facultative.
+const isCheckpoint = computed(() => selected.value?.type === 'checkpoint')
+
 async function decide(action: 'approve' | 'reject' | 'manual_done') {
-  if (action === 'reject' && !note.value.trim()) return toast(t('approvals.reasonRequired'), 'error')
+  if (action === 'reject' && !isCheckpoint.value && !note.value.trim()) return toast(t('approvals.reasonRequired'), 'error')
   busy.value = true
   try {
     const edited = action === 'approve' && draft.value !== (selected.value.payload?.content ?? '')
@@ -145,7 +148,7 @@ async function decide(action: 'approve' | 'reject' | 'manual_done') {
       method: 'POST',
       body: { action, note: note.value, ...(edited ? { payload: { content: draft.value, editedByUser: true } } : {}) },
     })
-    toast(t(`approvals.toast.${action}`), 'success')
+    toast(isCheckpoint.value ? t(action === 'approve' ? 'approvals.checkpoint.continued' : 'approvals.checkpoint.stopped') : t(`approvals.toast.${action}`), 'success')
     selected.value = null
     await load()
   }
@@ -225,7 +228,7 @@ useLive(['approval.', 'outcome.'], load)
           <span class="badge">{{ approvalTypeLabel(item.type) }}</span>
           <span v-if="item.payload?.channel" class="badge">{{ item.payload.channel }}</span>
           <StatusBadge :status="item.status" :label="item.status === 'approved' ? t('approvals.toDoManually') : undefined" />
-          <span class="muted ms-auto text-xs">{{ agentName(item.agentSlug) }} · {{ timeAgo(item.createdAt) }}</span>
+          <span class="muted ms-auto text-xs"><template v-if="item.agentSlug">{{ agentName(item.agentSlug) }} · </template>{{ timeAgo(item.createdAt) }}</span>
         </div>
         <p class="mt-1.5 text-sm font-medium">{{ item.title }}</p>
         <p class="muted line-clamp-2 text-sm">{{ item.summary }}</p>
@@ -244,12 +247,13 @@ useLive(['approval.', 'outcome.'], load)
           <span class="badge">{{ approvalTypeLabel(selected.type) }}</span>
           <span v-if="selected.payload?.channel" class="badge">{{ t('approvals.channel', { channel: selected.payload.channel }) }}</span>
           <span v-if="selected.payload?.target" class="badge">{{ t('approvals.target', { target: selected.payload.target }) }}</span>
-          <span class="badge">{{ t('approvals.preparedBy', { agent: agentName(selected.agentSlug) }) }}</span>
+          <span v-if="selected.payload?.next" class="badge">{{ t('approvals.checkpoint.next', { step: selected.payload.next }) }}</span>
+          <span v-if="selected.agentSlug" class="badge">{{ t('approvals.preparedBy', { agent: agentName(selected.agentSlug) }) }}</span>
           <StatusBadge :status="selected.status" />
         </div>
-        <p class="text-sm">{{ selected.summary }}</p>
+        <p class="text-sm" dir="auto">{{ selected.summary }}</p>
 
-        <AdviceCard v-if="selected.status === 'pending'" :id="selected.id" subject="approval" :initial="selected.advice ?? null" @use="useSuggestion" />
+        <AdviceCard v-if="selected.status === 'pending' && !isCheckpoint" :id="selected.id" subject="approval" :initial="selected.advice ?? null" @use="useSuggestion" />
 
         <div v-if="selected.checks?.length">
           <p class="label">{{ t('approvals.checks') }}</p>
@@ -263,7 +267,16 @@ useLive(['approval.', 'outcome.'], load)
           <template v-else>{{ t('approvals.executionSystem') }}</template>
         </div>
 
-        <div>
+        <!-- Point de validation : livrables obtenus jusqu'ici, en lecture -->
+        <div v-if="isCheckpoint">
+          <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <p class="label !mb-0">{{ t('approvals.checkpoint.deliverables') }}</p>
+            <NuxtLink v-if="selected.payload?.conversationId" :to="`/chat?c=${selected.payload.conversationId}`" class="flex items-center gap-1 text-xs font-medium text-brand-600 hover:underline dark:text-brand-300">{{ t('approvals.checkpoint.openMission') }} <ArrowRight class="size-3.5 rtl:rotate-180" /></NuxtLink>
+          </div>
+          <div class="max-h-[45vh] overflow-y-auto rounded-lg p-3" style="background: var(--surface-2)"><Md :source="selected.payload?.content ?? ''" dir="auto" /></div>
+        </div>
+
+        <div v-else>
           <div class="mb-1 flex items-center justify-between">
             <label class="label !mb-0" for="approval-content">{{ t('approvals.content') }} <span v-if="selected.status === 'pending'">{{ t('approvals.editable') }}</span></label>
             <button class="btn btn-ghost !py-1 text-xs" @click="copy"><Copy class="size-3.5" /> {{ t('actions.copy') }}</button>
@@ -284,12 +297,22 @@ useLive(['approval.', 'outcome.'], load)
         </div>
 
         <div v-if="selected.status === 'pending' || selected.status === 'approved' || selected.status === 'failed'">
-          <label class="label" for="approval-note">{{ selected.status === 'pending' ? t('approvals.commentLabel') : t('approvals.linkLabel') }}</label>
-          <input id="approval-note" v-model="note" class="input" :placeholder="selected.status === 'pending' ? t('approvals.commentPlaceholder') : t('approvals.linkPlaceholder')">
+          <template v-if="isCheckpoint">
+            <label class="label" for="approval-note">{{ t('approvals.checkpoint.noteLabel') }}</label>
+            <textarea id="approval-note" v-model="note" class="input" rows="2" dir="auto" :placeholder="t('approvals.checkpoint.notePlaceholder')" />
+          </template>
+          <template v-else>
+            <label class="label" for="approval-note">{{ selected.status === 'pending' ? t('approvals.commentLabel') : t('approvals.linkLabel') }}</label>
+            <input id="approval-note" v-model="note" class="input" :placeholder="selected.status === 'pending' ? t('approvals.commentPlaceholder') : t('approvals.linkPlaceholder')">
+          </template>
         </div>
       </div>
       <template #footer>
-        <template v-if="selected?.status === 'pending'">
+        <template v-if="selected?.status === 'pending' && isCheckpoint">
+          <button class="btn" :disabled="busy" @click="decide('reject')"><Square class="size-3.5" /> {{ t('approvals.checkpoint.stop') }}</button>
+          <button class="btn btn-primary" :disabled="busy" @click="decide('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('approvals.checkpoint.continue') }}</button>
+        </template>
+        <template v-else-if="selected?.status === 'pending'">
           <button class="btn" :disabled="busy" @click="decide('reject')"><X class="size-4" /> {{ t('approvals.reject') }}</button>
           <button class="btn btn-primary" :disabled="busy" @click="decide('approve')"><Check class="size-4" /> {{ t('approvals.approve') }}</button>
         </template>

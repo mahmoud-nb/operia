@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { AlertCircle, AlertTriangle, ArrowDown, ArrowUp, Copy, Flag, GripVertical, Plus, SlidersHorizontal, Trash2, Zap } from 'lucide-vue-next'
+import { AlertCircle, AlertTriangle, ArrowDown, ArrowUp, Copy, Flag, GitBranch, GripVertical, Plus, SlidersHorizontal, Trash2, UserCheck, X, Zap } from 'lucide-vue-next'
 
 // Vue en flux d'un workflow : déclenchement → paramètres → étapes → livrables.
 // Chaque bloc se sélectionne pour être modifié dans le panneau latéral ; les étapes
 // se réordonnent par glisser-déposer (ou avec les flèches), s'insèrent entre deux
-// blocs et se dupliquent.
+// blocs et se dupliquent. Une pause (validation de l'utilisateur) se pose sur le lien
+// qui précède une étape ; une étape conditionnelle a un contour en pointillés.
 const props = defineProps<{
   draft: { params: any[], steps: any[], deliverables: string[] }
   selected: string
@@ -18,6 +19,7 @@ const emit = defineEmits<{
   move: [from: number, to: number]
   remove: [index: number]
   duplicate: [index: number]
+  toggleGate: [index: number]
 }>()
 const { t } = useI18n()
 
@@ -35,6 +37,16 @@ const paramIssues = computed(() => props.issues.filter(i => ['paramKey', 'paramD
 /** Marqueur à utiliser dans les textes : {{clé}}. */
 const placeholder = (key: string) => `${'{'.repeat(2)}${key || '…'}${'}'.repeat(2)}`
 const excerpt = (text: string) => text.replace(/\s+/g, ' ').slice(0, 140)
+/** Condition d'une étape, en clair. */
+function whenText(when: any): string {
+  if (when?.type === 'param') {
+    const key = placeholder(when.param)
+    return when.op === 'equals'
+      ? t('workflowEditor.control.whenEquals', { key, value: when.value || '…' })
+      : t('workflowEditor.control.whenParam', { key, op: t(`workflowEditor.control.ops.${when.op}`) })
+  }
+  return when?.type === 'result' ? t('workflowEditor.control.whenResult', { text: excerpt(when.text || '…') }) : ''
+}
 
 // ── Glisser-déposer ──
 const dragging = ref<number | null>(null)
@@ -95,9 +107,20 @@ function onDrop() {
     </div>
     <template v-for="(step, index) in draft.steps" :key="step.uid">
       <div v-if="dropAt === index && dragging !== null" class="drop-line" />
+      <!-- Pause avant l'étape : la mission attend la validation de l'utilisateur -->
+      <template v-if="index > 0 && step.gate">
+        <div class="gate">
+          <button type="button" class="gate-body text-amber-800 dark:text-amber-200" :aria-label="t('workflowEditor.control.gateAria', { n: index + 1 })" @click="emit('select', `step:${step.uid}`)">
+            <span class="gate-dot"><UserCheck class="size-3.5" /></span>
+            {{ t('workflowEditor.control.gateBadge') }}
+          </button>
+          <button type="button" class="gate-remove" :title="t('workflowEditor.control.removeGate')" :aria-label="t('workflowEditor.control.removeGate')" @click="emit('toggleGate', index)"><X class="size-3" /></button>
+        </div>
+        <div class="connector" />
+      </template>
       <div
         class="node group relative cursor-pointer"
-        :class="[selected === `step:${step.uid}` ? 'node-active' : '', dragging === index ? 'opacity-40' : '']"
+        :class="[selected === `step:${step.uid}` ? 'node-active' : '', dragging === index ? 'opacity-40' : '', step.when?.type ? 'node-conditional' : '']"
         draggable="true"
         role="button"
         tabindex="0"
@@ -118,6 +141,7 @@ function onDrop() {
           </span>
           <span class="block text-sm" :class="step.title ? '' : 'muted italic'">{{ step.title || t('workflowEditor.untitledStep') }}</span>
           <span v-if="step.task" class="muted mt-0.5 line-clamp-2 block text-xs">{{ excerpt(step.task) }}</span>
+          <span v-if="step.when?.type" class="condition mt-1 text-violet-700 dark:text-violet-300" dir="auto"><GitBranch class="mt-px size-3 shrink-0" /> <span class="min-w-0 line-clamp-2 break-words">{{ whenText(step.when) }}</span></span>
           <span v-if="stepIssues(index).length" class="mt-1 flex items-center gap-1 text-[11px]" :class="levelOf(index) === 'error' ? 'text-red-500' : levelOf(index) === 'warning' ? 'text-amber-600' : 'muted'">
             <AlertCircle v-if="levelOf(index) === 'error'" class="size-3" />
             <AlertTriangle v-else-if="levelOf(index) === 'warning'" class="size-3" />
@@ -132,6 +156,16 @@ function onDrop() {
         </span>
       </div>
       <div class="connector-insert">
+        <button
+          v-if="index < draft.steps.length - 1 && !draft.steps[index + 1].gate"
+          type="button"
+          class="insert add-gate absolute end-[calc(50%+1.25rem)]"
+          :title="t('workflowEditor.control.addGate')"
+          :aria-label="`${t('workflowEditor.control.addGate')} — ${t('workflowEditor.stepN', { n: index + 2 })}`"
+          @click="emit('toggleGate', index + 1)"
+        >
+          <UserCheck class="size-3.5" />
+        </button>
         <span v-if="index < draft.steps.length - 1" class="muted absolute start-[calc(50%+1.25rem)] text-[10px]">{{ t('workflowEditor.passed') }}</span>
         <button type="button" class="insert" :title="t('workflowEditor.insertStep')" :aria-label="t('workflowEditor.insertAt', { n: index + 2 })" @click="emit('insert', index + 1)"><Plus class="size-3.5" /></button>
       </div>
@@ -214,4 +248,46 @@ function onDrop() {
 .tool:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
 .tool:disabled { opacity: 0.3; }
 .drop-line { height: 3px; margin: 0.25rem 0; border-radius: 9999px; background: var(--color-brand-500, #6366f1); }
+
+/* Étape conditionnelle : contour en pointillés, condition en clair sous la consigne. */
+.node-conditional { border-style: dashed; }
+.condition { display: flex; align-items: flex-start; gap: 0.25rem; max-width: 100%; font-size: 11px; }
+
+/* Pause avant une étape : pastille unie sur le lien, retirable d'un clic. */
+.gate { display: flex; align-items: center; justify-content: center; gap: 0.125rem; }
+.gate-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.25rem 0.75rem;
+  border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--border));
+  border-radius: 9999px;
+  background: color-mix(in srgb, #f59e0b 10%, var(--surface));
+  font-size: 0.75rem;
+  font-weight: 500;
+  transition: border-color 0.15s;
+}
+.gate-body:hover { border-color: #f59e0b; }
+.gate-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  background: #f59e0b;
+  color: white;
+}
+.gate-remove { padding: 0.25rem; border-radius: 9999px; color: var(--muted); }
+.gate-remove:hover { background: var(--surface-2); color: #ef4444; }
+
+/* Ajout d'une pause : au survol du lien (toujours visible sur écran tactile). */
+.add-gate { position: absolute; opacity: 0; }
+.add-gate:hover { border-color: #f59e0b; color: #d97706; }
+.connector-insert:hover .add-gate,
+.add-gate:focus-visible { opacity: 1; }
+@media (hover: none) {
+  .add-gate { opacity: 1; }
+}
 </style>

@@ -29,7 +29,7 @@ export function registerAssist(r: Router): void {
     const agentName = (slug: string) => agents.find(a => a.slug === slug)?.name ?? slug
 
     const items = [
-      ...approvals.map(a => ({ kind: 'approval', id: a.id, title: a.title, detail: a.summary, type: a.type, agent: agentName(a.agentSlug), at: a.createdAt, advice: view(advice.get(`approval:${a.id}`)) })),
+      ...approvals.map(a => ({ kind: 'approval', id: a.id, title: a.title, detail: a.summary, type: a.type, agent: agentName(a.agentSlug), at: a.createdAt, advice: view(advice.get(`approval:${a.id}`)), ...(a.type === 'checkpoint' ? { conversationId: (a.payload as Record<string, any>)?.conversationId ?? null } : {}) })),
       ...missions.map(m => ({ kind: 'mission', id: m.id, title: m.title, detail: m.objective, steps: m.tasks.length, conversationId: m.conversationId, at: m.createdAt, advice: null })),
       ...questions.map(q => ({ kind: 'question', id: q.id, title: q.question, detail: q.why, topic: q.topic, at: q.createdAt, advice: view(advice.get(`question:${q.id}`)) })),
       ...outcomes.map(o => ({ kind: 'outcome', id: o.id, title: o.title, detail: o.channel, type: o.kind, at: o.dueAt, advice: null })),

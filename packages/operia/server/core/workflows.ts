@@ -9,9 +9,29 @@ import { stableJson } from './text'
 // business ; l'éditeur visuel permet d'en créer, de les modifier (une version propre
 // au business, avec le même identifiant pour que les automatisations continuent de
 // fonctionner), de les dupliquer, de les masquer et de revenir à la version du catalogue.
+//
+// Contrôle de l'exécution : une étape peut attendre la validation de l'utilisateur
+// avant de démarrer (`gate`), et ne s'exécuter que sous condition (`when`) :
+//  - selon un paramètre, décidé au lancement (l'étape est retirée du plan sinon) ;
+//  - selon le résultat des étapes précédentes, jugé par l'orchestrateur juste avant l'étape.
 
 export interface WorkflowParam { key: string, label: string, required?: boolean }
-export interface WorkflowStep { title: string, agent: string, skill?: string, task: string, expected?: string, why?: string }
+export type ConditionOp = 'filled' | 'empty' | 'equals'
+export type StepCondition =
+  | { type: 'param', param: string, op: ConditionOp, value?: string }
+  | { type: 'result', text: string }
+export interface WorkflowStep {
+  title: string
+  agent: string
+  skill?: string
+  task: string
+  expected?: string
+  why?: string
+  /** Attendre la validation de l'utilisateur avant de lancer l'étape (jamais sur la première). */
+  gate?: boolean
+  /** Étape exécutée seulement si la condition est remplie. */
+  when?: StepCondition
+}
 export interface WorkflowDef {
   id: string
   title: string
@@ -49,6 +69,26 @@ const KEY = /^[a-z][a-z0-9_]{0,30}$/
 const languageOf = async (businessId: string) => (await db().business.findUniqueOrThrow({ where: { id: businessId }, select: { language: true } })).language
 
 const str = (value: unknown, max: number) => String(value ?? '').replace(/\r\n/g, '\n').trim().slice(0, max)
+const OPS: ConditionOp[] = ['filled', 'empty', 'equals']
+
+/** Condition saisie : forme reconnue, textes nettoyés ; absente si le type est inconnu. */
+function condition(input: any): StepCondition | undefined {
+  if (!input || typeof input !== 'object') return undefined
+  if (input.type === 'param') {
+    const op: ConditionOp = OPS.includes(input.op) ? input.op : 'filled'
+    return { type: 'param', param: str(input.param, 31).toLowerCase(), op, ...(op === 'equals' ? { value: str(input.value, 200) } : {}) }
+  }
+  if (input.type === 'result') return { type: 'result', text: str(input.text, 500) }
+  return undefined
+}
+
+/** Condition sur un paramètre, évaluée avec les valeurs saisies au lancement. */
+export function paramConditionMet(when: Extract<StepCondition, { type: 'param' }>, params: Record<string, string>): boolean {
+  const value = String(params[when.param] ?? '').trim()
+  if (when.op === 'filled') return Boolean(value)
+  if (when.op === 'empty') return !value
+  return value.toLocaleLowerCase() === String(when.value ?? '').trim().toLocaleLowerCase()
+}
 
 /** Valeurs saisies : textes nettoyés, clés de paramètres en minuscules, lignes vides retirées. */
 export function normalize(input: Record<string, any>): Omit<WorkflowDef, 'id'> {
@@ -57,14 +97,23 @@ export function normalize(input: Record<string, any>): Omit<WorkflowDef, 'id'> {
     label: str(p?.label, 120),
     required: Boolean(p?.required),
   }))
-  const steps = (Array.isArray(input.steps) ? input.steps : []).map((s: any) => ({
-    title: str(s?.title, 160),
-    agent: str(s?.agent, 60),
-    skill: str(s?.skill, 60),
-    task: str(s?.task, 4000),
-    expected: str(s?.expected, 1000),
-    why: str(s?.why, 500),
-  }))
+  const steps = (Array.isArray(input.steps) ? input.steps : []).map((s: any, index: number) => {
+    const step: WorkflowStep = {
+      title: str(s?.title, 160),
+      agent: str(s?.agent, 60),
+      skill: str(s?.skill, 60),
+      task: str(s?.task, 4000),
+      expected: str(s?.expected, 1000),
+      why: str(s?.why, 500),
+    }
+    // Champs facultatifs omis quand ils ne servent pas : un workflow du catalogue
+    // enregistré sans changement reste identique à l'original. Sur la première étape,
+    // la validation du plan joue déjà le rôle de la pause.
+    if (index > 0 && s?.gate === true) step.gate = true
+    const when = condition(s?.when)
+    if (when) step.when = when
+    return step
+  })
   return {
     title: str(input.title, 160),
     description: str(input.description, 600),
@@ -104,6 +153,20 @@ export async function validate(businessId: string, def: Omit<WorkflowDef, 'id'>)
   scan(`${def.title} ${def.objective}`)
 
   def.steps.forEach((step, index) => {
+    const when = step.when
+    if (when?.type === 'param') {
+      const param = def.params.find(p => p.key && p.key === when.param)
+      used.add(when.param)
+      if (!param) issues.push({ level: 'error', code: 'conditionParam', step: index, params: { key: when.param || '—' } })
+      else if (when.op === 'equals' && !when.value) issues.push({ level: 'error', code: 'conditionValue', step: index, params: { key: param.key } })
+      else if (param.required && when.op === 'filled') issues.push({ level: 'info', code: 'conditionAlways', step: index, params: { key: param.key } })
+      else if (param.required && when.op === 'empty') issues.push({ level: 'warning', code: 'conditionNever', step: index, params: { key: param.key } })
+    }
+    if (when?.type === 'result') {
+      if (!when.text) issues.push({ level: 'error', code: 'conditionText', step: index })
+      else if (index === 0) issues.push({ level: 'error', code: 'conditionFirst', step: index })
+      else scan(when.text, index)
+    }
     if (!step.title) issues.push({ level: 'error', code: 'stepTitle', step: index })
     if (!step.task) issues.push({ level: 'error', code: 'stepTask', step: index })
     const agent = agents.find(a => a.slug === step.agent)
@@ -119,10 +182,13 @@ export async function validate(businessId: string, def: Omit<WorkflowDef, 'id'>)
     scan(`${step.title} ${step.task} ${step.expected ?? ''}`, index)
   })
   for (const key of keys) if (key && !used.has(key)) issues.push({ level: 'warning', code: 'unusedParam', params: { key } })
-  // Étapes consécutives confiées au même agent : souvent une seule étape suffit.
+  // Étapes consécutives confiées au même agent : souvent une seule étape suffit
+  // (sauf si une pause ou une condition les sépare).
   def.steps.forEach((step, index) => {
-    if (index && step.agent && step.agent === def.steps[index - 1]!.agent && step.skill === def.steps[index - 1]!.skill) issues.push({ level: 'info', code: 'sameAgentTwice', step: index })
+    if (index && !step.gate && !step.when && step.agent && step.agent === def.steps[index - 1]!.agent && step.skill === def.steps[index - 1]!.skill) issues.push({ level: 'info', code: 'sameAgentTwice', step: index })
   })
+  // Toutes les étapes dépendent d'un paramètre : le plan peut se retrouver vide au lancement.
+  if (def.steps.length > 1 && def.steps.every(step => step.when?.type === 'param')) issues.push({ level: 'warning', code: 'allConditional' })
   return issues
 }
 

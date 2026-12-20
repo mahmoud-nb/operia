@@ -104,6 +104,7 @@ export const STATUS_TONES: Record<string, Tone> = {
   error: 'red',
   answered: 'green',
   skipped: 'gray',
+  waiting: 'amber',
 }
 
 export const statusLabel = (status: string) => trOr(`status.${keyOf(status)}`, status)

@@ -1,7 +1,7 @@
 import { db } from '../db'
 import { fail } from '../i18n'
 import { emit } from '../bus'
-import { approveMission, cancelMission, draftWorkflow, postUserMessage, proposeFromWorkflow, runRoadmapTask, updateMissionPlan, workflowsFor } from '../orchestrator'
+import { approveMission, cancelMission, continueMission, draftWorkflow, postUserMessage, proposeFromWorkflow, runRoadmapTask, stopMission, updateMissionPlan, workflowsFor } from '../orchestrator'
 import { deleteWorkflow, duplicateWorkflow, getWorkflow, normalize, resetWorkflow, saveWorkflow, setWorkflowEnabled, validate } from '../workflows'
 import { h, type Router } from './helpers'
 
@@ -10,6 +10,14 @@ function parseDate(value: unknown): Date | null {
   if (typeof value !== 'string' || !value.trim()) return null
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? null : date
+}
+
+/** Points de validation de chaque mission (pause avant une étape) : état et consigne donnée. */
+async function withCheckpoints<T extends { id: string }>(missions: T[]) {
+  const rows = missions.length
+    ? await db().approval.findMany({ where: { missionId: { in: missions.map(m => m.id) }, type: 'checkpoint' }, orderBy: { createdAt: 'asc' }, select: { id: true, missionId: true, taskId: true, status: true, note: true, decidedAt: true } })
+    : []
+  return missions.map(mission => ({ ...mission, checkpoints: rows.filter(row => row.missionId === mission.id) }))
 }
 
 export function registerWork(r: Router): void {
@@ -21,7 +29,7 @@ export function registerWork(r: Router): void {
     const conversation = await db().conversation.findUniqueOrThrow({ where: { id: param('id') }, include: { messages: { orderBy: { createdAt: 'asc' } } } })
     const missionIds = conversation.messages.map(m => (m.meta as Record<string, any>)?.missionId).filter(Boolean)
     const missions = await db().mission.findMany({ where: { id: { in: missionIds } }, include: { tasks: { orderBy: { order: 'asc' } } } })
-    return { ...conversation, missions }
+    return { ...conversation, missions: await withCheckpoints(missions) }
   }))
 
   r.delete('/conversations/:id', h(async ({ param }) => {
@@ -36,7 +44,7 @@ export function registerWork(r: Router): void {
     where: { businessId: (await business()).id },
     orderBy: { createdAt: 'desc' },
     take: 40,
-    include: { tasks: { orderBy: { order: 'asc' }, select: { id: true, title: true, status: true, agentSlug: true, skillSlug: true, why: true, description: true, order: true } } },
+    include: { tasks: { orderBy: { order: 'asc' }, select: { id: true, title: true, status: true, agentSlug: true, skillSlug: true, why: true, description: true, order: true, gate: true, condition: true } } },
   })))
 
   r.get('/missions/:id', h(async ({ param }) => {
@@ -50,6 +58,9 @@ export function registerWork(r: Router): void {
 
   r.post('/missions/:id/approve', h(async ({ param }) => approveMission(param('id'))))
   r.post('/missions/:id/cancel', h(async ({ param }) => cancelMission(param('id'))))
+  // Mission en pause avant une étape : reprendre (avec une consigne facultative) ou arrêter.
+  r.post('/missions/:id/continue', h(async ({ param, body }) => continueMission(param('id'), String(body?.note ?? ''))))
+  r.post('/missions/:id/stop', h(async ({ param, body }) => stopMission(param('id'), String(body?.note ?? ''))))
   r.put('/missions/:id/plan', h(async ({ param, body }) => updateMissionPlan(param('id'), body.steps ?? [])))
 
   r.get('/workflows', h(async ({ business, query }) => workflowsFor((await business()).id, { hidden: query.all === '1' })))
@@ -193,6 +204,6 @@ export function registerWork(r: Router): void {
       db().eventLog.findMany({ where: { businessId: b.id }, orderBy: { createdAt: 'desc' }, take: 80 }),
     ])
     const agents = await db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true, department: true } })
-    return { missions, running, recent, events, agents }
+    return { missions: await withCheckpoints(missions), running, recent, events, agents }
   }))
 }

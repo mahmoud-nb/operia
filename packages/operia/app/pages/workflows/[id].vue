@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlertCircle, AlertTriangle, ArrowLeft, Copy, Eye, EyeOff, Play, RotateCcw, Save, Trash2, Workflow } from 'lucide-vue-next'
+import { AlertCircle, AlertTriangle, ArrowLeft, Copy, Eye, EyeOff, GitBranch, Play, RotateCcw, Save, Trash2, UserCheck, Workflow } from 'lucide-vue-next'
 
 // Éditeur visuel de workflows : le flux à gauche (déclenchement, paramètres, étapes,
 // livrables), le bloc sélectionné à droite. Vérification en direct, aperçu avec des
@@ -28,14 +28,16 @@ const launching = ref<Record<string, string> | null>(null)
 const pendingDraft = useState<any>('workflow.draft', () => null)
 
 const uid = () => crypto.randomUUID()
-const blankStep = (agent = '') => ({ uid: uid(), title: '', agent, skill: '', task: '', expected: '', why: '' })
+// Condition toujours présente dans le brouillon (formulaire lié) ; type vide = toujours exécutée.
+const blankWhen = (when: any = null) => ({ type: when?.type ?? '', param: when?.param ?? '', op: when?.op ?? 'filled', value: when?.value ?? '', text: when?.text ?? '' })
+const blankStep = (agent = '') => ({ uid: uid(), title: '', agent, skill: '', task: '', expected: '', why: '', gate: false, when: blankWhen() })
 function toDraft(source: any) {
   return {
     title: source.title ?? '',
     description: source.description ?? '',
     objective: source.objective ?? '',
     params: (source.params ?? []).map((p: any) => ({ uid: uid(), key: p.key ?? '', label: p.label ?? '', required: Boolean(p.required), keyTouched: true })),
-    steps: (source.steps ?? []).map((s: any) => ({ uid: uid(), title: s.title ?? '', agent: s.agent ?? '', skill: s.skill ?? '', task: s.task ?? '', expected: s.expected ?? '', why: s.why ?? '' })),
+    steps: (source.steps ?? []).map((s: any) => ({ uid: uid(), title: s.title ?? '', agent: s.agent ?? '', skill: s.skill ?? '', task: s.task ?? '', expected: s.expected ?? '', why: s.why ?? '', gate: Boolean(s.gate), when: blankWhen(s.when) })),
     deliverables: [...(source.deliverables ?? [])],
   }
 }
@@ -46,7 +48,13 @@ function payload() {
     description: d.description,
     objective: d.objective,
     params: d.params.map(({ key, label, required }: any) => ({ key, label, required })),
-    steps: d.steps.map(({ uid: _uid, ...step }: any) => step),
+    steps: d.steps.map(({ uid: _uid, gate, when, ...step }: any, index: number) => ({
+      ...step,
+      // Même forme que le serveur : champs facultatifs omis quand ils ne servent pas.
+      ...(index > 0 && gate ? { gate: true } : {}),
+      ...(when.type === 'param' ? { when: { type: 'param', param: when.param, op: when.op, ...(when.op === 'equals' ? { value: when.value } : {}) } } : {}),
+      ...(when.type === 'result' ? { when: { type: 'result', text: when.text } } : {}),
+    })),
     deliverables: d.deliverables.filter((x: string) => x.trim()),
   }
 }
@@ -109,9 +117,14 @@ function move(from: number, to: number) {
   draft.value.steps.splice(to, 0, step)
 }
 function duplicate(index: number) {
-  const copy = { ...draft.value.steps[index], uid: uid() }
+  const source = draft.value.steps[index]
+  const copy = { ...source, uid: uid(), when: blankWhen(source.when) }
   draft.value.steps.splice(index + 1, 0, copy)
   selected.value = `step:${copy.uid}`
+}
+function toggleGate(index: number) {
+  const step = draft.value.steps[index]
+  if (step) step.gate = !step.gate
 }
 function removeStep(index: number) {
   const [step] = draft.value.steps.splice(index, 1)
@@ -143,6 +156,14 @@ async function save() {
 // ── Aperçu et lancement ──
 const render = (text: string, values: Record<string, string>) => String(text ?? '').replace(/\{\{\s*(\w+)\s*\}\}/g, (_, key) => values[key] || `[${key}]`)
 const agentName = (slug: string) => agents.value.find(a => a.slug === slug)?.name ?? slug
+/** Aperçu : une condition sur un paramètre se décide avec les valeurs d'exemple. */
+function leftOut(step: any, values: Record<string, string>): boolean {
+  if (step.when?.type !== 'param' || !step.when.param) return false
+  const value = String(values[step.when.param] ?? '').trim()
+  if (step.when.op === 'filled') return !value
+  if (step.when.op === 'empty') return Boolean(value)
+  return value.toLocaleLowerCase() !== String(step.when.value ?? '').trim().toLocaleLowerCase()
+}
 function openPreview() {
   preview.value = Object.fromEntries(draft.value.params.filter((p: any) => p.key).map((p: any) => [p.key, '']))
 }
@@ -236,6 +257,7 @@ watch(id, load)
           @move="move"
           @remove="removeStep"
           @duplicate="duplicate"
+          @toggle-gate="toggleGate"
         />
       </section>
 
@@ -279,14 +301,23 @@ watch(id, load)
           <p class="font-semibold">{{ render(draft.title, preview) }}</p>
           <p v-if="draft.objective" class="muted mt-1 text-sm">{{ render(draft.objective, preview) }}</p>
           <ol class="mt-3 space-y-3">
-            <li v-for="(step, index) in draft.steps" :key="step.uid" class="flex gap-3">
-              <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-500 text-xs font-semibold text-white">{{ Number(index) + 1 }}</span>
-              <div class="min-w-0">
-                <p class="text-sm font-medium">{{ render(step.title, preview) }} <span class="muted font-normal">— {{ agentName(step.agent) }}{{ step.skill ? ` · ${step.skill}` : '' }}</span></p>
-                <p class="mt-0.5 whitespace-pre-line text-sm">{{ render(step.task, preview) }}</p>
-                <p v-if="step.expected" class="muted mt-0.5 text-xs">{{ t('workflowEditor.expectedLine', { text: render(step.expected, preview) }) }}</p>
-              </div>
-            </li>
+            <template v-for="(step, index) in draft.steps" :key="step.uid">
+              <li v-if="Number(index) > 0 && step.gate && !leftOut(step, preview)" class="flex items-center gap-2 ps-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                <UserCheck class="size-4 shrink-0" /> {{ t('workflowEditor.control.previewGate') }}
+              </li>
+              <li class="flex gap-3" :class="leftOut(step, preview) ? 'opacity-50' : ''">
+                <span class="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white" :class="leftOut(step, preview) ? 'bg-slate-400' : 'bg-brand-500'">{{ Number(index) + 1 }}</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-medium" :class="leftOut(step, preview) ? 'line-through' : ''">{{ render(step.title, preview) }} <span class="muted font-normal">— {{ agentName(step.agent) }}{{ step.skill ? ` · ${step.skill}` : '' }}</span></p>
+                  <p v-if="leftOut(step, preview)" class="muted mt-0.5 flex items-center gap-1 text-xs"><GitBranch class="size-3.5 shrink-0" /> {{ t('workflowEditor.control.previewSkipped') }}</p>
+                  <template v-else>
+                    <p v-if="step.when?.type === 'result' && step.when.text" class="mt-0.5 flex items-start gap-1 text-xs text-violet-700 dark:text-violet-300"><GitBranch class="mt-px size-3.5 shrink-0" /> {{ t('workflowEditor.control.previewCheck', { text: render(step.when.text, preview) }) }}</p>
+                    <p class="mt-0.5 whitespace-pre-line text-sm">{{ render(step.task, preview) }}</p>
+                    <p v-if="step.expected" class="muted mt-0.5 text-xs">{{ t('workflowEditor.expectedLine', { text: render(step.expected, preview) }) }}</p>
+                  </template>
+                </div>
+              </li>
+            </template>
           </ol>
           <p v-if="payload().deliverables.length" class="muted mt-3 text-xs">{{ t('workflowEditor.deliverablesLine', { list: payload().deliverables.join(' · ') }) }}</p>
         </div>

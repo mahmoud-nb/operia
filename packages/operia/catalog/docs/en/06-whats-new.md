@@ -20,7 +20,7 @@ What changes from one version to the next. After an update, *Settings › Worksp
 - Sales pipeline: prospect stages, conversion, guided actions.
 - Goals and indicators measured automatically from facts.
 
-**Automation.** Visual workflow editor: create, edit, duplicate, hide; draft written by the orchestrator from a description.
+**Automation.** Visual workflow editor: create, edit, duplicate, hide; draft written by the orchestrator from a description; pause for your approval between two steps and conditional steps.
 
 **Installation.**
 - Choice of database: built-in SQLite, PostgreSQL or MySQL / MariaDB, with data copy from the Settings.

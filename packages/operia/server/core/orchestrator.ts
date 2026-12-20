@@ -1,12 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
-import { getWorkflow, listWorkflows, normalize, validate, type WorkflowView } from './workflows'
+import { getWorkflow, listWorkflows, normalize, paramConditionMet, validate, type WorkflowView } from './workflows'
 import { db } from './db'
 import { emit } from './bus'
 import type { ChatMessage } from './gateway/types'
 import { escalationTarget, getPolicy, type Tier } from './gateway'
-import { createApproval } from './governance'
+import { createApproval, decideApproval, onDecision } from './governance'
 import { fail, t, tl } from './i18n'
 import { completeness, saveEntity } from './memory'
 import { outcomeFeedback } from './outcomes'
@@ -39,7 +39,14 @@ export interface StepInput {
   task: string
   expected?: string
   why?: string
+  /** Attendre la validation de l'utilisateur avant l'étape (ignoré sur la première). */
+  gate?: boolean
+  /** Condition sur les résultats précédents, vérifiée juste avant l'étape. */
+  condition?: string
 }
+
+/** Champs d'une tâche de mission propres au contrôle de l'exécution. */
+const controls = (step: StepInput, index: number) => ({ gate: index > 0 && Boolean(step.gate), condition: String(step.condition ?? '').trim().slice(0, 500) })
 
 export interface MissionInput {
   title: string
@@ -78,6 +85,7 @@ export async function createMission(
           agentSlug: step.agent,
           skillSlug: step.skill && skills.some(s => s.slug === step.skill) ? step.skill : '',
           why: step.why ?? '',
+          ...controls(step, index),
           order: index,
         })),
       },
@@ -115,15 +123,34 @@ export async function proposeFromWorkflow(
   if (missing.length) fail('orchestrator.missingParams', { params: missing.join(', ') })
 
   const agents = await db().agent.findMany({ where: { businessId, enabled: true } })
-  const steps = workflow.steps
+  // Conditions sur un paramètre : décidées dès maintenant, l'étape sort du plan si besoin.
+  const skipped: string[] = []
+  const steps: StepInput[] = workflow.steps
     .filter(step => agents.some(a => a.slug === step.agent))
-    .map(step => ({ ...step, title: render(step.title, params), task: render(step.task, params), expected: step.expected ? render(step.expected, params) : '' }))
-  if (!steps.length) fail('orchestrator.noWorkflowAgent')
+    .filter((step) => {
+      if (step.when?.type !== 'param' || paramConditionMet(step.when, params)) return true
+      skipped.push(render(step.title, params) || step.title)
+      return false
+    })
+    .map(step => ({
+      title: render(step.title, params),
+      agent: step.agent,
+      skill: step.skill,
+      task: render(step.task, params),
+      expected: step.expected ? render(step.expected, params) : '',
+      why: step.why,
+      gate: step.gate,
+      condition: step.when?.type === 'result' ? render(step.when.text, params) : '',
+    }))
+  if (!steps.length) fail(skipped.length ? 'workflows.allSkipped' : 'orchestrator.noWorkflowAgent')
 
   const mission = await createMission(businessId, {
     title: render(workflow.title, params) || workflow.title,
     objective: render(workflow.objective, params),
-    rationale: tl(language, 'orchestrator.workflowRationale', { title: workflow.title }),
+    rationale: [
+      tl(language, 'orchestrator.workflowRationale', { title: workflow.title }),
+      skipped.length ? tl(language, 'orchestrator.stepsLeftOut', { steps: skipped.join(', ') }) : '',
+    ].filter(Boolean).join(' '),
     deliverables: workflow.deliverables,
     steps,
   }, { conversationId: opts.conversationId, workflow: workflow.id })
@@ -146,6 +173,7 @@ export async function updateMissionPlan(missionId: string, steps: StepInput[]) {
       agentSlug: step.agent,
       skillSlug: step.skill ?? '',
       why: step.why ?? '',
+      ...controls(step, index),
       order: index,
     })),
   })
@@ -174,10 +202,57 @@ export async function cancelMission(missionId: string) {
   const mission = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
   if (['done', 'cancelled'].includes(mission.status)) return mission
   await db().mission.update({ where: { id: missionId }, data: { status: 'cancelled', finishedAt: new Date() } })
-  await db().task.updateMany({ where: { missionId, status: { in: ['todo', 'in_progress'] } }, data: { status: 'cancelled' } })
+  await db().task.updateMany({ where: { missionId, status: { in: ['todo', 'in_progress', 'waiting'] } }, data: { status: 'cancelled' } })
+  // Mission annulée pendant une pause : le point de validation n'attend plus personne.
+  await db().approval.updateMany({ where: { missionId, type: 'checkpoint', status: 'pending' }, data: { status: 'rejected', result: t('orchestrator.checkpointCancelled'), decidedAt: new Date() } })
   await emit('mission.cancelled', { id: missionId, title: mission.title }, { businessId: mission.businessId, actor: 'user' })
   return mission
 }
+
+// ───────────── Points de validation ─────────────
+// Une étape marquée « pause » attend la validation de l'utilisateur : la mission passe
+// « en attente » (elle ne bloque plus la file), un élément « checkpoint » apparaît dans
+// les validations avec les livrables obtenus. Valider reprend la mission (la consigne
+// éventuelle est transmise aux étapes suivantes) ; refuser l'arrête.
+
+const pendingCheckpoint = (missionId: string) => db().approval.findFirst({ where: { missionId, type: 'checkpoint', status: 'pending' }, orderBy: { createdAt: 'desc' } })
+
+/** Reprend une mission en pause (bouton « Continuer » de la carte de mission). */
+export async function continueMission(missionId: string, note = '') {
+  const checkpoint = await pendingCheckpoint(missionId)
+  if (!checkpoint) fail('orchestrator.notWaiting')
+  await decideApproval(checkpoint.id, 'approve', { note: String(note).trim().slice(0, 2000) })
+  return db().mission.findUniqueOrThrow({ where: { id: missionId } })
+}
+
+/** Arrête une mission en pause (bouton « Arrêter » de la carte de mission). */
+export async function stopMission(missionId: string, note = '') {
+  const checkpoint = await pendingCheckpoint(missionId)
+  if (!checkpoint) fail('orchestrator.notWaiting')
+  await decideApproval(checkpoint.id, 'reject', { note: String(note).trim().slice(0, 2000) })
+  return db().mission.findUniqueOrThrow({ where: { id: missionId } })
+}
+
+// Décision prise ici ou depuis la page Validations : même suite.
+onDecision('checkpoint', async (approval, action) => {
+  if (!approval.missionId) return
+  const mission = await db().mission.findUnique({ where: { id: approval.missionId } })
+  if (!mission || mission.status !== 'waiting') return
+  const lang = await languageOf(mission.businessId)
+  const step = approval.taskId ? await db().task.findUnique({ where: { id: approval.taskId }, select: { title: true } }) : null
+  if (action === 'approve') {
+    await db().approval.update({ where: { id: approval.id }, data: { status: 'executed', result: t('orchestrator.checkpointResumed') } })
+    await db().task.updateMany({ where: { missionId: mission.id, status: 'waiting' }, data: { status: 'todo' } })
+    await db().mission.update({ where: { id: mission.id }, data: { status: 'approved' } })
+    await emit('mission.resumed', { id: mission.id, title: mission.title, step: step?.title ?? '', note: approval.note }, { businessId: mission.businessId, actor: 'user' })
+    enqueue(mission.businessId, () => executeMission(mission.id))
+    return
+  }
+  await db().mission.update({ where: { id: mission.id }, data: { status: 'cancelled', finishedAt: new Date() } })
+  await db().task.updateMany({ where: { missionId: mission.id, status: { in: ['todo', 'waiting'] } }, data: { status: 'cancelled' } })
+  await emit('mission.cancelled', { id: mission.id, title: mission.title, step: step?.title ?? '', note: approval.note }, { businessId: mission.businessId, actor: 'user' })
+  await announce(mission.businessId, mission.conversationId, 'notice', tl(lang, 'orchestrator.missionStoppedByUser', { mission: mission.title, step: step?.title ?? '' }), { missionId: mission.id })
+})
 
 /** Lance une tâche du roadmap assignée à un agent, comme une mission à une étape. */
 export async function runRoadmapTask(taskId: string) {
@@ -213,14 +288,30 @@ function saveDeliverable(code: string, mission: { title: string, createdAt: Date
 type MissionRow = Awaited<ReturnType<ReturnType<typeof db>['mission']['findUniqueOrThrow']>>
 type TaskRow = Awaited<ReturnType<ReturnType<typeof db>['task']['findMany']>>[number]
 
+type Output = { title: string, agent: string, output: string }
+const previousResults = (outputs: Output[]) => outputs.map((o, i) => `### Step ${i + 1} — ${o.title} (${o.agent})\n${o.output.slice(0, 4000)}`).join('\n\n')
+
+/** Consignes données par l'utilisateur aux points de validation de la mission. */
+async function checkpointNotes(missionId: string): Promise<string[]> {
+  const rows = await db().approval.findMany({ where: { missionId, type: 'checkpoint', status: { in: ['approved', 'executed'] }, note: { not: '' } }, orderBy: { createdAt: 'asc' } })
+  return rows.map(row => row.note)
+}
+
 /** Exécution d'une étape : consigne, contexte de la mission et livrables des étapes précédentes. */
-function stepOptions(businessId: string, mission: MissionRow, task: TaskRow, outputs: { title: string, agent: string, output: string }[]): RunOptions {
-  const previous = outputs.map((o, i) => `### Step ${i + 1} — ${o.title} (${o.agent})\n${o.output.slice(0, 4000)}`).join('\n\n')
+function stepOptions(businessId: string, mission: MissionRow, task: TaskRow, outputs: Output[], guidance: string[] = []): RunOptions {
+  const previous = previousResults(outputs)
   return {
     businessId,
     agentSlug: task.agentSlug,
     title: task.title,
-    task: [`# ${task.title}`, task.description, task.expected && `Expected result: ${task.expected}`].filter(Boolean).join('\n\n'),
+    // Consignes données aux points de validation : dans la consigne elle-même, pour
+    // qu'elles priment et restent visibles dans le détail de l'exécution.
+    task: [
+      `# ${task.title}`,
+      task.description,
+      task.expected && `Expected result: ${task.expected}`,
+      guidance.length && `## Instructions from the user\nGiven after reviewing the progress of the mission; follow them:\n${guidance.map(note => `- ${note}`).join('\n')}`,
+    ].filter(Boolean).join('\n\n'),
     context: [`Mission: ${mission.title}`, `Objective: ${mission.objective}`, previous && `Results of the previous steps:\n\n${previous}`].filter(Boolean).join('\n'),
     skillSlug: task.skillSlug || undefined,
     missionId: mission.id,
@@ -257,7 +348,7 @@ async function escalateWeakSteps(business: { id: string, code: string, language:
     const target = await escalationTarget(agent.modelTier as Tier, usedRef)
     if (!target) continue
     const outputs = tasks.slice(0, index).map(t => ({ title: t.title, agent: t.agentSlug, output: t.output }))
-    const options = stepOptions(business.id, mission, task, outputs)
+    const options = stepOptions(business.id, mission, task, outputs, await checkpointNotes(mission.id))
     const result = await runAgent({
       ...options,
       modelRef: target.ref,
@@ -275,6 +366,81 @@ async function escalateWeakSteps(business: { id: string, code: string, language:
   return escalated
 }
 
+type BusinessRow = { id: string, code: string, language: string }
+
+/**
+ * Pause avant une étape. Renvoie vrai si l'utilisateur a déjà validé la suite ; sinon
+ * crée le point de validation (avec les livrables obtenus), met la mission en attente
+ * et renvoie faux : l'exécution reprendra après sa décision.
+ */
+async function passGate(business: BusinessRow, mission: MissionRow, task: TaskRow, index: number, outputs: Output[]): Promise<boolean> {
+  const checkpoint = await db().approval.findFirst({ where: { missionId: mission.id, taskId: task.id, type: 'checkpoint' }, orderBy: { createdAt: 'desc' } })
+  if (checkpoint && ['approved', 'executed'].includes(checkpoint.status)) return true
+  if (checkpoint?.status !== 'pending') {
+    const lang = business.language
+    // Le titre de l'étape sert d'en-tête, sauf si le livrable commence déjà par lui.
+    const section = (o: Output) => {
+      const body = o.output.trimStart()
+      return body.match(/^#{1,6}\s+(.+)/)?.[1]?.trim() === o.title.trim() ? body : `## ${o.title}\n\n${body}`
+    }
+    const content = outputs.length ? outputs.map(section).join('\n\n---\n\n').slice(0, 30000) : tl(lang, 'orchestrator.checkpointNothing')
+    const approval = await createApproval({
+      businessId: business.id,
+      type: 'checkpoint',
+      title: tl(lang, 'orchestrator.checkpointTitle', { step: task.title, mission: mission.title }),
+      summary: tl(lang, 'orchestrator.checkpointSummary', { done: outputs.length, n: index + 1, step: task.title }),
+      payload: { content, conversationId: mission.conversationId, step: index + 1, next: task.title, agent: task.agentSlug },
+      missionId: mission.id,
+      taskId: task.id,
+    })
+    await announce(business.id, mission.conversationId, 'notice', tl(lang, 'orchestrator.waiting', { mission: mission.title, step: task.title }), { missionId: mission.id, approvalId: approval.id })
+    await emit('mission.waiting', { id: mission.id, title: mission.title, step: task.title, approvalId: approval.id }, { businessId: business.id, actor: 'orchestrator' })
+  }
+  await db().task.update({ where: { id: task.id }, data: { status: 'waiting' } })
+  await db().mission.update({ where: { id: mission.id }, data: { status: 'waiting' } })
+  await emit('mission.updated', { id: mission.id }, { businessId: business.id, actor: 'orchestrator' })
+  return false
+}
+
+/**
+ * Condition d'une étape sur les résultats précédents, jugée par l'orchestrateur avec un
+ * modèle rapide. Renvoie null si le jugement n'a pas pu être obtenu (l'étape s'exécute).
+ */
+async function checkCondition(business: BusinessRow, mission: MissionRow, task: TaskRow, outputs: Output[]): Promise<{ met: boolean, reason: string } | null> {
+  let verdict: { met: boolean, reason: string } | null = null
+  await runAgent({
+    businessId: business.id,
+    agentSlug: 'orchestrator',
+    purpose: 'mission.condition',
+    tier: 'fast',
+    title: tl(business.language, 'orchestrator.conditionTitle', { step: task.title }),
+    missionId: mission.id,
+    conversationId: mission.conversationId,
+    task: [
+      `Before the step "${task.title}" of the mission "${mission.title}", decide whether its condition is met, based only on the results of the previous steps (given as context).`,
+      `Condition: ${task.condition}`,
+      `Call condition_check once with met (true or false) and reason: one short sentence in the working language of the business (${business.language}) saying what in the results supports the answer. If the results do not allow a clear answer, the condition is not met.`,
+    ].join('\n\n'),
+    context: [`Mission: ${mission.title}`, `Objective: ${mission.objective}`, outputs.length ? `Results of the previous steps:\n\n${previousResults(outputs)}` : 'No previous results.'].join('\n'),
+    onlyTools: ['condition_check'],
+    extraTools: [tool({
+      name: 'condition_check',
+      label: 'Check a condition',
+      group: 'orchestration',
+      level: 'read',
+      description: 'Records whether the condition of the next step of the mission is met.',
+      schema: z.object({ met: z.boolean(), reason: z.string().default('') }),
+      async run(input) {
+        verdict = { met: input.met, reason: input.reason.slice(0, 500) }
+        return 'Recorded.'
+      },
+    })],
+    maxIterations: 2,
+    meta: { condition: task.condition, step: task.title, results: outputs.length },
+  }).catch(() => null)
+  return verdict
+}
+
 async function executeMission(missionId: string): Promise<void> {
   let mission = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
   if (mission.status !== 'approved') return
@@ -284,18 +450,34 @@ async function executeMission(missionId: string): Promise<void> {
   await emit('mission.started', { id: missionId, title: mission.title }, { businessId: business.id, actor: 'orchestrator' })
 
   const tasks = await db().task.findMany({ where: { missionId }, orderBy: { order: 'asc' } })
-  const outputs: { title: string, agent: string, output: string }[] = tasks.filter(t => t.status === 'done').map(t => ({ title: t.title, agent: t.agentSlug, output: t.output }))
+  const outputs: Output[] = tasks.filter(t => t.status === 'done').map(t => ({ title: t.title, agent: t.agentSlug, output: t.output }))
 
   for (const [index, task] of tasks.entries()) {
-    if (task.status === 'done') continue
+    if (task.status === 'done' || task.status === 'skipped') continue
     // L'utilisateur peut annuler pendant l'exécution.
     const current = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
     if (current.status === 'cancelled') return
 
+    // Pause avant l'étape : la mission attend la validation de l'utilisateur.
+    if (task.gate && index > 0 && !(await passGate(business, mission, task, index, outputs))) return
+
+    // Condition sur les résultats précédents : l'orchestrateur la vérifie maintenant.
+    if (task.condition) {
+      const verdict = await checkCondition(business, mission, task, outputs)
+      if (verdict && !verdict.met) {
+        const reason = verdict.reason.trim() || tl(lang, 'orchestrator.conditionNotMet')
+        await db().task.update({ where: { id: task.id }, data: { status: 'skipped', output: reason } })
+        await emit('task.skipped', { id: task.id, title: task.title, reason, missionId }, { businessId: business.id, actor: 'orchestrator' })
+        await announce(business.id, mission.conversationId, 'notice', tl(lang, 'orchestrator.stepSkipped', { step: task.title, reason }), { missionId })
+        continue
+      }
+      if (!verdict) await announce(business.id, mission.conversationId, 'notice', tl(lang, 'orchestrator.conditionUnchecked', { step: task.title }), { missionId })
+    }
+
     await db().task.update({ where: { id: task.id }, data: { status: 'in_progress' } })
     await emit('task.started', { id: task.id, title: task.title, agent: task.agentSlug, missionId }, { businessId: business.id, actor: `agent:${task.agentSlug}` })
 
-    const result = await runAgent(stepOptions(business.id, mission, task, outputs))
+    const result = await runAgent(stepOptions(business.id, mission, task, outputs, await checkpointNotes(missionId)))
       .catch((error: any) => ({ status: 'failed' as const, output: '', error: error?.message ?? String(error), effects: [], toolsCalled: [], runId: '', cost: 0 }))
 
     if (result.status === 'failed') {
@@ -314,7 +496,8 @@ async function executeMission(missionId: string): Promise<void> {
   }
 
   // ── Supervision : contrôle qualité et consolidation par l'orchestrateur ──
-  const done = await db().task.findMany({ where: { missionId }, orderBy: { order: 'asc' } })
+  const all = await db().task.findMany({ where: { missionId }, orderBy: { order: 'asc' } })
+  const done = all.filter(task => task.status === 'done')
   const pending = await db().approval.count({ where: { missionId, status: 'pending' } })
   const consolidation = await runAgent({
     businessId: business.id,
@@ -326,7 +509,9 @@ async function executeMission(missionId: string): Promise<void> {
     task: [
       `The mission "${mission.title}" is complete. Objective: ${mission.objective}`,
       'Here are the deliverables of each step.',
-      ...done.map((t, i) => `## Step ${i + 1} — ${t.title}\n(task id: ${t.id} · agent: ${t.agentSlug})\n\n${t.output.slice(0, 6000)}`),
+      ...all.map((t, i) => t.status === 'skipped'
+        ? `## Step ${i + 1} — ${t.title}\nSkipped: its condition was not met (${t.output.slice(0, 300)}).`
+        : `## Step ${i + 1} — ${t.title}\n(task id: ${t.id} · agent: ${t.agentSlug})\n\n${t.output.slice(0, 6000)}`),
       pending ? `${pending} item(s) are awaiting the user's approval.` : '',
       'Expected work: 1) assess each step with step_review (score 1 to 5 against the quality criteria: accuracy, usefulness, consistency with the memory); 2) save durable facts and create useful follow-up tasks; 3) write a short summary for the user: key results, priorities, what awaits their approval, recommended next actions.',
     ].filter(Boolean).join('\n\n'),
@@ -382,7 +567,7 @@ async function situation(businessId: string, language: string): Promise<string> 
     db().question.findMany({ where: { businessId, status: 'open' }, orderBy: { priority: 'asc' }, take: 6 }),
     db().task.count({ where: { businessId, status: { in: ['todo', 'in_progress'] } } }),
     db().approval.count({ where: { businessId, status: 'pending' } }),
-    db().mission.findMany({ where: { businessId, status: { in: ['proposed', 'running', 'approved'] } }, take: 5 }),
+    db().mission.findMany({ where: { businessId, status: { in: ['proposed', 'running', 'approved', 'waiting'] } }, take: 5 }),
   ])
   const usable = (await listWorkflows(businessId)).filter(w => w.available)
 
@@ -468,6 +653,8 @@ function missionProposeTool(conversationId: string | null): ToolImpl {
         task: z.string().describe('Precise, self-contained instruction for the agent'),
         expected: z.string().optional().describe('Shape of the expected result'),
         why: z.string().describe('Why this agent (and skill) for this step'),
+        gate: z.boolean().optional().describe('Pause the mission before this step until the user has reviewed the previous results and agreed to continue. Only when the user asks for it or when the next step depends on a choice they should make.'),
+        condition: z.string().optional().describe('Run this step only if this condition about the previous results holds (checked just before the step), e.g. "at least one qualified prospect was found". Leave empty for a step that always runs.'),
       })).min(1),
     }),
     async run(input, ctx) {
@@ -697,6 +884,7 @@ export async function draftWorkflow(businessId: string, description: string) {
       '- 2 to 6 steps, in execution order. Each step is done by one agent of the team and receives the deliverables of the previous steps.',
       '- For each step: a short title, the agent, the most relevant skill if any, the task written as instructions to the agent, the expected result and why this agent.',
       '- Parameters: only what changes from one launch to the next (a segment, a product, a theme). Use them in the texts as {{key}} (lowercase keys). Mark a parameter required only when the workflow cannot work without it.',
+      '- Execution control, only when the description asks for it: gate: true on a step makes the mission wait for the user\'s approval before that step (never on the first step); when makes a step conditional, either on a parameter ({"type":"param","param":"key","op":"filled"|"empty"|"equals","value":"…"}) or on the previous results ({"type":"result","text":"at least one prospect was found"}).',
       '- Deliverables: what the user gets at the end, in a few words each.',
       `- Agents of the team: ${agents.map(a => `${a.slug} (${a.mission.slice(0, 90)})`).join('; ')}.`,
       `- Skills: ${skills.map(s => `${s.slug} (${s.description.slice(0, 60)})`).join('; ')}.`,
@@ -715,7 +903,23 @@ export async function draftWorkflow(businessId: string, description: string) {
         description: z.string().default(''),
         objective: z.string().default(''),
         params: z.array(z.object({ key: z.string(), label: z.string(), required: z.boolean().default(false) })).default([]),
-        steps: z.array(z.object({ title: z.string(), agent: z.string(), skill: z.string().default(''), task: z.string(), expected: z.string().default(''), why: z.string().default('') })).min(1),
+        steps: z.array(z.object({
+          title: z.string(),
+          agent: z.string(),
+          skill: z.string().default(''),
+          task: z.string(),
+          expected: z.string().default(''),
+          why: z.string().default(''),
+          gate: z.boolean().optional(),
+          // Objet à plat (pas d'anyOf) : accepté par tous les fournisseurs.
+          when: z.object({
+            type: z.enum(['param', 'result']),
+            param: z.string().optional(),
+            op: z.enum(['filled', 'empty', 'equals']).optional(),
+            value: z.string().optional(),
+            text: z.string().optional(),
+          }).optional(),
+        })).min(1),
         deliverables: z.array(z.string()).default([]),
       }),
       async run(input) {

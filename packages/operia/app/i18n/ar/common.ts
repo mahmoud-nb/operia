@@ -69,6 +69,7 @@ export default {
     open: 'مفتوح',
     enabled: 'نشط',
     inactive: 'غير نشط',
+    waiting: 'بانتظارك',
   },
   purpose: {
     agent_step: 'خطوة مهمة',
@@ -80,6 +81,7 @@ export default {
     advisor_review: 'مراجعة استراتيجية',
     agent_improve: 'مراجعة وكيل',
     orchestrator_advice: 'رأي المنسّق',
+    mission_condition: 'التحقق من شرط',
   },
   events: {
     run_fallback: 'التبديل إلى نموذج آخر',
@@ -102,9 +104,12 @@ export default {
     mission_failed: 'فشلت المهمة',
     mission_cancelled: 'أُلغيت المهمة',
     mission_updated: 'عُدّلت الخطة',
+    mission_waiting: 'مهمة بانتظار موافقتك',
+    mission_resumed: 'استؤنفت المهمة',
     task_started: 'بدأت الخطوة',
     task_completed: 'أُنجزت المهمة',
     task_failed: 'فشلت الخطوة',
+    task_skipped: 'تم تخطي الخطوة',
     task_created: 'أُنشئت مهمة',
     task_updated: 'عُدّلت مهمة',
     approval_requested: 'طُلبت موافقة',
@@ -175,6 +180,7 @@ export default {
     decision: 'قرار',
     system: 'تطوير النظام',
     tool: 'إجراء عبر موصّل',
+    checkpoint: 'نقطة تحقق',
   },
   entityTypes: {
     product: { label: 'منتج', plural: 'المنتجات' },
@@ -222,6 +228,7 @@ export default {
     context_incomplete: 'سياق غير مكتمل',
     schedule_daily: 'جدولة يومية',
     schedule_weekly: 'جدولة أسبوعية',
+    mission_waiting: 'مهمة بانتظار موافقتك',
   },
   hookActions: {
     advisor_scan: { label: 'تحليل السياق', description: 'يعيد تشغيل مستشار الأعمال: المعلومات الناقصة، المخاطر، الفرص.' },

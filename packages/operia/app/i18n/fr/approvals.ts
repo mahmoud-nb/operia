@@ -7,6 +7,17 @@ export default {
     tabs: { pending: 'En attente', todo: 'Validé, à réaliser', results: 'Résultats', history: 'Historique' },
     reasonRequired: "Indiquez la raison du refus : elle sert à améliorer l'agent.",
     toast: { approve: 'Validé.', reject: 'Refusé : le retour est enregistré.', manual_done: 'Marqué comme réalisé.' },
+    checkpoint: {
+      continue: 'Continuer la mission',
+      stop: 'Arrêter la mission',
+      continued: 'Mission reprise.',
+      stopped: 'Mission arrêtée.',
+      next: 'Étape suivante : {step}',
+      deliverables: 'Livrables obtenus',
+      noteLabel: 'Consigne pour la suite (facultatif)',
+      notePlaceholder: 'Exemple : se concentrer sur les deux prospects les plus prometteurs',
+      openMission: 'Ouvrir la mission',
+    },
     results: {
       intro: 'Les résultats réels des publications et des emails réalisés, saisis quelques jours plus tard. Ils alimentent les conseils, la révision des agents et le contexte de chaque agent : les améliorations reposent sur des faits.',
       empty: 'Aucun résultat à mesurer pour l’instant',

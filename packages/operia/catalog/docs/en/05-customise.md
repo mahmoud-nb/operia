@@ -31,6 +31,7 @@ A workflow is a standard mission plan, instantiated **without calling the model*
 - **Live checks**: missing agent or instructions, unknown parameter, disabled agent or skill… Errors block the save; warnings point out what to check.
 - **Preview**: the plan as it will be proposed, with sample values.
 - **Launch**: by hand, by the orchestrator (which sees your workflows), or by an automation added from the editor (an event or a schedule).
+- **Execution control**: a step can wait for your approval before it starts. The mission then pauses: you review the deliverables so far, then continue (with an instruction for the next steps if needed) or stop it. A step can also run only under a condition, depending on a parameter (decided at launch) or on the results of the previous steps (checked by the orchestrator just before the step). In the flow, the pause shows on the link before the step, and a conditional step has a dashed outline.
 - **Describe it to the orchestrator**: write in a sentence what the workflow should achieve; the orchestrator drafts the steps with your agents, and you adjust them before saving.
 
 A catalogue workflow you change becomes your own version, with the same identifier: the automations that launch it keep working, and you can go back to the catalogue version at any time. You can also duplicate a workflow, hide it (it is no longer proposed or launched) or delete the ones you created.

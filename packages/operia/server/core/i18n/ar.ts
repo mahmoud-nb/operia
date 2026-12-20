@@ -121,6 +121,7 @@ export default {
     draftTitle: 'مسودة سير عمل',
     draftFailed: 'لم يتمكن المنسّق من صياغة سير العمل. أعد المحاولة، أو ابدأ بسير عمل فارغ.',
     noDraft: 'لم يقترح المنسّق سير عمل. أعد صياغة الوصف وحاول مجددًا.',
+    allSkipped: 'لا توجد خطوة للتنفيذ بهذه المعاملات: كل خطوة مرتبطة بمعامل لم يتحقق شرطه.',
   },
   updates: {
     manualOnly: 'لا يمكن لـ Operia تثبيت نفسه هنا: شغّل الأمر المعروض في الإعدادات › مساحة العمل.',
@@ -228,6 +229,7 @@ export default {
     outcome_recorded: 'تسجيل نتيجة',
     prospect_converted: 'عميل محتمل أصبح عميلًا',
     goal_achieved: 'تحقيق هدف',
+    mission_waiting: 'مهمة بانتظار موافقتك',
   },
   hookActions: {
     advisor_scan: 'تحليل السياق',
@@ -386,6 +388,19 @@ export default {
     escalationReason: 'أُعيدت الخطوة بنموذج أقوى: حصلت النتيجة السابقة على {score}/5 مع {model}.',
     escalated: 'أُعيدت الخطوة «{step}» (التقييم {score}/5 مع {from}) باستخدام {to}.',
     escalatedSummary: 'خطوات أُعيدت بنموذج أقوى: {steps}.',
+    stepsLeftOut: 'خطوات لم تُدرج (شرط على معامل): {steps}.',
+    notWaiting: 'هذه المهمة لا تنتظر موافقتك.',
+    checkpointTitle: 'متابعة «{mission}»: الخطوة «{step}»',
+    checkpointSummary: 'الخطوات المكتملة: {done}. راجع المخرجات، ثم تابع إلى الخطوة {n} «{step}» أو أوقف المهمة.',
+    checkpointNothing: 'لا توجد مخرجات بعد: تم تخطي الخطوات السابقة.',
+    waiting: 'المهمة «{mission}» متوقفة مؤقتًا قبل الخطوة «{step}»: راجع المخرجات، ثم تابع أو أوقفها.',
+    checkpointResumed: 'استؤنفت المهمة.',
+    checkpointCancelled: 'أُلغيت المهمة أثناء التوقف المؤقت.',
+    missionStoppedByUser: 'أُوقفت المهمة «{mission}» بطلب منك قبل الخطوة «{step}».',
+    conditionTitle: 'شرط الخطوة «{step}»',
+    conditionNotMet: 'الشرط غير متحقق.',
+    stepSkipped: 'تم تخطي الخطوة «{step}»: {reason}',
+    conditionUnchecked: 'تعذّر التحقق من شرط الخطوة «{step}»: ستُنفَّذ الخطوة.',
   },
   advice: {
     runApproval: 'رأي في «{title}»',
@@ -582,6 +597,11 @@ export default {
     },
   },
   sim: {
+    condition: {
+      met: 'الشرط متحقق (محاكاة): «{condition}».',
+      notMet: 'الشرط غير متحقق (محاكاة): «{condition}».',
+      done: 'تم التحقق من الشرط.',
+    },
     draft: {
       title: 'سير عمل: {topic}',
       description: 'مسودة أُعدّت انطلاقًا من وصفك (وضع المحاكاة).',

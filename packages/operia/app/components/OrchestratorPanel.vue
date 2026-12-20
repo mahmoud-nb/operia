@@ -251,7 +251,7 @@ const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', r
               <p v-if="item.kind === 'todo' && item.failed" class="mt-1 line-clamp-2 text-xs text-red-600 dark:text-red-400" dir="auto">{{ item.detail }}</p>
 
               <!-- Avis de l'orchestrateur (validations et questions) -->
-              <div v-if="item.kind === 'approval' || item.kind === 'question'" class="mt-2 rounded-lg px-2.5 py-2" style="background: var(--surface-2)">
+              <div v-if="(item.kind === 'approval' && item.type !== 'checkpoint') || item.kind === 'question'" class="mt-2 rounded-lg px-2.5 py-2" style="background: var(--surface-2)">
                 <template v-if="item.advice?.status === 'ready'">
                   <div class="flex items-center gap-1.5">
                     <Sparkles class="size-3.5 text-brand-500" />

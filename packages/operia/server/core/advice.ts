@@ -239,6 +239,8 @@ export async function startAdvice(): Promise<void> {
   onEvent(async (event) => {
     if (!event.businessId) return
     const subject: Subject | null = event.type === 'approval.requested' ? 'approval' : event.type === 'question.asked' ? 'question' : null
+    // Point de validation d'une mission : rien ne sort du système, la décision revient à l'utilisateur.
+    if (event.payload.type === 'checkpoint') return
     if (!subject || !(await adviceAuto())) return
     await requestAdvice(event.businessId, subject, String(event.payload.id ?? '')).catch(() => null)
   })

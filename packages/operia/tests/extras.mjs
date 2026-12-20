@@ -376,6 +376,89 @@ await api('DELETE', `/connectors/${slug}`)
   if (!draft.workflow.steps.length || draft.issues.some(i => i.level === 'error')) throw new Error(`brouillon : ${JSON.stringify(draft)}`)
   if ((await api('GET', '/workflows?all=1')).some(w => w.title === draft.workflow.title)) throw new Error('brouillon enregistré à tort')
   ok('workflow : brouillon de l’orchestrateur', { title: draft.workflow.title, steps: draft.workflow.steps.map(s => s.agent), params: draft.workflow.params.map(p => p.key) })
+
+  // Contrôle de l'exécution : pause avant une étape, conditions sur un paramètre et sur le résultat.
+  const third = team[2] ?? first
+  const waitStatus = async (missionId, statuses) => {
+    for (let i = 0; i < 40; i++) {
+      await sleep(500)
+      const m = await api('GET', `/missions/${missionId}`)
+      if (statuses.includes(m.status)) return m
+    }
+    throw new Error(`mission ${missionId} : statut attendu ${statuses}`)
+  }
+  const control = await api('POST', '/workflows/validate', { workflow: {
+    title: 'Contrôle',
+    params: [{ key: 'offre', label: 'Offre' }, { key: 'segment', label: 'Segment', required: true }],
+    steps: [
+      { title: 'A', agent: first.slug, task: 'Tâche A {{segment}}', when: { type: 'result', text: 'quelque chose' } },
+      { title: 'B', agent: second.slug, task: 'Tâche B', when: { type: 'param', param: 'inconnu', op: 'filled' } },
+      { title: 'C', agent: third.slug, task: 'Tâche C', when: { type: 'param', param: 'offre', op: 'equals' } },
+      { title: 'D', agent: first.slug, task: 'Tâche D', when: { type: 'param', param: 'segment', op: 'empty' } },
+    ],
+  } })
+  const controlCodes = control.issues.map(i => i.code)
+  if (!['conditionFirst', 'conditionParam', 'conditionValue', 'conditionNever'].every(c => controlCodes.includes(c))) throw new Error(`vérification du contrôle : ${controlCodes}`)
+  ok('contrôle de l’exécution : vérification', controlCodes.filter(c => c.startsWith('condition')))
+
+  const controlled = await api('POST', '/workflows', { workflow: {
+    title: 'Prospection contrôlée',
+    objective: 'Trouver des prospects dans le segment {{segment}}',
+    params: [{ key: 'segment', label: 'Segment', required: true }, { key: 'offre', label: 'Offre à proposer' }],
+    steps: [
+      { title: 'Rechercher', agent: first.slug, task: 'Cherche des prospects dans le segment {{segment}}.', gate: true },
+      { title: 'Qualifier', agent: second.slug, task: 'Qualifie les prospects trouvés.', gate: true },
+      { title: 'Proposer l’offre', agent: third.slug, task: 'Prépare une approche pour {{offre}}.', when: { type: 'param', param: 'offre', op: 'filled' } },
+      { title: 'Relancer', agent: first.slug, task: 'Prépare une relance.', when: { type: 'result', text: 'aucun prospect n’a répondu' } },
+      { title: 'Synthèse', agent: second.slug, task: 'Résume la mission pour {{segment}}.', when: { type: 'result', text: 'au moins un prospect a été qualifié' } },
+    ],
+  } })
+  const cw = controlled.workflow
+  if (cw.steps[0].gate || cw.steps[1].gate !== true || cw.steps[2].when?.op !== 'filled' || cw.steps[4].when?.type !== 'result') throw new Error(`contrôle enregistré : ${JSON.stringify(cw.steps)}`)
+
+  // Lancement automatique : l'étape « Proposer l'offre » sort du plan (offre vide), la pause tient quand même.
+  const run1 = await api('POST', `/workflows/${cw.id}/start`, { params: { segment: 'imprimerie' }, autoApprove: true })
+  const paused = await waitStatus(run1.id, ['waiting', 'done', 'failed'])
+  const checkpoint = paused.approvals.find(a => a.type === 'checkpoint')
+  if (paused.status !== 'waiting' || paused.tasks.length !== 4 || paused.tasks.map(t => t.status).join() !== 'done,waiting,todo,todo' || checkpoint?.status !== 'pending') {
+    throw new Error(`pause : ${JSON.stringify({ status: paused.status, tasks: paused.tasks.map(t => `${t.title}:${t.status}`), checkpoint })}`)
+  }
+  if (!paused.rationale.includes('Proposer l’offre') || !checkpoint.payload.content.includes('Rechercher') || checkpoint.payload.next !== 'Qualifier') throw new Error(`point de validation : ${JSON.stringify({ rationale: paused.rationale, payload: checkpoint.payload })}`)
+  const inbox = await api('GET', '/inbox')
+  if (!inbox.items.some(item => item.kind === 'approval' && item.type === 'checkpoint' && item.conversationId === paused.conversationId)) throw new Error('point de validation absent de la boîte de réception')
+  ok('contrôle : mission en pause avant « Qualifier »', { tasks: paused.tasks.map(t => `${t.title}:${t.status}`), leftOut: 'Proposer l’offre' })
+
+  // Reprise avec une consigne : transmise aux étapes suivantes ; conditions jugées par l'orchestrateur.
+  const guidance = 'Ne garder que les PME de plus de 20 salariés.'
+  const resumed = await api('POST', `/missions/${run1.id}/continue`, { note: guidance })
+  if (!['approved', 'running', 'done'].includes(resumed.status)) throw new Error(`reprise : ${resumed.status}`)
+  const finished = await waitMission(run1.id)
+  const statuses = finished.tasks.map(t => t.status).join()
+  const qualify = finished.runs.find(r => r.taskId === finished.tasks[1].id && r.purpose === 'agent.step')
+  const checks = finished.runs.filter(r => r.purpose === 'mission.condition')
+  const passedCheckpoint = finished.approvals.find(a => a.type === 'checkpoint')
+  if (finished.status !== 'done' || statuses !== 'done,done,skipped,done' || !finished.tasks[2].output || checks.length !== 2) {
+    throw new Error(`conditions : ${JSON.stringify({ status: finished.status, statuses, skipped: finished.tasks[2].output, checks: checks.length })}`)
+  }
+  if (!qualify?.input.includes(guidance) || passedCheckpoint.status !== 'executed' || passedCheckpoint.note !== guidance) throw new Error(`consigne : ${JSON.stringify({ input: qualify?.input, checkpoint: passedCheckpoint })}`)
+  const again = await api('POST', `/missions/${run1.id}/continue`, {}).catch(e => e.message)
+  if (!/400/.test(again)) throw new Error('reprise d’une mission qui n’attend pas')
+  ok('contrôle : reprise, consigne transmise, condition non remplie ignorée', { statuses, skipped: finished.tasks[2].output.slice(0, 60) })
+
+  // Arrêt depuis la page Validations (refus du point de validation), puis annulation pendant une pause.
+  const run2 = await api('POST', `/workflows/${cw.id}/start`, { params: { segment: 'agences', offre: 'audit' }, autoApprove: true })
+  const paused2 = await waitStatus(run2.id, ['waiting', 'done', 'failed'])
+  if (paused2.tasks.length !== 5) throw new Error(`offre renseignée : ${paused2.tasks.length} étapes`)
+  await api('POST', `/approvals/${paused2.approvals.find(a => a.type === 'checkpoint').id}/decide`, { action: 'reject', note: '' })
+  const stopped = await api('GET', `/missions/${run2.id}`)
+  if (stopped.status !== 'cancelled' || stopped.tasks.slice(1).some(t => t.status !== 'cancelled')) throw new Error(`arrêt : ${JSON.stringify({ status: stopped.status, tasks: stopped.tasks.map(t => t.status) })}`)
+  const run3 = await api('POST', `/workflows/${cw.id}/start`, { params: { segment: 'artisans' }, autoApprove: true })
+  await waitStatus(run3.id, ['waiting'])
+  await api('POST', `/missions/${run3.id}/cancel`)
+  const cancelled = await api('GET', `/missions/${run3.id}`)
+  if (cancelled.approvals.find(a => a.type === 'checkpoint')?.status !== 'rejected' || cancelled.tasks.some(t => t.status === 'waiting')) throw new Error('annulation pendant la pause')
+  ok('contrôle : arrêt au point de validation et annulation pendant la pause', { stopped: stopped.status, cancelled: cancelled.status })
+  await api('DELETE', `/workflows/${cw.id}`)
 }
 
 // Recherche dans la mémoire : index d'extraits (vectoriseur local en simulation) et recherche hybride

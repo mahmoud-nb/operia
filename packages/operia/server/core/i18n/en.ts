@@ -120,6 +120,7 @@ export default {
     draftTitle: 'Workflow draft',
     draftFailed: 'The orchestrator could not draft the workflow. Try again, or start from a blank workflow.',
     noDraft: 'The orchestrator did not propose a workflow. Rephrase the description and try again.',
+    allSkipped: 'No step left to run with these parameters: every step depends on a parameter whose condition is not met.',
   },
   updates: {
     manualOnly: 'Operia cannot install itself here: run the command shown in Settings › Workspace.',
@@ -227,6 +228,7 @@ export default {
     outcome_recorded: 'Result recorded',
     prospect_converted: 'Prospect became a customer',
     goal_achieved: 'Goal achieved',
+    mission_waiting: 'Mission waiting for your approval',
   },
   hookActions: {
     advisor_scan: 'Analyse the context',
@@ -385,6 +387,19 @@ export default {
     escalationReason: 'Step redone with a more powerful model: the previous result was scored {score}/5 with {model}.',
     escalated: 'The step "{step}" (scored {score}/5 with {from}) was redone with {to}.',
     escalatedSummary: 'Steps redone with a more powerful model: {steps}.',
+    stepsLeftOut: 'Steps left out (condition on a parameter): {steps}.',
+    notWaiting: 'This mission is not waiting for your approval.',
+    checkpointTitle: 'Continue “{mission}”: step “{step}”',
+    checkpointSummary: 'Steps completed: {done}. Review the deliverables, then continue to step {n} “{step}” or stop the mission.',
+    checkpointNothing: 'No deliverable yet: the previous steps were skipped.',
+    waiting: 'The mission “{mission}” is paused before the step “{step}”: review the deliverables, then continue or stop it.',
+    checkpointResumed: 'Mission resumed.',
+    checkpointCancelled: 'Mission cancelled during the pause.',
+    missionStoppedByUser: 'Mission “{mission}” stopped at your request before the step “{step}”.',
+    conditionTitle: 'Condition of the step “{step}”',
+    conditionNotMet: 'Condition not met.',
+    stepSkipped: 'Step “{step}” skipped: {reason}',
+    conditionUnchecked: 'The condition of the step “{step}” could not be checked: the step runs.',
   },
   advice: {
     runApproval: 'Opinion on "{title}"',
@@ -581,6 +596,11 @@ export default {
     },
   },
   sim: {
+    condition: {
+      met: 'Condition met (simulation): “{condition}”.',
+      notMet: 'Condition not met (simulation): “{condition}”.',
+      done: 'Condition checked.',
+    },
     draft: {
       title: 'Workflow: {topic}',
       description: 'Draft prepared from your description (simulation mode).',
