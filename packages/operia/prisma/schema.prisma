@@ -582,7 +582,7 @@ model EventLog {
 // ───────────── Espace de travail (commun à tous les business) ─────────────
 
 model Provider {
-  id        String   @id // anthropic | openai | google | mistral | groq | openrouter | ollama | simulation
+  id        String   @id // anthropic | openai | google | mistral | groq | openrouter | opencode | ollama | simulation
   name      String
   kind      String // anthropic | openai-compat | simulation
   baseUrl   String   @default("")

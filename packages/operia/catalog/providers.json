@@ -221,6 +221,34 @@
     "models": []
   },
   {
+    "id": "opencode",
+    "name": {
+      "en": "OpenCode Zen",
+      "fr": "OpenCode Zen",
+      "ar": "OpenCode Zen"
+    },
+    "kind": "openai-compat",
+    "baseUrl": "https://opencode.ai/inference/openai/v1",
+    "envKey": "OPENCODE_API_KEY",
+    "note": {
+      "en": "Key from the OpenCode console. Big Pickle is free for a limited time; during that period, the data sent may be used to improve the model.",
+      "fr": "Clé à créer dans la console OpenCode. Big Pickle est gratuit pour une durée limitée ; pendant cette période, les données envoyées peuvent servir à améliorer le modèle.",
+      "ar": "يُنشأ المفتاح من لوحة تحكم OpenCode. ‏Big Pickle مجاني لفترة محدودة؛ وخلالها قد تُستخدم البيانات المرسلة لتحسين النموذج."
+    },
+    "models": [
+      {
+        "id": "big-pickle",
+        "label": "Big Pickle",
+        "tier": "balanced",
+        "in": 0,
+        "out": 0,
+        "cacheRead": 0,
+        "context": 200000
+      }
+    ],
+    "pricesAsOf": "2026-12-21"
+  },
+  {
     "id": "voyage",
     "name": {
       "en": "Voyage AI (embeddings)",

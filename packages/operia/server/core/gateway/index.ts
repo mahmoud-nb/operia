@@ -17,7 +17,7 @@ import { GatewayError } from './types'
 export type Tier = 'reasoning' | 'balanced' | 'fast'
 export const TIERS: Tier[] = ['reasoning', 'balanced', 'fast']
 
-export const PRIORITY = ['anthropic', 'openai', 'google', 'mistral', 'deepseek', 'groq', 'openrouter', 'voyage', 'ollama', 'custom', 'simulation']
+export const PRIORITY = ['anthropic', 'openai', 'google', 'mistral', 'deepseek', 'groq', 'openrouter', 'opencode', 'voyage', 'ollama', 'custom', 'simulation']
 
 
 /** Crée les fournisseurs du catalogue au premier démarrage, et met à jour les modèles connus. */
