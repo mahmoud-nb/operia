@@ -527,7 +527,36 @@ async function detect(businessId: string): Promise<Finding[]> {
   return findings
 }
 
-export async function scan(businessId: string): Promise<{ created: number, resolved: number }> {
+interface ScanResult { created: number, resolved: number }
+
+// Une seule analyse à la fois par business : deux passages simultanés créeraient deux fois le même conseil.
+const running = new Map<string, Promise<ScanResult>>()
+const waiting = new Map<string, Promise<ScanResult>>()
+
+/**
+ * Analyse le business. Une demande reçue pendant un passage attend le suivant, qui tient
+ * compte de ce qui vient de changer ; les demandes en attente partagent ce même passage.
+ */
+export function scan(businessId: string): Promise<ScanResult> {
+  const queued = waiting.get(businessId)
+  if (queued) return queued
+  const current = running.get(businessId)
+  if (!current) return start(businessId)
+  const next = current.catch(() => null).then(() => {
+    waiting.delete(businessId)
+    return start(businessId)
+  })
+  waiting.set(businessId, next)
+  return next
+}
+
+function start(businessId: string): Promise<ScanResult> {
+  const pass = analyse(businessId).finally(() => running.delete(businessId))
+  running.set(businessId, pass)
+  return pass
+}
+
+async function analyse(businessId: string): Promise<ScanResult> {
   const findings = await detect(businessId)
   const existing = await db().insight.findMany({ where: { businessId, origin: 'advisor' } })
   let created = 0

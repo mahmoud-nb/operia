@@ -58,6 +58,22 @@ const jiti = createJiti(import.meta.url)
   ok('règles : objectifs qui demandent de la prospection')
 }
 
+// ── Conseils : des analyses simultanées ne se gênent pas ──
+{
+  // Business tout neuf : aucun conseil n'existe encore, chaque analyse veut donc créer les mêmes.
+  const fresh = await api('POST', '/businesses', { name: 'Analyses Test', activity: 'Atelier de réparation de vélos à Lille.', language: 'fr', template: 'local' })
+  business = fresh.id
+  const scans = await Promise.allSettled(Array.from({ length: 8 }, () => api('POST', '/advisor/scan')))
+  const failed = scans.filter(s => s.status === 'rejected').map(s => s.reason.message)
+  check(!failed.length, 'analyses simultanées en erreur', failed)
+  const advice = (await api('GET', '/insights')).filter(i => i.origin === 'advisor')
+  const created = scans.map(s => s.value.created)
+  check(advice.length > 0 && created.filter(Boolean).length <= 1, 'conseils en double ou manquants', { created, found: advice.length })
+  ok('conseils : huit analyses en même temps, chaque conseil créé une seule fois', advice.length)
+  await api('DELETE', `/business?confirm=${fresh.code}`)
+  business = ''
+}
+
 // ── Agents proposés d'après l'objectif ──
 const PROSPECTING = ['lead-researcher', 'account-analyst', 'prospecting-agent']
 const team = async () => (await api('GET', '/onboarding/config')).agents
