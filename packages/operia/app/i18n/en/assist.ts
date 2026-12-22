@@ -10,7 +10,8 @@ export default {
     waitingShort: 'To do',
     waitingTitle: 'What is waiting for you',
     orchestrator: 'Orchestrator',
-    orchestratorTitle: 'Open the orchestrator ({mod} + J)',
+    help: 'Help',
+    helpTitle: 'Help on this page and documentation',
     activity: {
       title: 'In progress',
       busy: 'Nothing in progress | {n} in progress | {n} in progress',
@@ -23,11 +24,11 @@ export default {
       starting: 'Starting…',
       seconds: '{n} s',
       minutes: '{n} min',
-      open: 'Open the activity centre',
+      open: 'See the full history',
     },
     palette: {
-      title: 'Command palette',
-      placeholder: 'Go to a page, run an action or ask the orchestrator…',
+      title: 'Search',
+      placeholder: 'What are you looking for? “price”, “publish”, “results”… or a question',
       page: 'Page',
       action: 'Action',
       orchestrator: 'Orchestrator',
@@ -100,6 +101,8 @@ export default {
     },
     guide: {
       onThisPage: 'On this page',
+      openDocs: 'Open the documentation',
+      titles: { workflows: 'Workflows', architecture: 'Organisation chart' },
       askMe: 'Ask me',
       advice: 'My advice right now',
       shortcuts: 'Shortcuts',
@@ -107,82 +110,62 @@ export default {
       shortcutPanel: 'Open or close the orchestrator',
       pages: {
         dashboard: {
-          title: 'Dashboard',
           text: 'The state of your business at a glance: indicators, work plan, goals and what is waiting for you.',
           prompts: ['What should I focus on this week?', 'Summarise where my business stands.', 'Which indicator should I improve first?'],
         },
         chat: {
-          title: 'Conversation with the orchestrator',
           text: 'Describe a need in your own words. I propose a plan, you validate it, then the agents get to work.',
           prompts: ['Find me new customers.', 'Prepare LinkedIn posts for this week.', 'Analyse my competitors.'],
         },
         approvals: {
-          title: 'Approvals',
-          text: 'Nothing leaves the system without your approval. Each item comes with my advice: a recommendation, points to check and, if useful, an improved version.',
+          text: 'Nothing goes out without your approval. Review, approve, publish, then note the results a few days later. My opinion comes with each item.',
           prompts: ['Which approval is the most urgent?', 'How can I make my posts more effective?', 'Which results should I record first?'],
         },
         activity: {
-          title: 'Activity centre',
-          text: 'Everything the agents do, live: missions, steps, tools called and results.',
+          text: 'What the agents did, what it cost, and the decisions made. Finished studies and reports can be read again in their missions.',
           prompts: ['What did the agents do today?', 'Has a mission failed recently?', 'Which agent works best?'],
         },
         tasks: {
-          title: 'Roadmap and tasks',
           text: 'Your work plan: what to do now, next and later, by you or by an agent.',
           prompts: ['Which task should I do first?', 'Break my next goal into tasks.', 'Which tasks can an agent do for me?'],
         },
         pipeline: {
-          title: 'Sales pipeline',
           text: 'Your prospects from first contact to signature, with the advised next step for each one.',
           prompts: ['Which prospects should I follow up?', 'Prepare a follow-up for my hottest prospect.', 'How can I improve my reply rate?'],
         },
         advisor: {
-          title: 'Advice',
           text: 'What I notice by analysing your business: gaps, opportunities, risks and improvements, ranked by priority.',
           prompts: ['Run a strategic review.', 'What is my biggest risk right now?', 'Which opportunity should I seize first?'],
         },
         architecture: {
-          title: 'Architecture',
-          text: 'How your system is organised: the agents, their skills, the workflows and how they connect.',
+          text: 'Who does what in your team: the agents by department, their skills and what connects them.',
           prompts: ['Which agent is missing from my team?', 'Explain how the agents work together.', 'Which workflow should I use most?'],
         },
         memory: {
-          title: 'Memory',
-          text: 'What the system knows about your business. The more complete it is, the better the agents’ work. Answer the open questions here.',
+          text: 'What I know about your business: offer, prices, customers, competitors. The more complete it is, the better the agents work. Answer the open questions here.',
           prompts: ['What is missing in my memory?', 'Help me answer the open questions.', 'Summarise what you know about my customers.'],
         },
         agents: {
-          title: 'Agent Studio',
           text: 'Your team of agents: their mission, model, tools and ratings. You can adjust their instructions.',
           prompts: ['Which agent should be improved?', 'Do I need a new agent?', 'Which model suits each agent best?'],
         },
         automation: {
-          title: 'Automations',
           text: 'Rules that react to events and workflows that run on their own, always under your control.',
           prompts: ['What could I automate?', 'Suggest a weekly routine.', 'Which automation saves me the most time?'],
         },
         connectors: {
-          title: 'Connectors',
           text: 'The tools Operia can read or act on (with your approval): email, social networks, CRM, analytics…',
           prompts: ['Which connector should I set up first?', 'What would a CRM connector change?', 'How can results be read automatically?'],
         },
-        journal: {
-          title: 'Activity log',
-          text: 'Every run, its cost, the model used and the result: useful to understand and control spending.',
-          prompts: ['How much did the agents cost this week?', 'How can I reduce costs?', 'Which runs failed?'],
-        },
         docs: {
-          title: 'Documentation',
           text: 'The guides to get started and go further with Operia.',
           prompts: ['How do I get started with Operia?', 'How do approvals work?', 'How do I add an AI model?'],
         },
         settings: {
-          title: 'Settings',
           text: 'AI models, model routing, workspace, database and updates.',
           prompts: ['Which AI model should I choose?', 'How can I spend less on models?', 'How do I back up my data?'],
         },
         workflows: {
-          title: 'Workflows',
           text: 'Standard plans that the orchestrator reuses: steps, agents, parameters and deliverables.',
           prompts: ['Suggest a workflow for my business.', 'Which workflow fits my goals?', 'How do I create a workflow?'],
         },

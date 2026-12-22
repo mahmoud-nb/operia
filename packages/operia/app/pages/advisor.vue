@@ -66,7 +66,7 @@ useLive(['insights.', 'insight.'], load)
 
 <template>
   <div>
-    <PageHeader :title="t('advisor.title')" :subtitle="t('advisor.subtitle')">
+    <PageHeader :title="t('nav.advisor')" :subtitle="t('advisor.subtitle')">
       <button class="btn" @click="scan"><RefreshCw class="size-4" /> {{ t('advisor.rescan') }}</button>
       <button class="btn" :disabled="reviewing" @click="strategic"><Sparkles class="size-4" /> {{ reviewing ? t('advisor.reviewing') : t('advisor.review') }}</button>
     </PageHeader>

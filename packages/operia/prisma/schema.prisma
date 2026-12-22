@@ -360,6 +360,7 @@ model Approval {
   payload    Json     @default("{}")
   checks     Json     @default("[]") // vérifications effectuées avant présentation
   // pending | approved | rejected | executed | done_manually | failed
+  // revising (un agent prépare une nouvelle version) | revised (remplacé par sa nouvelle version)
   status     String   @default("pending")
   note       String   @default("")
   result     String   @default("")

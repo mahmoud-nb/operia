@@ -345,6 +345,19 @@ export async function simulationChat(req: ChatRequest): Promise<ChatResponse> {
       break
     }
 
+    case 'approval.revise': {
+      // Nouvelle version : la remarque est reportée dans le texte, avant sa conclusion.
+      if (first && has('revision_submit')) {
+        const parts = String(meta.content ?? '').split(/\n{2,}/)
+        const line = s('revise.line', { note: clip(String(meta.note ?? ''), 200) })
+        content = [call('revision_submit', { content: (parts.length > 1 ? [...parts.slice(0, -1), line, parts.at(-1)] : [line, ...parts]).join('\n\n'), changes: s('revise.changes', { note: clip(String(meta.note ?? ''), 200) }), checks: pack.checks })]
+      }
+      else {
+        content = [text(s('revise.done'))]
+      }
+      break
+    }
+
     case 'agent.improve': {
       if (first && has('agent_revision_save')) {
         content = [call('agent_revision_save', {

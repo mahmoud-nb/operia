@@ -34,6 +34,8 @@ export interface RunOptions {
   extraTools?: ToolImpl[]
   /** Restreint les outils à cette liste (appels à usage unique : extraction, activation…). */
   onlyTools?: string[]
+  /** Outils de l'agent retirés pour cet appel (remplacés par un outil de `extraTools`). */
+  withoutTools?: string[]
   /**
    * Recherche sur le web autorisée même si l'agent n'a pas ces outils : recherche
    * native du modèle quand il en dispose, sinon `web_search` (si configurée), et
@@ -82,7 +84,7 @@ export function languageRule(language: string): string {
  * tâche. Les appels à usage unique (extraction, intégration, activation) travaillent
  * sur un contenu fourni et n'en ont pas besoin.
  */
-const RETRIEVAL_PURPOSES = new Set(['agent.step', 'orchestrator.turn', 'advisor.review'])
+const RETRIEVAL_PURPOSES = new Set(['agent.step', 'approval.revise', 'orchestrator.turn', 'advisor.review'])
 
 
 function textOf(content: Block[]): string {
@@ -198,6 +200,7 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       // La recherche native reste permise quand l'appel demande explicitement une recherche.
       if (!opts.research) useNativeSearch = false
     }
+    if (opts.withoutTools) tools = tools.filter(tool => !opts.withoutTools!.includes(tool.name))
     const toolMap = new Map(tools.map(tool => [tool.name, tool]))
     const toolDefs: ToolDef[] = tools.map(tool => ({ name: tool.name, description: tool.description, schema: tool.rawSchema ?? jsonSchemaOf(tool.schema) }))
 

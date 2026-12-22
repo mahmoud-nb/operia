@@ -11,7 +11,7 @@ const CONCEPTS = [
 ]
 function fakeEmbedding(text) {
   const vector = Array.from({ length: 24 }, () => 0)
-  for (const word of text.toLowerCase().split(/[^a-z0-9à-ÿ]+/).filter(Boolean)) {
+  for (const word of text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)) {
     CONCEPTS.forEach((family, index) => { if (family.includes(word)) vector[index] += 3 })
     let h = 0
     for (const char of word) h = (h * 31 + char.charCodeAt(0)) >>> 0
@@ -75,7 +75,7 @@ const server = http.createServer((req, res) => {
     }
 
     if (url.endsWith('/chat/completions')) {
-      log.push({ api: 'openai', url, model: body.model, auth: req.headers.authorization, tools: (body.tools ?? []).map(t => t.function.name), roles: body.messages.map(m => m.role), max_tokens: body.max_tokens, max_completion_tokens: body.max_completion_tokens })
+      log.push({ api: 'openai', url, model: body.model, auth: req.headers.authorization, tools: (body.tools ?? []).map(t => t.function.name), roles: body.messages.map(m => m.role), results: body.messages.filter(m => m.role === 'system').map(m => String(m.content)).join('\n').match(/## Measured results of past actions[\s\S]*?(?=\n## |$)/)?.[0], max_tokens: body.max_tokens, max_completion_tokens: body.max_completion_tokens })
       // Modèle toujours en panne : sert à vérifier le repli automatique.
       if (body.model === 'fake-broken') {
         res.writeHead(503, { 'content-type': 'application/json' })
@@ -143,4 +143,5 @@ const server = http.createServer((req, res) => {
     res.end('not found')
   })
 })
-server.listen(4799, '127.0.0.1', () => console.log('faux LLM sur http://127.0.0.1:4799'))
+const PORT = Number(process.env.FAKE_LLM_PORT ?? 4799)
+server.listen(PORT, '127.0.0.1', () => console.log(`faux LLM sur http://127.0.0.1:${PORT}`))

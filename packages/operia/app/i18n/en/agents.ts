@@ -1,9 +1,8 @@
-// Agent Studio: list and agent profile.
+// Agent team: list and agent profile.
 export default {
   agents: {
-    title: 'Agent Studio',
-    subtitle: 'Configure the team: mission, instructions, model, skills, tools and permissions of each agent. Every behaviour change creates a version you can roll back.',
-    tabs: { agents: 'Agents', skills: 'Skills' },
+    subtitle: 'Who works for you and with which skills. Open an agent to change its mission, instructions, AI model or permissions; the previous version is always kept.',
+    tabs: { agents: 'Agents', skills: 'Skills', chart: 'Organisation chart' },
     newAgent: 'New agent',
     newSkill: 'New skill',
     installed: 'Agent installed.',
@@ -37,7 +36,7 @@ export default {
   },
   agent: {
     tabs: { config: 'Configuration', history: 'Run history', tasks: 'Tasks', versions: 'Versions' },
-    saveReason: 'Change from the Agent Studio',
+    saveReason: 'Change from the agent’s page',
     saved: 'Agent updated: a new version was created.',
     rolledBack: 'Rolled back to version {version}.',
     confirmDelete: 'Permanently delete the agent “{name}”?',
@@ -46,8 +45,10 @@ export default {
     results: {
       title: 'Real results',
       posts: '{n} post(s) measured · {avg} interactions on average',
+      postsOnly: '{n} post(s) measured',
       leads: '{n} contact(s) generated',
       best: 'Best: “{title}” ({n} interactions)',
+      bestLeads: 'Best: “{title}” ({n} contact(s) generated)',
       emails: '{n} email(s) measured · {rate}% replies',
       meetings: '{n} meeting(s)',
       pages: 'Web pages: {n} measured, {clicks} clicks from search for {impressions} impressions',

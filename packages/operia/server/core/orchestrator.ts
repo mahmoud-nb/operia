@@ -6,7 +6,7 @@ import { db } from './db'
 import { emit } from './bus'
 import type { ChatMessage } from './gateway/types'
 import { escalationTarget, getPolicy, type Tier } from './gateway'
-import { createApproval, decideApproval, onDecision } from './governance'
+import { createApproval, decideApproval, isRevisable, onDecision } from './governance'
 import { fail, t, tl } from './i18n'
 import { completeness, saveEntity } from './memory'
 import { outcomeFeedback } from './outcomes'
@@ -253,6 +253,102 @@ onDecision('checkpoint', async (approval, action) => {
   await emit('mission.cancelled', { id: mission.id, title: mission.title, step: step?.title ?? '', note: approval.note }, { businessId: mission.businessId, actor: 'user' })
   await announce(mission.businessId, mission.conversationId, 'notice', tl(lang, 'orchestrator.missionStoppedByUser', { mission: mission.title, step: step?.title ?? '' }), { missionId: mission.id })
 })
+
+// ───────────── Corrections demandées ─────────────
+// « Demander une correction » renvoie un contenu en attente à l'agent qui l'a préparé, avec
+// la remarque de l'utilisateur. L'agent soumet une nouvelle version, à valider à son tour ;
+// l'ancienne reste dans l'historique avec la remarque. Si l'agent n'y arrive pas, l'ancienne
+// version revient en attente : rien n'est perdu.
+
+export async function requestRevision(id: string, input: { note?: string, content?: string }) {
+  const note = String(input.note ?? '').trim().slice(0, 2000)
+  if (!note) fail('governance.revisionNote')
+  const approval = await db().approval.findUniqueOrThrow({ where: { id } })
+  if (approval.status !== 'pending') fail('errors.approvalAlreadyHandled')
+  const agent = approval.agentSlug ? await db().agent.findUnique({ where: { businessId_slug: { businessId: approval.businessId, slug: approval.agentSlug } } }) : null
+  if (!isRevisable(approval) || !agent?.enabled) fail('governance.notRevisable')
+
+  // Ce que l'utilisateur a déjà retouché sert de point de départ à la nouvelle version.
+  const payload = approval.payload as Record<string, any>
+  const edited = typeof input.content === 'string' && input.content.trim() && input.content !== payload.content ? { content: input.content, editedByUser: true } : {}
+  // Deux clics rapprochés ne lancent qu'une correction.
+  const { count } = await db().approval.updateMany({ where: { id, status: 'pending' }, data: { status: 'revising', note, result: '', payload: { ...payload, ...edited } as never } })
+  if (!count) fail('errors.approvalAlreadyHandled')
+  await emit('approval.revision_requested', { id, type: approval.type, title: approval.title, note }, { businessId: approval.businessId, actor: 'user' })
+  enqueue(approval.businessId, () => reviseApproval(id))
+  return db().approval.findUniqueOrThrow({ where: { id } })
+}
+
+async function reviseApproval(id: string): Promise<void> {
+  const approval = await db().approval.findUnique({ where: { id } })
+  if (approval?.status !== 'revising') return
+  const lang = await languageOf(approval.businessId)
+  const { editedByUser: _edited, previous: _previous, correction: _correction, ...payload } = approval.payload as Record<string, any>
+  const current = String(payload.content ?? '')
+  const origin = approval.runId ? await db().run.findUnique({ where: { id: approval.runId }, select: { skillSlug: true } }) : null
+
+  let submitted = ''
+  const submit = tool({
+    name: 'revision_submit',
+    label: 'Submit a new version',
+    group: 'governance',
+    level: 'prepare',
+    description: 'Submits the corrected version for the user\'s approval. Type, channel and recipient stay the same. Call it exactly once, with the complete final content.',
+    schema: z.object({
+      content: z.string().min(1).describe('Complete corrected content, ready to use'),
+      changes: z.string().describe('What was changed to follow the correction, in one or two sentences for the user. Say it if part of the request could not be followed, and why'),
+      title: z.string().default('').describe('New title, only if the correction requires one'),
+      checks: z.array(z.string()).default([]).describe('Checks performed on the corrected version'),
+    }),
+    async run({ content, changes, title, checks }, ctx) {
+      if (submitted) return 'A new version has already been submitted. Do not submit another one.'
+      if (content.trim() === current.trim()) throw new Error('The content is identical to the previous version: apply the requested correction.')
+      const next = await createApproval({
+        businessId: approval.businessId,
+        type: approval.type,
+        title: title.trim() || approval.title,
+        summary: changes,
+        payload: { ...payload, content, previous: current, correction: approval.note, revisionOf: id, version: (Number(payload.version) || 1) + 1 },
+        checks,
+        agentSlug: approval.agentSlug,
+        missionId: approval.missionId,
+        taskId: approval.taskId,
+        runId: ctx.runId,
+      })
+      submitted = next.id
+      await db().approval.update({ where: { id }, data: { status: 'revised', decidedAt: new Date() } })
+      ctx.effects.push({ type: 'approval', id: next.id, label: t('effects.approval', { title: next.title }) })
+      return `New version submitted for the user's approval (reference ${next.id}). Do not consider the action as done.`
+    },
+  })
+
+  const result = await runAgent({
+    businessId: approval.businessId,
+    agentSlug: approval.agentSlug,
+    purpose: 'approval.revise',
+    title: tl(lang, 'orchestrator.correctionTitle', { title: approval.title }),
+    task: [
+      `# Correct "${approval.title}"`,
+      'The user reviewed this item, prepared earlier, and asks for a correction before approving it.',
+      `## Correction requested by the user\n${approval.note}`,
+      `## Current version\nType: ${approval.type}${payload.channel ? ` · channel: ${payload.channel}` : ''}${payload.target ? ` · target: ${payload.target}` : ''}\n\n${current}`,
+      'Rewrite the complete content so that it follows the correction, and keep what was not criticised. If the correction asks for a fact missing from the business memory (price, figure, date…), do not make it up: leave a clearly marked blank in square brackets and say it in "changes". Then submit it with revision_submit.',
+    ].join('\n\n'),
+    skillSlug: origin?.skillSlug || undefined,
+    missionId: approval.missionId,
+    taskId: approval.taskId,
+    rationale: tl(lang, 'orchestrator.correctionRationale'),
+    extraTools: [submit],
+    withoutTools: ['submit_for_approval'],
+    meta: { approvalType: approval.type, content: current, note: approval.note },
+  }).catch((error: any) => ({ status: 'failed' as const, error: error?.message ?? String(error) }))
+  if (submitted) return
+
+  // Pas de nouvelle version : l'élément revient en attente, avec la raison et la remarque.
+  const reason = result.error || tl(lang, 'orchestrator.correctionMissing')
+  await db().approval.updateMany({ where: { id, status: 'revising' }, data: { status: 'pending', result: tl(lang, 'orchestrator.correctionFailed', { error: reason }) } })
+  await emit('approval.revision_failed', { id, type: approval.type, title: approval.title, error: reason }, { businessId: approval.businessId })
+}
 
 /** Lance une tâche du roadmap assignée à un agent, comme une mission à une étape. */
 export async function runRoadmapTask(taskId: string) {
@@ -807,13 +903,13 @@ export async function proposeAgentRevision(businessId: string, slug: string) {
     orderBy: { startedAt: 'desc' },
     take: 15,
   })
-  const rejected = await db().approval.findMany({ where: { businessId, agentSlug: slug, status: 'rejected', note: { not: '' } }, orderBy: { createdAt: 'desc' }, take: 10 })
+  const rejected = await db().approval.findMany({ where: { businessId, agentSlug: slug, status: { in: ['rejected', 'revised'] }, note: { not: '' } }, orderBy: { createdAt: 'desc' }, take: 10 })
   // Les résultats mesurés (engagement, réponses) priment sur les impressions : ce sont des faits.
   const results = await outcomeFeedback(businessId, slug)
   const feedback = [
     ...results,
     ...runs.map(r => `- Run of ${r.startedAt.toISOString().slice(0, 10)} — user score: ${r.rating ?? 'n/a'}/5 · orchestrator score: ${r.autoScore ?? 'n/a'}/5${r.feedback ? ` · comment: ${r.feedback}` : ''}`),
-    ...rejected.map(a => `- Rejected proposal "${a.title}": ${a.note}`),
+    ...rejected.map(a => `- ${a.status === 'revised' ? 'Correction requested on' : 'Rejected proposal'} "${a.title}": ${a.note}`),
   ].join('\n')
   if (!feedback) fail('orchestrator.noFeedback')
 

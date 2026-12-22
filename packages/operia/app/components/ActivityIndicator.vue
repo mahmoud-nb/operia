@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-vue-next'
 // Ce qui travaille en ce moment : agents en exécution, missions en cours.
 // Toujours visible dans la barre du haut ; le détail s'ouvre au clic.
 const { t } = useI18n()
-const { runs, missions, busy, count } = useActivity()
+const { runs, missions, loose, busy, count } = useActivity()
 const route = useRoute()
 
 const open = ref(false)
@@ -12,8 +12,7 @@ const root = ref<HTMLElement | null>(null)
 const now = ref(Date.now())
 let tick: ReturnType<typeof setInterval> | null = null
 
-/** Exécutions hors missions (les étapes de mission s'affichent sous leur mission). */
-const loose = computed(() => runs.value.filter(run => !run.missionId))
+/** Les étapes de mission s'affichent sous leur mission. */
 const runOf = (missionId: string) => runs.value.find(run => run.missionId === missionId)
 
 function elapsed(from: string): string {

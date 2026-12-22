@@ -3,7 +3,7 @@
  * travailler. Chaque appel prend un temps court et visible ; OPERIA_SIMULATION_PACE=0 le
  * supprime (tests), 2 le double.
  */
-const DELAYS: Record<string, number> = { 'agent.step': 1300, 'mission.consolidate': 1100, 'orchestrator.turn': 700, 'discovery.extract': 1200, 'onboarding.activate': 1100, 'advisor.review': 900 }
+const DELAYS: Record<string, number> = { 'agent.step': 1300, 'approval.revise': 1300, 'mission.consolidate': 1100, 'orchestrator.turn': 700, 'discovery.extract': 1200, 'onboarding.activate': 1100, 'advisor.review': 900 }
 
 /** Business préparés en accéléré (démonstration). */
 const hurried = new Set<string>()

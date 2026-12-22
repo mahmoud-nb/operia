@@ -77,6 +77,8 @@ export function boot(): Promise<void> {
     await db().run.updateMany({ where: { status: 'running' }, data: { status: 'failed', error: interrupted, finishedAt: new Date() } })
     await db().task.updateMany({ where: { status: 'in_progress', missionId: { not: null } }, data: { status: 'failed', output: interrupted } })
     await db().mission.updateMany({ where: { status: { in: ['running', 'approved'] } }, data: { status: 'failed' } })
+    // Correction interrompue : la version d'origine attend de nouveau l'utilisateur.
+    await db().approval.updateMany({ where: { status: 'revising' }, data: { status: 'pending', result: interrupted } })
     console.log(`[${BRAND.slug}] workspace : ${homeDir()}`)
     if (databaseConfig().dialect !== 'sqlite') console.log(`[${BRAND.slug}] base : ${maskUrl(databaseConfig())}`)
   })().catch((error) => {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Activity, AlertCircle, BookOpen, Bot, Brain, CheckCircle2, ChevronsUpDown, Inbox, Info, LayoutDashboard, Lightbulb, ListChecks, Menu, MessageSquare, Moon, Network, Plug, Plus, ScrollText, Search, Settings, ShieldCheck, Sparkles, Sun, Target, X, Zap } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronsUpDown, CircleHelp, Inbox, Info, Menu, Moon, Plus, Search, Sun, X } from 'lucide-vue-next'
+import type { NavItem } from '~/composables/useNavigation'
 
-const { state, business, currentId, toasts, requests, api, refresh, select } = useApp()
+const { state, business, currentId, toasts, requests, refresh, select } = useApp()
 const { t } = useI18n()
 const route = useRoute()
 const { inbox } = useInbox()
@@ -12,46 +13,31 @@ trackAssist()
 // Parcours d'initialisation : la navigation s'efface, seule l'étape en cours compte.
 const focused = computed(() => route.path === '/onboarding' || !state.value?.businesses.length)
 
-const insights = ref(0)
 const switcher = ref(false)
 const drawer = ref(false)
 const dark = ref(false)
 
-const groups = [
-  {
-    label: 'nav.groups.pilot',
-    items: [
-      { to: '/', label: 'nav.dashboard', icon: LayoutDashboard },
-      { to: '/chat', label: 'nav.chat', icon: MessageSquare },
-      { to: '/approvals', label: 'nav.approvals', icon: ShieldCheck, badge: 'approvals' },
-      { to: '/activity', label: 'nav.activity', icon: Activity },
-      { to: '/tasks', label: 'nav.tasks', icon: ListChecks },
-      { to: '/pipeline', label: 'nav.pipeline', icon: Target },
-      { to: '/advisor', label: 'nav.advisor', icon: Lightbulb, badge: 'insights' },
-    ],
-  },
-  {
-    label: 'nav.groups.business',
-    items: [
-      { to: '/architecture', label: 'nav.architecture', icon: Network },
-      { to: '/memory', label: 'nav.memory', icon: Brain },
-      { to: '/agents', label: 'nav.agents', icon: Bot },
-      { to: '/automation', label: 'nav.automation', icon: Zap },
-      { to: '/connectors', label: 'nav.connectors', icon: Plug },
-    ],
-  },
-  {
-    label: 'nav.groups.tracking',
-    items: [
-      { to: '/journal', label: 'nav.journal', icon: ScrollText },
-      { to: '/docs', label: 'nav.docs', icon: BookOpen },
-      { to: '/settings', label: 'nav.settings', icon: Settings },
-    ],
-  },
-] as const
-const pages = groups.flatMap(group => group.items.map(item => ({ to: item.to, label: item.label, icon: item.icon })))
+const counts = useNavCounts()
+const isActive = (item: NavItem) => isInSection(item, route.path)
 
-const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
+// « Configuration » reste repliée tant qu'on n'en a pas besoin ; elle s'ouvre sur ses propres pages.
+const setupOpen = ref(false)
+const inSetup = computed(() => SETUP_NAV.some(isActive))
+watch(inSetup, (value) => {
+  if (value) setupOpen.value = true
+}, { immediate: true })
+function toggleSetup() {
+  setupOpen.value = !setupOpen.value
+  try {
+    localStorage.setItem('operia.nav.setup', setupOpen.value ? 'open' : 'closed')
+  }
+  catch { /* stockage indisponible */ }
+}
+const sections = computed(() => [
+  { id: 'daily', items: DAILY_NAV },
+  { id: 'setup', items: setupOpen.value ? SETUP_NAV : [] },
+])
+
 /** Sortie du parcours : vers un business déjà actif, ou retour au parcours depuis les réglages. */
 const leaveTo = computed(() => {
   if (route.path !== '/onboarding') return { to: '/onboarding', label: 'actions.back', business: '' }
@@ -60,10 +46,6 @@ const leaveTo = computed(() => {
   const target = active.find(b => b.id === currentId.value) ?? active[0]
   return target ? { to: '/', label: 'onboarding.leave', business: target.id } : null
 })
-const counts = computed<Record<string, number>>(() => ({
-  approvals: inbox.value?.items.filter(item => item.kind === 'approval').length ?? 0,
-  insights: insights.value,
-}))
 const waiting = computed(() => inbox.value?.total ?? 0)
 const isMac = import.meta.client && /Mac|iPhone|iPad/.test(navigator.platform)
 const mod = isMac ? '⌘' : 'Ctrl'
@@ -76,16 +58,6 @@ watch(requests, (value) => {
   if (value > 0) loadingTimer = setTimeout(() => { loading.value = true }, 200)
   else loading.value = false
 })
-
-async function loadInsights() {
-  if (!currentId.value) return
-  try {
-    // Seuls les conseils urgents sont signalés, et pas avant l'activation du business.
-    const list = business.value?.status === 'active' ? await api<any[]>('/insights', { query: { status: 'new' }, silent: true }) : []
-    insights.value = list.filter(insight => insight.priority === 1).length
-  }
-  catch { /* compteur facultatif */ }
-}
 
 function applyTheme(value: boolean) {
   dark.value = value
@@ -145,7 +117,10 @@ onMounted(() => {
   }
   catch { /* stockage indisponible */ }
   applyTheme(stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches)
-  loadInsights()
+  try {
+    if (localStorage.getItem('operia.nav.setup') === 'open') setupOpen.value = true
+  }
+  catch { /* stockage indisponible */ }
   document.addEventListener('mousedown', closeOnOutside)
   document.addEventListener('keydown', onKey)
 })
@@ -153,8 +128,6 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousedown', closeOnOutside)
   document.removeEventListener('keydown', onKey)
 })
-watch(() => [currentId.value, business.value?.status], loadInsights)
-useLive(['insights.', 'insight.'], loadInsights)
 useLive(['provider.', 'business.'], () => refresh())
 
 const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
@@ -205,21 +178,31 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
       </div>
 
       <nav class="flex-1 overflow-y-auto px-3 pb-3">
-        <div v-for="group in groups" :key="group.label" class="mt-3">
-          <p class="eyebrow px-2 pb-1">{{ t(group.label) }}</p>
-          <NuxtLink
-            v-for="item in group.items"
-            :key="item.to"
-            :to="item.to"
-            class="relative flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition pointer-coarse:py-2.5"
-            :class="isActive(item.to) ? 'bg-brand-500/10 font-medium text-brand-700 dark:text-brand-200' : 'hover:bg-[var(--surface-2)]'"
-            :aria-current="isActive(item.to) ? 'page' : undefined"
-          >
-            <span v-if="isActive(item.to)" class="absolute inset-y-1.5 start-0 w-0.5 rounded-full" style="background: rgb(var(--accent-rgb)); box-shadow: 0 0 8px rgb(var(--accent-rgb) / 0.7)" />
-            <component :is="item.icon" class="size-4 shrink-0" />
-            <span class="flex-1 truncate">{{ t(item.label) }}</span>
-            <span v-if="'badge' in item && counts[item.badge]" class="rounded-full bg-brand-600 px-1.5 font-mono text-[11px] font-semibold text-white">{{ counts[item.badge] }}</span>
-          </NuxtLink>
+        <div v-for="section in sections" :key="section.id" :class="section.id === 'setup' ? 'mt-4 border-t pt-3' : 'mt-2'" style="border-color: var(--border)">
+          <button v-if="section.id === 'setup'" class="eyebrow flex w-full items-center justify-between rounded-lg px-2 py-1.5 transition hover:bg-[var(--surface-2)] pointer-coarse:py-2.5" :aria-expanded="setupOpen" aria-controls="nav-setup" @click="toggleSetup">
+            {{ t('nav.setup') }} <ChevronDown class="size-3.5 transition-transform" :class="setupOpen ? 'rotate-180' : ''" />
+          </button>
+          <div :id="`nav-${section.id}`">
+            <NuxtLink
+              v-for="item in section.items"
+              :key="item.id"
+              :to="item.to"
+              class="relative flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition pointer-coarse:py-2.5"
+              :class="isActive(item) ? 'bg-brand-500/10 font-medium text-brand-700 dark:text-brand-200' : 'hover:bg-[var(--surface-2)]'"
+              :aria-current="isActive(item) ? 'page' : undefined"
+            >
+              <span v-if="isActive(item)" class="absolute inset-y-1.5 start-0 w-0.5 rounded-full" style="background: rgb(var(--accent-rgb)); box-shadow: 0 0 8px rgb(var(--accent-rgb) / 0.7)" />
+              <component :is="item.icon" class="size-4 shrink-0" />
+              <span class="flex-1 truncate">{{ t(`nav.${item.id}`) }}</span>
+              <!-- Plein : attend une décision (compté dans « À faire »). Gris : à regarder quand on veut. -->
+              <span
+                v-if="counts[item.id]?.n"
+                class="rounded-full px-1.5 font-mono text-[11px] font-semibold"
+                :class="counts[item.id]!.kind === 'waiting' ? 'bg-brand-600 text-white' : 'muted bg-[var(--surface-2)]'"
+                :title="t(`nav.counts.${item.id}`, { n: counts[item.id]!.n }, counts[item.id]!.n)"
+              >{{ counts[item.id]!.n }}</span>
+            </NuxtLink>
+          </div>
         </div>
       </nav>
 
@@ -237,7 +220,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
-      <!-- Barre du haut : recherche, activité, ce qui attend, orchestrateur -->
+      <!-- Barre du haut : recherche, activité, ce qui attend, aide -->
       <header class="lm-glass sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-5" style="border-color: var(--border)">
         <button v-if="!focused" class="btn btn-ghost btn-icon lg:hidden" :aria-label="t('assist.menu')" :aria-expanded="drawer" @click="drawer = true"><Menu class="size-5" /></button>
 
@@ -261,9 +244,9 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
             <span v-if="waiting" class="absolute -end-1.5 -top-1.5 min-w-5 rounded-full bg-brand-600 px-1 text-center font-mono text-[11px] leading-5 font-semibold text-white md:static md:ms-0.5 md:leading-4">{{ waiting }}</span>
           </button>
 
-          <button v-if="!focused" class="btn h-9" :title="t('assist.orchestratorTitle', { mod })" @click="togglePanel(waiting ? 'inbox' : 'guide')">
-            <Sparkles class="size-4 text-brand-500" />
-            <span class="hidden sm:inline">{{ t('assist.orchestrator') }}</span>
+          <button v-if="!focused" class="btn h-9 !px-2.5" :title="t('assist.helpTitle')" :aria-label="t('assist.helpTitle')" @click="togglePanel('guide')">
+            <CircleHelp class="size-4" />
+            <span class="hidden md:inline">{{ t('assist.help') }}</span>
           </button>
 
           <button class="btn btn-ghost btn-icon" :aria-label="dark ? t('nav.lightTheme') : t('nav.darkTheme')" :title="dark ? t('nav.lightTheme') : t('nav.darkTheme')" @click="applyTheme(!dark)">
@@ -287,7 +270,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
 
     <OrchestratorPanel />
     <ConfirmDialog />
-    <CommandPalette :pages="pages" @toggle-theme="applyTheme(!dark)" />
+    <CommandPalette @toggle-theme="applyTheme(!dark)" />
 
     <div class="pointer-events-none fixed bottom-4 left-1/2 z-[60] flex w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-stretch gap-2" aria-live="polite">
       <div

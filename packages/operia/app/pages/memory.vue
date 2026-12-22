@@ -9,6 +9,9 @@ const { confirm } = useConfirm()
 const route = useRoute()
 
 const tab = ref(String(route.query.tab ?? 'overview'))
+watch(() => route.query.tab, (value) => {
+  if (value) tab.value = String(value)
+})
 const data = ref<any>(null)
 const graph = ref<any>(null)
 const sources = ref<any[]>([])
@@ -190,7 +193,7 @@ function openHit(hit: any) {
   }
   else if (hit.kind === 'source') tab.value = 'sources'
   else if (hit.kind === 'deliverable') navigateTo('/activity')
-  else if (hit.kind === 'decision') navigateTo('/journal')
+  else if (hit.kind === 'decision') navigateTo('/activity?tab=decisions')
 }
 
 function selectNode(node: any) {
@@ -209,7 +212,7 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
 
 <template>
   <div v-if="data">
-    <PageHeader :title="t('memory.title')" :subtitle="t('memory.subtitle')">
+    <PageHeader :title="t('nav.memory')" :subtitle="t('memory.subtitle')">
       <form class="flex gap-2" @submit.prevent="search">
         <input v-model="query" class="input w-56" :placeholder="t('memory.searchPlaceholder')" :aria-label="t('memory.searchPlaceholder')">
         <button class="btn" :aria-label="t('actions.search')"><Search class="size-4" /></button>

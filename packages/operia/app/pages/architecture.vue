@@ -7,6 +7,14 @@ const { api, currentId } = useApp()
 const { t } = useI18n()
 const data = ref<any>(null)
 const focus = ref<string | null>(null)
+const tabs = computed(() => [
+  { id: 'agents', label: t('agents.tabs.agents'), count: data.value?.agents.length },
+  { id: 'skills', label: t('agents.tabs.skills'), count: data.value?.skills.length },
+  { id: 'chart', label: t('agents.tabs.chart') },
+])
+function openTab(id: string) {
+  if (id !== 'chart') navigateTo(id === 'skills' ? '/agents?tab=skills' : '/agents')
+}
 
 async function load() {
   if (!currentId.value) return
@@ -40,13 +48,14 @@ const connectorGroups = computed(() => {
 
 <template>
   <div v-if="data">
-    <PageHeader :title="t('architecture.title')" :subtitle="t('architecture.subtitle')" />
+    <PageHeader :title="t('nav.agents')" :subtitle="t('architecture.subtitle')" />
+    <Tabs model-value="chart" :tabs="tabs" @update:model-value="openTab" />
 
     <!-- Orchestrateur -->
     <div class="flex flex-col items-center">
       <NuxtLink to="/agents/orchestrator" class="card w-full max-w-md border-t-4 border-t-brand-600 p-4 text-center transition hover:shadow-lg">
         <div class="mx-auto mb-2 flex size-9 items-center justify-center rounded-xl bg-brand-600 text-white"><Sparkles class="size-5" /></div>
-        <p class="text-sm font-semibold">{{ orchestrator?.name ?? t('nav.chat') }}</p>
+        <p class="text-sm font-semibold">{{ orchestrator?.name ?? t('assist.orchestrator') }}</p>
         <p class="muted text-xs">{{ t('departments.orchestrator.focus') }}</p>
         <p class="mt-2 text-xs"><span class="badge">{{ data.models.orchestrator?.label }}</span></p>
       </NuxtLink>

@@ -26,14 +26,33 @@ const SECTOR_WORDS: [SectorId, RegExp][] = [
 const TEMPLATE_SECTOR: Record<string, SectorId> = { agency: 'agency', consulting: 'consulting', ecommerce: 'retail', local: 'food', saas: 'software' }
 
 /** L'activité s'adresse-t-elle à des organisations ? Décide des prospects et de l'équipe proposée. */
-const B2B = /professionnel|entreprise|\bpros?\b|b2b|\bpme\b|\btpe\b|\beti\b|commerçant|commerces?\b|e-commerçant|agences?\b|restaurants?\b|restaurateur|hôtels?\b|hotels?\b|bureaux|cabinets?\b|éditeurs?|collectivité|mairies?|écoles?|cliniques?|industriel|startups?|développeurs?|business(?:es)?\b|compan(?:y|ies)|offices?\b|\bteams?\b|agenc(?:y|ies)|publishers?|developers?|schools?|clinics?|retailers?|شركات|مؤسسات|مطاعم|فنادق|مكاتب|وكالات|متاجر|مدارس/i
+const B2B = /professionnel|entreprise|\bpros?\b|b2b|\bpme\b|\btpe\b|\beti\b|commerçant|commerces?\b|e-commerçant|agences?\b|restaurants?\b|restaurateur|hôtels?\b|hotels?\b|bureaux|cabinets?\b|éditeurs?|collectivité|mairies?|écoles?|cliniques?|industriel|startups?|développeurs?|business(?:es)?\b|compan(?:y|ies)|offices?\b|\bteams?\b|agenc(?:y|ies)|publishers?|developers?|schools?|clinics?|boutiques\b|magasins\b|concept[- ]?stores?\b|épiceries\b|librairies\b|shops\b|stores\b|شركات|مؤسسات|مطاعم|فنادق|مكاتب|وكالات|متاجر|مدارس/i
 
 /** Ce qui suit « pour », « livre », « accompagne »… désigne les clients, pas le métier. */
 const SERVES = /(?:^|[\s,])(?:pour|auprès|aux?|destiné\S*|livr\S+|fourni\S*|équip\S+|accompagn\S+|aid\S+|for|to|serv\S+|suppl\S+|help\S*|deliver\S*|لفائدة|لصالح)\s|\sلل/i
+
+/** Vendre par des revendeurs, c'est vendre à des organisations. Au pluriel : « revendeur de vélos » est un métier. */
+const RESELLERS = /revendeu(?:rs|ses)\b|distributeurs\b|détaillants\b|grossistes\b|points de vente partenaires|resellers\b|retailers\b|wholesalers?\b|distributors\b|stockists\b|موزّ?ع(?:ين|ون)|تجار الجملة|تجار التجزئة/i
+/** « Notre entreprise », « my shop »… désigne l'utilisateur, pas ses clients. */
+const OWN = /(?<!\p{L})(?:mon|ma|mes|notre|nos|my|our)\s+(?:propres?\s+|own\s+)?[\p{L}-]+/giu
+
 export function sellsToBusinesses(activity: string, segments: string[] = []): boolean {
-  if (segments.length) return segments.some(segment => B2B.test(segment))
-  const at = activity.search(SERVES)
-  return at >= 0 && B2B.test(activity.slice(at))
+  if (segments.length) return segments.some(segment => B2B.test(segment) || RESELLERS.test(segment))
+  const text = activity.replace(OWN, ' ')
+  const at = text.search(SERVES)
+  return RESELLERS.test(text) || (at >= 0 && B2B.test(text.slice(at)))
+}
+
+/** « Trouver trois boutiques », « signer des restaurants » : un verbe de conquête, puis une organisation dans la même phrase. */
+const WINS = /(?<!\p{L})(?:trouv|sign|convain|convaincre|démarch|demarch|recrut|gagn|conqu|décroch|nouve|prospect|find|win|sign|reach|land|new|recruit|إيجاد|العثور|كسب|توقيع|جدد|جديدة)[\p{L}]*([^.;:!?،\n]{0,60})/giu
+const PROSPECTING = /(?<!\p{L})(?:prospects?|prospection|prospecter|démarcher|démarchage|b2b|cold (?:e-?mail|call)\p{L}*|outreach|عملاء محتملين|العملاء المحتملين)(?!\p{L})/iu
+
+/** Un objectif demande-t-il d'aller chercher des organisations (clients professionnels, revendeurs, partenaires) ? */
+export function seeksBusinesses(...goals: string[]): boolean {
+  return goals.some((goal) => {
+    const text = goal.replace(OWN, ' ')
+    return PROSPECTING.test(text) || RESELLERS.test(text) || [...text.matchAll(WINS)].some(match => B2B.test(match[1]!))
+  })
 }
 
 export function sectorOf(activity: string, template = ''): SectorId {
@@ -115,7 +134,7 @@ export async function loadProfile(businessId: string, language: string): Promise
     team: agents,
     results: {
       posts: posts.length,
-      interactions: posts.reduce((sum, m) => sum + interactions(m), 0),
+      interactions: posts.reduce((sum, m) => sum + (interactions(m) ?? 0), 0),
       emails: emails.length,
       replies: emails.filter(m => m.replied).length,
       meetings: emails.filter(m => m.meeting).length,

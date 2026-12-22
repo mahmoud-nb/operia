@@ -91,11 +91,31 @@ export function cleanMetrics(kind: string, input: Record<string, any> = {}): Met
   return metrics
 }
 
-/** Interactions d'une publication : réactions, commentaires et partages. */
-export const interactions = (metrics: Metrics) => (metrics.reactions ?? 0) + (metrics.comments ?? 0) + (metrics.shares ?? 0)
+// Un chiffre laissé vide est inconnu, pas nul : il ne compte ni dans une moyenne, ni comme un échec.
 
-/** Taux de clic d'une page dans les résultats de recherche (null sans impression). */
-export const ctrOf = (metrics: Metrics) => (metrics.impressions ? (metrics.clicks ?? 0) / metrics.impressions : null)
+/** Somme des valeurs connues ; null si aucune ne l'est. */
+export function sumKnown(values: (number | null | undefined)[]): number | null {
+  const known = values.filter((value): value is number => typeof value === 'number')
+  return known.length ? known.reduce((sum, value) => sum + value, 0) : null
+}
+
+/** Moyenne des valeurs connues ; null si aucune ne l'est. */
+export function meanKnown(values: (number | null | undefined)[]): number | null {
+  const known = values.filter(value => typeof value === 'number')
+  return known.length ? sumKnown(known)! / known.length : null
+}
+
+/** Interactions d'une publication : réactions, commentaires et partages relevés (null si aucun ne l'a été). */
+export const interactions = (metrics: Metrics): number | null => sumKnown([metrics.reactions, metrics.comments, metrics.shares])
+
+/** Taux de clic d'une page dans les résultats de recherche (null sans impression ou sans clics relevés). */
+export const ctrOf = (metrics: Metrics): number | null => (metrics.impressions && metrics.clicks !== undefined ? metrics.clicks / metrics.impressions : null)
+
+/** Les contacts générés passent avant les interactions : c'est ce que le business cherche. */
+const byValue = (a: { metrics: unknown }, b: { metrics: unknown }) => {
+  const [x, y] = [a.metrics as Metrics, b.metrics as Metrics]
+  return (y.leads ?? 0) - (x.leads ?? 0) || (interactions(y) ?? -1) - (interactions(x) ?? -1)
+}
 
 // ───────────── Cycle de vie ─────────────
 
@@ -194,9 +214,10 @@ export function startOutcomes(): void {
 type Row = { kind: string, channel: string, title: string, agentSlug: string, metrics: unknown, measuredAt: Date | null }
 
 export interface OutcomeStats {
-  publications: { measured: number, interactions: number, avgInteractions: number | null, leads: number, best: { title: string, channel: string, interactions: number } | null }
+  /** `rated` : publications dont les interactions ont été relevées ; la moyenne ne porte que sur elles. */
+  publications: { measured: number, rated: number, interactions: number | null, avgInteractions: number | null, leads: number | null, best: { title: string, channel: string, interactions: number | null, leads: number } | null }
   emails: { measured: number, replies: number, replyRate: number | null, positive: number, meetings: number }
-  pages: { measured: number, clicks: number, impressions: number, ctr: number | null, avgPosition: number | null, leads: number, best: { title: string, clicks: number } | null }
+  pages: { measured: number, clicks: number | null, impressions: number | null, ctr: number | null, avgPosition: number | null, leads: number | null, best: { title: string, clicks: number } | null }
 }
 
 function summarize(rows: Row[]): OutcomeStats {
@@ -204,21 +225,22 @@ function summarize(rows: Row[]): OutcomeStats {
   const emails = rows.filter(r => r.kind === 'email')
   const pages = rows.filter(r => r.kind === 'page')
   const pageMetrics = pages.map(r => r.metrics as Metrics)
-  const clicks = pageMetrics.reduce((sum, m) => sum + (m.clicks ?? 0), 0)
-  const impressions = pageMetrics.reduce((sum, m) => sum + (m.impressions ?? 0), 0)
+  // Taux de clic : seulement les pages dont on connaît les impressions et les clics.
+  const searched = pageMetrics.filter(m => ctrOf(m) !== null)
+  const seen = sumKnown(searched.map(m => m.impressions))
   const positions = pageMetrics.map(m => m.position).filter((p): p is number => typeof p === 'number')
-  const bestPage = [...pages].sort((a, b) => ((b.metrics as Metrics).clicks ?? 0) - ((a.metrics as Metrics).clicks ?? 0))[0]
-  const scored = posts.map(r => ({ row: r, interactions: interactions(r.metrics as Metrics) }))
-  const total = scored.reduce((sum, item) => sum + item.interactions, 0)
-  const best = [...scored].sort((a, b) => b.interactions - a.interactions)[0]
+  const bestPage = pages.filter(r => (r.metrics as Metrics).clicks !== undefined).sort((a, b) => (b.metrics as Metrics).clicks! - (a.metrics as Metrics).clicks!)[0]
+  const engagement = posts.map(r => interactions(r.metrics as Metrics))
+  const best = posts.filter(r => (r.metrics as Metrics).leads || interactions(r.metrics as Metrics) !== null).sort(byValue)[0]
   const replies = emails.filter(r => (r.metrics as Metrics).replied).length
   return {
     publications: {
       measured: posts.length,
-      interactions: total,
-      avgInteractions: posts.length ? total / posts.length : null,
-      leads: posts.reduce((sum, r) => sum + ((r.metrics as Metrics).leads ?? 0), 0),
-      best: best ? { title: best.row.title, channel: best.row.channel, interactions: best.interactions } : null,
+      rated: engagement.filter(value => value !== null).length,
+      interactions: sumKnown(engagement),
+      avgInteractions: meanKnown(engagement),
+      leads: sumKnown(posts.map(r => (r.metrics as Metrics).leads)),
+      best: best ? { title: best.title, channel: best.channel, interactions: interactions(best.metrics as Metrics), leads: (best.metrics as Metrics).leads ?? 0 } : null,
     },
     emails: {
       measured: emails.length,
@@ -229,12 +251,12 @@ function summarize(rows: Row[]): OutcomeStats {
     },
     pages: {
       measured: pages.length,
-      clicks,
-      impressions,
-      ctr: impressions ? clicks / impressions : null,
+      clicks: sumKnown(pageMetrics.map(m => m.clicks)),
+      impressions: sumKnown(pageMetrics.map(m => m.impressions)),
+      ctr: seen ? sumKnown(searched.map(m => m.clicks))! / seen : null,
       avgPosition: positions.length ? Math.round((positions.reduce((a, b) => a + b, 0) / positions.length) * 10) / 10 : null,
-      leads: pageMetrics.reduce((sum, m) => sum + (m.leads ?? 0), 0),
-      best: bestPage ? { title: bestPage.title, clicks: (bestPage.metrics as Metrics).clicks ?? 0 } : null,
+      leads: sumKnown(pageMetrics.map(m => m.leads)),
+      best: bestPage ? { title: bestPage.title, clicks: (bestPage.metrics as Metrics).clicks! } : null,
     },
   }
 }
@@ -252,13 +274,16 @@ export async function outcomeStatsByAgent(businessId: string): Promise<Record<st
   return Object.fromEntries(agents.map(slug => [slug, summarize(rows.filter(r => r.agentSlug === slug))]))
 }
 
-/** Engagement moyen des publications par canal. */
-export async function channelStats(businessId: string): Promise<{ channel: string, measured: number, avgInteractions: number }[]> {
+/** Engagement moyen des publications par canal (là où il a été relevé), et contacts obtenus par publication. */
+export async function channelStats(businessId: string): Promise<{ channel: string, measured: number, avgInteractions: number, leadsPerPost: number }[]> {
   const rows = (await measured(businessId, { kind: 'publication' })).filter(r => r.channel)
   const channels = [...new Set(rows.map(r => r.channel))]
-  return channels.map((channel) => {
-    const own = rows.filter(r => r.channel === channel)
-    return { channel, measured: own.length, avgInteractions: own.reduce((sum, r) => sum + interactions(r.metrics as Metrics), 0) / own.length }
+  return channels.flatMap((channel) => {
+    const own = rows.filter(r => r.channel === channel).map(r => r.metrics as Metrics)
+    const engagement = own.map(interactions)
+    const avgInteractions = meanKnown(engagement)
+    if (avgInteractions === null) return []
+    return [{ channel, measured: engagement.filter(value => value !== null).length, avgInteractions, leadsPerPost: meanKnown(own.map(m => m.leads)) ?? 0 }]
   })
 }
 
@@ -270,17 +295,25 @@ function describe(row: Row): string {
   }
   if (row.kind === 'page') {
     const ctr = ctrOf(m)
-    const parts = [`${m.clicks ?? 0} clicks from search`, `${m.impressions ?? 0} impressions${ctr !== null ? ` (CTR ${(ctr * 100).toFixed(1)}%)` : ''}`]
-    if (m.position) parts.push(`average position ${m.position}`)
-    if (m.sessions) parts.push(`${m.sessions} visits`)
-    if (m.leads) parts.push(`${m.leads} inbound contacts`)
-    return `Web page "${row.title}": ${parts.join(', ')}`
+    const parts = [
+      m.clicks !== undefined && `${m.clicks} clicks from search`,
+      m.impressions !== undefined && `${m.impressions} impressions${ctr !== null ? ` (CTR ${(ctr * 100).toFixed(1)}%)` : ''}`,
+      m.position !== undefined && `average position ${m.position}`,
+      m.sessions !== undefined && `${m.sessions} visits`,
+      m.leads !== undefined && `${m.leads} inbound contacts`,
+    ]
+    return `Web page "${row.title}": ${parts.filter(Boolean).join(', ')}`
   }
-  const parts = [`${interactions(m)} interactions (${m.reactions ?? 0} reactions, ${m.comments ?? 0} comments, ${m.shares ?? 0} shares)`]
-  if (m.impressions) parts.push(`${m.impressions} impressions`)
-  if (m.clicks) parts.push(`${m.clicks} clicks`)
-  if (m.leads) parts.push(`${m.leads} inbound contacts`)
-  return `Post "${row.title}"${row.channel ? ` (${row.channel})` : ''}: ${parts.join(', ')}`
+  // Seuls les chiffres relevés sont cités : un agent ne doit pas prendre un oubli pour un échec.
+  const engagement = interactions(m)
+  const detail = (['reactions', 'comments', 'shares'] as const).filter(key => m[key] !== undefined).map(key => `${m[key]} ${key}`).join(', ')
+  const parts = [
+    m.leads !== undefined && `${m.leads} inbound contacts`,
+    engagement !== null ? `${engagement} interactions (${detail})` : 'engagement not recorded',
+    m.impressions !== undefined && `${m.impressions} impressions`,
+    m.clicks !== undefined && `${m.clicks} clicks`,
+  ]
+  return `Post "${row.title}"${row.channel ? ` (${row.channel})` : ''}: ${parts.filter(Boolean).join(', ')}`
 }
 
 /**
@@ -294,17 +327,26 @@ export async function outcomesBrief(businessId: string): Promise<string> {
   const stats = summarize(rows)
   const lines: string[] = pipeline ? [pipeline] : []
   if (stats.publications.measured) {
+    const { measured: count, rated, avgInteractions, leads } = stats.publications
     const byChannel = await channelStats(businessId)
-    lines.push(`- Posts measured: ${stats.publications.measured}, ${stats.publications.avgInteractions!.toFixed(1)} interactions on average${byChannel.length > 1 ? ` (${byChannel.map(c => `${c.channel}: ${c.avgInteractions.toFixed(1)} over ${c.measured}`).join('; ')})` : ''}, ${stats.publications.leads} inbound contacts.`)
-    const posts = rows.filter(r => r.kind === 'publication').sort((a, b) => interactions(b.metrics as Metrics) - interactions(a.metrics as Metrics))
-    lines.push(...posts.slice(0, 3).map(r => `  - Best: ${describe(r)}`))
-    if (posts.length > 3) lines.push(...posts.slice(-2).map(r => `  - Weakest: ${describe(r)}`))
+    const average = avgInteractions === null
+      ? 'engagement not recorded'
+      : `${avgInteractions.toFixed(1)} interactions on average${rated < count ? ` over the ${rated} with recorded engagement` : ''}${byChannel.length > 1 ? ` (${byChannel.map(c => `${c.channel}: ${c.avgInteractions.toFixed(1)} over ${c.measured}`).join('; ')})` : ''}`
+    lines.push(`- Posts measured: ${count}, ${average}, ${leads === null ? 'inbound contacts not recorded' : `${leads} inbound contacts`}.`)
+    // Les meilleures publications sont celles qui amènent des contacts, puis celles qui font réagir.
+    const posts = rows.filter(r => r.kind === 'publication')
+    const ranked = posts.filter(r => (r.metrics as Metrics).leads || interactions(r.metrics as Metrics) !== null).sort(byValue)
+    const best = ranked.slice(0, 3)
+    lines.push(...best.map(r => `  - Best: ${describe(r)}`))
+    // Une publication sans engagement relevé n'est jamais citée comme faible.
+    if (ranked.length > 3) lines.push(...ranked.slice(3).slice(-2).filter(r => !(r.metrics as Metrics).leads).map(r => `  - Weakest: ${describe(r)}`))
+    if (!best.length) lines.push(...posts.slice(0, 3).map(r => `  - ${describe(r)}`))
   }
   if (stats.emails.measured) {
     lines.push(`- Emails measured: ${stats.emails.measured}, ${stats.emails.replies} replies (${Math.round(stats.emails.replyRate! * 100)}%), ${stats.emails.positive} positive, ${stats.emails.meetings} meetings.`)
   }
   if (stats.pages.measured) {
-    lines.push(`- Web pages measured (search, 4 weeks after publication): ${stats.pages.measured}, ${stats.pages.clicks} clicks for ${stats.pages.impressions} impressions${stats.pages.ctr !== null ? ` (CTR ${(stats.pages.ctr * 100).toFixed(1)}%)` : ''}${stats.pages.avgPosition !== null ? `, average position ${stats.pages.avgPosition}` : ''}, ${stats.pages.leads} inbound contacts.`)
+    lines.push(`- Web pages measured (search, 4 weeks after publication): ${stats.pages.measured}, ${stats.pages.clicks ?? 'unknown'} clicks for ${stats.pages.impressions ?? 'unknown'} impressions${stats.pages.ctr !== null ? ` (CTR ${(stats.pages.ctr * 100).toFixed(1)}%)` : ''}${stats.pages.avgPosition !== null ? `, average position ${stats.pages.avgPosition}` : ''}, ${stats.pages.leads ?? 'unknown'} inbound contacts.`)
     const pages = rows.filter(r => r.kind === 'page').sort((a, b) => ((b.metrics as Metrics).clicks ?? 0) - ((a.metrics as Metrics).clicks ?? 0))
     lines.push(...pages.slice(0, 3).map(r => `  - ${describe(r)}`))
   }

@@ -134,7 +134,7 @@ useLive(['prospect.', 'entity.', 'outcome.', 'simulation.'], load, 500)
 
 <template>
   <div>
-    <PageHeader :title="t('pipeline.title')" :subtitle="t('pipeline.subtitle')">
+    <PageHeader :title="t('nav.pipeline')" :subtitle="t('pipeline.subtitle')">
       <button class="btn" @click="creating = { name: '', website: '', summary: '' }"><Plus class="size-4" /> {{ t('pipeline.add') }}</button>
       <button class="btn btn-primary" :disabled="busy" @click="findProspects"><Search class="size-4" /> {{ t('pipeline.find') }}</button>
     </PageHeader>

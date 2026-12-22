@@ -1,12 +1,14 @@
 // Lance les scénarios de bout en bout contre le serveur construit (pnpm build), dans un
 // workspace temporaire, en mode simulation. Utilisé par l'intégration continue et en local.
 //
-//   node tests/run.mjs                         e2e, extras, simulation, adapters, updates sur SQLite
+//   node tests/run.mjs                         e2e, extras, feedback, simulation, adapters, updates sur SQLite
 //   node tests/run.mjs e2e extras              suites choisies
 //   node tests/run.mjs --db postgresql://…     même chose sur PostgreSQL ou MySQL / MariaDB (base vide)
 //   node tests/run.mjs e2e database --target mysql://…
 //                                              copie SQLite → base cible vide, bascule et retour
 // Options : --port <n> (défaut 4830), --keep (garde le workspace temporaire).
+// Les faux services suivent le port : des lancements espacés de 10 (--port 4840, 4850…) peuvent
+// tourner en même temps, chacun avec son workspace.
 // OPERIA_OUTPUT_DIR désigne un build ailleurs que dans .output.
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -15,8 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SUITES = ['e2e', 'extras', 'simulation', 'adapters', 'updates', 'database']
-const FAKE_REGISTRY_PORT = 4796
+const SUITES = ['e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'database']
 
 const args = { suites: [], port: 4830, keep: false, db: '', target: '' }
 for (let i = 2; i < process.argv.length; i++) {
@@ -31,7 +32,11 @@ for (let i = 2; i < process.argv.length; i++) {
     process.exit(2)
   }
 }
-if (!args.suites.length) args.suites = ['e2e', 'extras', 'simulation', 'adapters', 'updates']
+const shift = args.port - 4830
+const FAKE_REGISTRY_PORT = 4796 + shift
+const FAKE_MCP_PORT = 4797 + shift
+const FAKE_LLM_PORT = 4799 + shift
+if (!args.suites.length) args.suites = ['e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates']
 if (args.suites.includes('database') && (!args.target || args.db)) {
   console.error('La suite « database » demande --target <adresse d’une base vide> et un serveur sur SQLite (sans --db).')
   process.exit(2)
@@ -60,7 +65,7 @@ const serverEnv = {
   NITRO_PORT: String(args.port),
   HOST: '127.0.0.1',
   PORT: String(args.port),
-  OPERIA_PRICES_URL: 'http://127.0.0.1:4799/api/v1/models',
+  OPERIA_PRICES_URL: `http://127.0.0.1:${FAKE_LLM_PORT}/api/v1/models`,
   OPERIA_OUTCOME_DELAY_DAYS: '0',
   OPERIA_UPDATE_CHECK: '0',
   // Agents simulés sans temps d'attente visible.
@@ -119,6 +124,8 @@ function runSuite(suite) {
   const env = {
     ...clean,
     BASE: base,
+    FAKE_LLM_PORT: String(FAKE_LLM_PORT),
+    FAKE_MCP_PORT: String(FAKE_MCP_PORT),
     ...(suite === 'adapters' ? { FAKE_PRICES: '1' } : {}),
     ...(suite === 'updates' ? { WORKSPACE: updatesWorkspace, FAKE_REGISTRY_PORT: String(FAKE_REGISTRY_PORT) } : {}),
     ...(suite === 'database' ? { TARGET_URL: args.target } : {}),
@@ -137,7 +144,7 @@ try {
   console.log(`  base : ${args.db ? masked(args.db) : 'SQLite'}${args.target ? ` · cible : ${masked(args.target)}` : ''}`)
   console.log(`  workspace temporaire : ${temp}\n`)
 
-  start('fake-llm', path.join('tests', 'fake-llm.mjs'), clean, path.join(temp, 'fake-llm.log'))
+  start('fake-llm', path.join('tests', 'fake-llm.mjs'), { ...clean, FAKE_LLM_PORT: String(FAKE_LLM_PORT) }, path.join(temp, 'fake-llm.log'))
   const server = start('serveur', entry, serverEnv, path.join(temp, 'server.log'))
   if (!(await waitReady(server))) throw new Error('le serveur ne répond pas')
 

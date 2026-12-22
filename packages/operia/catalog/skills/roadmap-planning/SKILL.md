@@ -1,6 +1,6 @@
 ---
 name: roadmap-planning
-title: Roadmap and work plan
+title: Action plan
 description: Break goals down into workstreams, milestones and tasks prioritised by horizon.
 category: productivity
 tools: task_create

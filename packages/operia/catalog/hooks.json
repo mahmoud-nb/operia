@@ -7,9 +7,9 @@
       "ar": "إنشاء نشاط ← تحليل السياق"
     },
     "description": {
-      "en": "As soon as a business is created, the Advisor lists the missing information and the first points of attention.",
-      "fr": "Dès qu'un business est créé, l'Advisor recense les informations manquantes et les premiers points d'attention.",
-      "ar": "فور إنشاء نشاط، يحصر المستشار المعلومات الناقصة ونقاط الانتباه الأولى."
+      "en": "As soon as a business is created, Operia lists the missing information and the first points of attention.",
+      "fr": "Dès qu'un business est créé, Operia recense les informations manquantes et les premiers points d'attention.",
+      "ar": "فور إنشاء نشاط، يحصر Operia المعلومات الناقصة ونقاط الانتباه الأولى."
     },
     "event": "business.initialized",
     "action": "advisor.scan",
@@ -76,9 +76,9 @@
   {
     "slug": "roadmap-refresh",
     "name": {
-      "en": "Task completed → refresh the roadmap",
-      "fr": "Tâche terminée → actualiser le roadmap",
-      "ar": "إنجاز مهمة ← تحديث خارطة الطريق"
+      "en": "Task completed → refresh the action plan",
+      "fr": "Tâche terminée → actualiser le plan d'action",
+      "ar": "إنجاز مهمة ← تحديث خطة العمل"
     },
     "description": {
       "en": "When the \"now\" horizon is empty, the next priority workstreams move up into it.",
@@ -115,9 +115,9 @@
       "ar": "انتهاء مهمة ← تحديث النصائح"
     },
     "description": {
-      "en": "After each mission, the Advisor reassesses opportunities, risks and agent performance.",
-      "fr": "Après chaque mission, l'Advisor réévalue opportunités, risques et performance des agents.",
-      "ar": "بعد كل مهمة، يعيد المستشار تقييم الفرص والمخاطر وأداء الوكلاء."
+      "en": "After each mission, Operia reassesses opportunities, risks and agent performance.",
+      "fr": "Après chaque mission, Operia réévalue opportunités, risques et performance des agents.",
+      "ar": "بعد كل مهمة، يعيد Operia تقييم الفرص والمخاطر وأداء الوكلاء."
     },
     "event": "mission.completed",
     "action": "advisor.scan",

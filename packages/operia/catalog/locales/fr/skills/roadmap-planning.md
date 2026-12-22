@@ -1,6 +1,6 @@
 ---
 name: roadmap-planning
-title: Roadmap et plan de travail
+title: Plan d'action
 description: Décliner les objectifs en chantiers, jalons et tâches priorisées par horizon.
 category: productivity
 tools: task_create

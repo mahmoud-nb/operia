@@ -35,7 +35,20 @@ export function registerAssist(r: Router): void {
       ...outcomes.map(o => ({ kind: 'outcome', id: o.id, title: o.title, detail: o.channel, type: o.kind, at: o.dueAt, advice: null })),
       ...todo.map(a => ({ kind: 'todo', id: a.id, title: a.title, detail: a.status === 'failed' ? a.result : a.summary, type: a.type, failed: a.status === 'failed', agent: agentName(a.agentSlug), at: a.decidedAt ?? a.createdAt, advice: null })),
     ]
-    return { items, total: items.length, auto: await adviceAuto() }
+    // Les listes sont limitées, pas les nombres : le menu et les pages doivent dire la même chose.
+    const [approval, todoCount, mission, question, outcome, adviceCount, tasks] = await Promise.all([
+      db().approval.count({ where: { businessId: b.id, status: 'pending' } }),
+      db().approval.count({ where: { businessId: b.id, status: { in: ['approved', 'failed'] } } }),
+      db().mission.count({ where: { businessId: b.id, status: 'proposed' } }),
+      db().question.count({ where: { businessId: b.id, status: 'open' } }),
+      db().outcome.count({ where: { businessId: b.id, status: 'pending', dueAt: { lte: new Date() } } }),
+      // Pas de conseils signalés avant l'activation du business.
+      b.status === 'active' ? db().insight.count({ where: { businessId: b.id, status: 'new' } }) : 0,
+      // Les tâches encore affichées sur la page du plan d'action.
+      db().task.count({ where: { businessId: b.id, OR: [{ missionId: null }, { horizon: { not: '' } }], status: { notIn: ['done', 'cancelled'] } } }),
+    ])
+    const counts = { approval, mission, question, outcome, todo: todoCount }
+    return { items, counts, available: { advice: adviceCount, tasks }, total: Object.values(counts).reduce((sum, n) => sum + n, 0), auto: await adviceAuto() }
   }))
 
   /** Demande (ou relance) l'avis de l'orchestrateur sur un élément en attente. */

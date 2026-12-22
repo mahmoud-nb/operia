@@ -127,7 +127,8 @@ async function detect(businessId: string): Promise<Finding[]> {
   if (channels.length >= 2) {
     const [best, worst] = [channels[0]!, channels.at(-1)!]
     const ratio = worst.avgInteractions > 0 ? best.avgInteractions / worst.avgInteractions : Infinity
-    if (best.avgInteractions >= 5 && ratio >= 2) {
+    // Un canal qui fait moins réagir mais amène plus de contacts n'est pas à délaisser.
+    if (best.avgInteractions >= 5 && ratio >= 2 && worst.leadsPerPost <= best.leadsPerPost) {
       findings.push({
         fingerprint: `opportunity:channel:${best.channel}:${worst.channel}`,
         kind: 'opportunity',
@@ -417,7 +418,7 @@ async function detect(businessId: string): Promise<Finding[]> {
       kind: 'risk',
       priority: 2,
       ...texts('missionFailed', { title: { title: mission.title } }),
-      action: { type: 'open', to: '/activity' },
+      action: { type: 'open', to: '/activity?tab=errors' },
     })
   }
 

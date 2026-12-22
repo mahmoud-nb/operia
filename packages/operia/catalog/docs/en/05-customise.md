@@ -6,7 +6,7 @@ order: 5
 
 ## Agents
 
-In the *Agent Studio*, each agent has its own page: mission, instructions, model tier, skills, allowed tools, permissions, performance criteria, tasks, statistics and run history — with, for each run, the reason the agent and the model were chosen.
+In *Agent team*, each agent has its own page: mission, instructions, model tier, skills, allowed tools, permissions, performance criteria, tasks, statistics and run history — with, for each run, the reason the agent and the model were chosen.
 
 Changing an agent's behaviour creates a **new version**; the *Versions* tab lets you restore an earlier one.
 
@@ -36,9 +36,9 @@ A workflow is a standard mission plan, instantiated **without calling the model*
 
 A catalogue workflow you change becomes your own version, with the same identifier: the automations that launch it keep working, and you can go back to the catalogue version at any time. You can also duplicate a workflow, hide it (it is no longer proposed or launched) or delete the ones you created.
 
-## Hooks
+## Rules
 
-A hook links an event to an action, deterministically.
+A rule (or “hook”) links an event to an action, without calling the AI model.
 
 | Event | Action |
 |---|---|
@@ -46,18 +46,18 @@ A hook links an event to an action, deterministically.
 | New product added | Propose a marketing analysis |
 | Prospect discovered | Trigger its qualification |
 | Content approved | Allow its publication |
-| Task completed | Refresh the roadmap |
+| Task completed | Refresh the action plan |
 | Incomplete context | Alert the user |
 | Every week | Prepare the weekly report |
 
-You can disable a hook, create others, and set the day and time of scheduled hooks.
+You can disable a rule, create others, and set the day and time of scheduled rules.
 
 ## Advice
 
-The Business Advisor flags what deserves your attention: missing information, opportunity, risk, agent to improve, unusual cost, repetitive task to automate. Routine detection is deterministic and free. Each piece of advice says **why** it exists, proposes an action, and closes itself when its cause disappears. The on-demand *strategic review* uses the model.
+The *Advice* page flags what deserves your attention: missing information, opportunity, risk, agent to improve, unusual cost, repetitive task to automate. Routine detection is deterministic and free. Each piece of advice says **why** it exists, proposes an action, and closes itself when its cause disappears. The on-demand *strategic review* uses the model.
 
 ## Costs
 
-The *Activity log* details each run: agent, skill, model, tokens, estimated cost. To reduce spending: put agents on the "Balanced" or "Fast" tier when quality holds, prefer workflows to tailored plans, and keep scheduled hooks you do not use disabled.
+*History and costs* details each piece of work: agent, skill, model, tokens, estimated cost. To reduce spending: put agents on the "Balanced" or "Fast" tier when quality holds, prefer workflows to tailored plans, and keep scheduled rules you do not use disabled.
 
 Each model has one price, whatever the tier it is used for: a higher tier costs more per run because it thinks longer, not because the price changes. Every price shows its source: the **Operia catalogue** (checked on the provider's official page), **OpenRouter** (public catalogue, applied only on an exact name match, to verify), **entered by you** (never overwritten) or **local model** (free). "Test and discover the models" also refreshes the prices; when a price you entered differs from the reference, Operia only points it out. The **Model comparison** tab puts side by side prices, the cost of a typical run in your workspace and what was observed in the activity log (cost, duration, failures, ratings).

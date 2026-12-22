@@ -10,9 +10,9 @@ Operia est le système d'exploitation de votre activité : un orchestrateur qui 
 |---|---|
 | **Orchestrateur** | Comprendre · Planifier · Déléguer · Contrôler · Apprendre. Votre seul interlocuteur. |
 | **Agents** | Des spécialistes par métier, regroupés en six départements. |
-| **Skills** | Des compétences réutilisables : procédure, critères de qualité, format attendu. |
+| **Compétences** | Des savoir-faire réutilisables (« skills ») : procédure, critères de qualité, format attendu. |
 | **Connecteurs** | Les services externes, dans un catalogue centralisé fondé sur MCP. |
-| **Hooks** | Des automatisations déterministes : un événement déclenche une action. |
+| **Règles** | Des automatisations sans IA (« hooks ») : un événement déclenche une action. |
 | **Mémoire** | La connaissance de l'entreprise : documents Markdown et graphe d'entités. |
 | **Gouvernance** | Permissions par niveau et validation humaine des actions externes. |
 
@@ -23,7 +23,25 @@ Operia est le système d'exploitation de votre activité : un orchestrateur qui 
 3. Vous **validez** (ou retirez des étapes). Rien ne démarre avant.
 4. Les agents travaillent l'un après l'autre ; chacun reçoit les livrables des précédents.
 5. L'orchestrateur **contrôle la qualité** de chaque étape, consolide et vous remet une synthèse.
-6. Ce qui doit sortir du système (publication, email…) attend dans **Validations**.
+6. Ce qui doit sortir du système (publication, email…) attend dans **Valider et publier**.
+
+## Où trouver quoi
+
+| Vous voulez… | Ouvrez |
+|---|---|
+| Voir où en est votre activité, suivre vos objectifs | **Accueil** |
+| Confier un travail, poser une question | **Demander** |
+| Relire, valider, publier, noter les résultats | **Valider et publier** |
+| Savoir quoi faire maintenant et ensuite | **Plan d'action** |
+| Découvrir une opportunité ou un point à corriger | **Conseils** |
+| Suivre et relancer vos prospects | **Clients** |
+| Corriger ce qu'Operia sait de vous : offre, prix, concurrents | **Mon entreprise** |
+| Régler les agents, les automatisations, les connecteurs, ou voir l'historique et les coûts | **Configuration** |
+
+- Un **nombre bleu** compte ce qui attend une réponse de votre part. Leur somme est le nombre du bouton **À faire**.
+- Un **nombre gris** compte ce que vous pouvez regarder quand vous voulez : tâches ouvertes et conseils.
+- La **recherche** (Ctrl K, ou ⌘ K sur Mac) comprend les mots courants : « prix », « publier », « résultats », « budget »…
+- Le bouton **Aide** explique la page ouverte et mène à cette documentation.
 
 ## Rechercher dans la mémoire
 
@@ -49,11 +67,11 @@ Dans *Réglages › Modèles*, vous choisissez comment Operia sélectionne le mo
 
 Vous pouvez toujours épingler un modèle sur un niveau, ou l'imposer à un agent. Deux options fiabilisent le travail : le **repli automatique** (si un fournisseur échoue, le modèle suivant reprend l'exécution) et la **reprise des étapes faibles** (une étape de mission mal notée par l'orchestrateur est refaite une fois avec un modèle plus puissant). Chaque exécution indique quel modèle a travaillé et pourquoi ; les conseils signalent les économies possibles et les fournisseurs instables.
 
-**Les résultats réels** comptent aussi (option activée par défaut). Chaque publication, email ou page web est comparé à votre propre moyenne pour le même type de contenu et le même canal : un modèle dont les contenus obtiennent nettement plus de réponses, d'engagement ou de clics est préféré (en *Équilibrée*, jusqu'à trois fois le coût du moins cher), et un modèle nettement en dessous passe après les autres. Operia ne conclut qu'après au moins 10 résultats comparables, avec un écart d'au moins 20 % statistiquement probable ; d'ici là, les résultats sont affichés « en cours de mesure » et ne changent rien. La raison de chaque choix le dit, et les conseils vous préviennent quand un meilleur modèle n'est pas utilisé ou qu'un modèle épinglé fait moins bien.
+**Les résultats réels** comptent aussi (option activée par défaut). Chaque publication, email ou page web est comparé à votre propre moyenne pour le même type de contenu et le même canal : un modèle dont les contenus obtiennent nettement plus de réponses, de contacts, d'engagement ou de clics est préféré (en *Équilibrée*, jusqu'à trois fois le coût du moins cher), et un modèle nettement en dessous passe après les autres. Operia ne conclut qu'après au moins 10 résultats comparables, avec un écart d'au moins 20 % statistiquement probable. Un contact généré compte toujours comme un succès, un chiffre non relevé n'est pas un échec, et les résultats de la simulation sont ignorés. D'ici là, les résultats sont affichés « en cours de mesure » et ne changent rien. La raison de chaque choix le dit, et les conseils vous préviennent quand un meilleur modèle n'est pas utilisé ou qu'un modèle épinglé fait moins bien.
 
 ## Objectifs et indicateurs
 
-Le tableau de bord suit les objectifs et les indicateurs du business **sans mise à jour manuelle** pour tout ce qu'Operia voit lui-même : clients gagnés, prospects trouvés, qualifiés ou contactés, rendez-vous, emails envoyés, publications, taux de réponse aux emails, engagement par publication, taux de signature. Ces mesures viennent du pipeline commercial et des résultats que vous saisissez.
+L’accueil suit les objectifs et les indicateurs du business **sans mise à jour manuelle** pour tout ce qu'Operia voit lui-même : clients gagnés, prospects trouvés, qualifiés ou contactés, rendez-vous, emails envoyés, publications, taux de réponse aux emails, engagement par publication, taux de signature. Ces mesures viennent du suivi des prospects et des résultats que vous saisissez.
 
 - Un **indicateur** est soit mesuré automatiquement (sur les 7, 30 ou 90 derniers jours, comparé à la période précédente), soit **saisi** : chiffre d'affaires, MRR, panier moyen… Vous le saisissez sur le tableau de bord, le donnez à l'orchestrateur dans la conversation (« CA de novembre : 12 400 € »), ou laissez un assistant connecté par MCP l'enregistrer.
 - Un **objectif** est relié à une mesure ou à un indicateur, avec une cible chiffrée et une échéance. Operia propose le lien d'après le libellé de l'objectif ; vous le confirmez ou le changez. La progression se met à jour seule, un repère montre le rythme attendu, et les conseils vous préviennent quand un objectif prend du retard, avec l'action qui l'alimente (recherche de prospects, semaine de contenu, pipeline).

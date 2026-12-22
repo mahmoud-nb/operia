@@ -3,7 +3,7 @@ name: planner
 title: Planner
 department: productivity
 role: Planning and project management
-description: Turns goals into a roadmap, milestones and prioritised tasks, tracks progress and prepares periodic reports.
+description: Turns goals into an action plan, milestones and prioritised tasks, tracks progress and prepares periodic reports.
 tier: balanced
 permission: prepare
 skills: roadmap-planning, weekly-report

@@ -132,5 +132,16 @@ for (const language of ['fr', 'en', 'ar']) {
   check(sum(trend(board.trends, 'emails_sent')) >= 3 && sum(trend(board.trends, 'posts_published')) >= 1, `démonstration ${language} : activité trop faible`, board.trends.series)
   check(pending.items.length >= 1 && view.next.length >= 1, `démonstration ${language} : rien à décider`, view.next)
   if (language === 'ar') check(/[؀-ۿ]/.test(pending.items[0].title), 'démonstration arabe : contenu dans une autre langue', pending.items[0].title)
+  // Le menu, le bouton « À faire » et les pages annoncent les mêmes nombres.
+  const [inbox, todo, open, tasks, insights, missions, journal] = await Promise.all([api('GET', '/inbox'), api('GET', '/approvals?status=todo'), api('GET', '/questions?status=open'), api('GET', '/tasks'), api('GET', '/insights'), api('GET', '/missions'), api('GET', '/journal?days=90')])
+  const { counts } = inbox
+  check(inbox.total === sum(Object.values(counts)) && counts.approval === pending.items.length && counts.todo === todo.items.length && counts.question === open.length, `démonstration ${language} : compteurs différents des pages`, { inbox: counts, pending: pending.items.length, todo: todo.items.length, questions: open.length })
+  const unread = (insights.items ?? insights).filter(i => i.status === 'new').length
+  check(inbox.available.tasks === tasks.filter(task => !['done', 'cancelled'].includes(task.status)).length && inbox.available.advice === unread, `démonstration ${language} : tâches ou conseils mal comptés`, { ...inbox.available, unread })
+  // Chaque mission porte sa propre demande, et chaque travail un titre lisible au lieu de la consigne.
+  check(new Set(missions.map(m => m.objective)).size >= 3, `démonstration ${language} : demandes identiques`, missions.map(m => [m.title, m.objective]))
+  const untitled = journal.runs.filter(run => !run.subject || 'input' in run || /^(#|You are|Task)/.test(run.subject))
+  check(journal.runs.length && !untitled.length, `démonstration ${language} : travaux sans titre lisible`, untitled.slice(0, 3))
+  if (language === 'ar') check(journal.runs.every(run => /[؀-ۿ]/.test(run.subject)), 'historique arabe : titres dans une autre langue', journal.runs.map(run => run.subject).slice(0, 5))
   ok(`démonstration ${language}`, { name: demo.name, day: state.day, customers, pending: pending.items.length, next: view.next[0].id })
 }

@@ -668,9 +668,9 @@
   {
     "id": "roadmap-review",
     "title": {
-      "en": "Work plan and roadmap",
-      "fr": "Plan de travail et roadmap",
-      "ar": "خطة العمل وخارطة الطريق"
+      "en": "Action plan",
+      "fr": "Plan d'action",
+      "ar": "خطة العمل"
     },
     "description": {
       "en": "Break the goals down into workstreams and prioritised tasks.",
@@ -688,15 +688,15 @@
       }
     ],
     "objective": {
-      "en": "Build or review the business roadmap. Period: {{horizon}}.",
-      "fr": "Construire ou réviser le roadmap du business. Période : {{horizon}}.",
-      "ar": "بناء خارطة طريق النشاط أو مراجعتها. الفترة: {{horizon}}."
+      "en": "Build or review the business action plan. Period: {{horizon}}.",
+      "fr": "Construire ou réviser le plan d'action du business. Période : {{horizon}}.",
+      "ar": "بناء خطة عمل النشاط أو مراجعتها. الفترة: {{horizon}}."
     },
     "deliverables": [
       {
-        "en": "Roadmap by horizon",
-        "fr": "Roadmap par horizon",
-        "ar": "خارطة الطريق حسب الأفق"
+        "en": "Action plan by horizon",
+        "fr": "Plan d'action par horizon",
+        "ar": "خطة العمل حسب الأفق"
       },
       {
         "en": "Tasks of the month",
@@ -707,9 +707,9 @@
     "steps": [
       {
         "title": {
-          "en": "Build the roadmap",
-          "fr": "Construire le roadmap",
-          "ar": "بناء خارطة الطريق"
+          "en": "Build the action plan",
+          "fr": "Construire le plan d'action",
+          "ar": "بناء خطة العمل"
         },
         "agent": "planner",
         "skill": "roadmap-planning",
@@ -719,9 +719,9 @@
           "ar": "حوّل أهداف النشاط إلى محاور عمل ومهام مرتبة حسب الأفق (الآن، لاحقًا، فيما بعد). الفترة المستهدفة: {{horizon}}. أنشئ مهام أفق «الآن»."
         },
         "expected": {
-          "en": "Roadmap by horizon and tasks created.",
-          "fr": "Roadmap par horizon et tâches créées.",
-          "ar": "خارطة طريق حسب الأفق ومهام منشأة."
+          "en": "Action plan by horizon and tasks created.",
+          "fr": "Plan d'action par horizon et tâches créées.",
+          "ar": "خطة عمل حسب الأفق ومهام منشأة."
         },
         "why": {
           "en": "The planner turns goals into achievable steps.",

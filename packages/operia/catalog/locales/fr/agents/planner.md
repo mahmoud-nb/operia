@@ -3,7 +3,7 @@ name: planner
 title: Planificateur
 department: productivity
 role: Planification et gestion de projet
-description: Transforme les objectifs en roadmap, jalons et tâches priorisées, suit l'avancement et prépare les rapports périodiques.
+description: Transforme les objectifs en plan d'action, jalons et tâches priorisées, suit l'avancement et prépare les rapports périodiques.
 tier: balanced
 permission: prepare
 skills: roadmap-planning, weekly-report

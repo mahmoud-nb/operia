@@ -51,19 +51,31 @@ export interface InboxItem {
   advice: Advice | null
 }
 
+export interface Inbox {
+  items: InboxItem[]
+  /** Nombre d'éléments par nature ; leur somme est `total` (la liste, elle, est limitée). */
+  counts: Record<InboxItem['kind'], number>
+  /** À regarder quand on veut : ne compte pas dans « À faire ». */
+  available: { advice: number, tasks: number }
+  total: number
+  auto: boolean
+}
+
 export type PanelTab = 'inbox' | 'guide' | 'chat'
 
 export function useActivity() {
   const runs = useState<LiveRun[]>('activity.runs', () => [])
   const missions = useState<LiveMission[]>('activity.missions', () => [])
   const busy = computed(() => runs.value.length > 0 || missions.value.length > 0)
-  /** Nombre d'éléments en cours : exécutions hors missions + missions. */
-  const count = computed(() => runs.value.filter(run => !run.missionId).length + missions.value.length)
-  return { runs, missions, busy, count }
+  /** Exécutions affichées seules : hors mission, ou correction d'un contenu (sa mission est déjà terminée). */
+  const loose = computed(() => runs.value.filter(run => !run.missionId || run.purpose === 'approval.revise'))
+  /** Nombre d'éléments en cours : exécutions seules + missions. */
+  const count = computed(() => loose.value.length + missions.value.length)
+  return { runs, missions, loose, busy, count }
 }
 
 export function useInbox() {
-  const inbox = useState<{ items: InboxItem[], total: number, auto: boolean } | null>('inbox', () => null)
+  const inbox = useState<Inbox | null>('inbox', () => null)
   const { api, currentId } = useApp()
   async function reload() {
     if (!currentId.value) {
@@ -178,5 +190,5 @@ export function trackAssist() {
     }
     if (event.type.startsWith('mission.') || event.type.startsWith('task.') || event.type === 'run.finished') schedule()
   })
-  useLive(['approval.', 'question.', 'mission.', 'outcome.', 'advice.', 'simulation.'], reloadInbox, 400)
+  useLive(['approval.', 'question.', 'mission.', 'outcome.', 'advice.', 'simulation.', 'insights.', 'insight.', 'task.', 'roadmap.', 'business.'], reloadInbox, 400)
 }

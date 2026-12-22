@@ -7,7 +7,7 @@ import { LOCALES, fail, t, tl } from './i18n'
 import { MEASURE_KEYS, suggestLink, type MeasureKey } from './indicators'
 import { initMemory, saveEntity } from './memory'
 import { runAgent } from './runtime'
-import { sellsToBusinesses } from './simulation/profile'
+import { seeksBusinesses, sellsToBusinesses } from './simulation/profile'
 import type { ToolImpl } from './tools'
 
 // Parcours d'initialisation d'un business :
@@ -30,6 +30,9 @@ export interface IdentityInput {
   website?: string
   template?: string
 }
+
+/** Trouver des organisations, les qualifier, préparer la prise de contact. */
+const PROSPECTING_AGENTS = ['lead-researcher', 'account-analyst', 'prospecting-agent']
 
 function slug(value: string): string {
   return value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
@@ -99,7 +102,7 @@ export async function createBusiness(input: IdentityInput) {
 
   initMemory(business)
   // Une activité qui vend à des entreprises a besoin d'agents de prospection, même avec un modèle « commerce local ».
-  const prospecting = sellsToBusinesses(business.activity) ? ['lead-researcher', 'prospecting-agent'] : []
+  const prospecting = sellsToBusinesses(business.activity) || seeksBusinesses(business.activity, business.mission) ? PROSPECTING_AGENTS : []
   await installCatalog(business.id, [...new Set([...(template?.agents ?? []), ...prospecting])], template?.extraSkills ?? [])
   await installHooks(business.id)
   for (const kpi of template?.kpis ?? []) {
@@ -107,6 +110,25 @@ export async function createBusiness(input: IdentityInput) {
   }
   await emit('business.initialized', { code, name, template: business.template }, { businessId: business.id, actor: 'user' })
   return business
+}
+
+/**
+ * Agents de prospection à proposer d'après ce que l'utilisateur a dit depuis la création :
+ * clients visés, objectifs saisis ou donnés en réponse à une question. Cochés d'avance tant
+ * que l'utilisateur n'a pas choisi son équipe ; plus rien n'est proposé une fois l'activité lancée.
+ */
+export async function suggestedAgents(businessId: string): Promise<string[]> {
+  const business = await db().business.findUniqueOrThrow({ where: { id: businessId } })
+  if (business.status === 'active') return []
+  const [entities, answers] = await Promise.all([
+    db().entity.findMany({ where: { businessId, type: { in: ['segment', 'goal'] } }, select: { type: true, name: true, summary: true } }),
+    db().question.findMany({ where: { businessId, status: 'answered', topic: { in: ['goals', 'customers'] } }, select: { topic: true, answer: true } }),
+  ])
+  const segments = entities.filter(e => e.type === 'segment').map(e => e.name)
+  const customers = answers.filter(a => a.topic === 'customers').map(a => a.answer ?? '')
+  const goals = [business.activity, business.mission, ...entities.filter(e => e.type === 'goal').map(e => `${e.name}. ${e.summary}`), ...answers.filter(a => a.topic === 'goals').map(a => a.answer ?? '')]
+  const targets = [...segments, ...customers]
+  return sellsToBusinesses(business.activity) || (targets.length > 0 && sellsToBusinesses('', targets)) || seeksBusinesses(...goals) ? PROSPECTING_AGENTS : []
 }
 
 export async function setStatus(businessId: string, status: string) {
@@ -118,7 +140,9 @@ export async function setStatus(businessId: string, status: string) {
 /** Active ou désactive des départements entiers / des agents, et installe les agents manquants. */
 export async function configureAgents(businessId: string, enabledSlugs: string[]) {
   const { agents } = await catalog('en')
-  await installCatalog(businessId, enabledSlugs.filter(s => agents.some(a => a.slug === s)))
+  // Un agent proposé puis décoché est installé, mais désactivé : le refus de l'utilisateur est retenu.
+  const slugs = new Set([...enabledSlugs, ...await suggestedAgents(businessId)])
+  await installCatalog(businessId, [...slugs].filter(s => agents.some(a => a.slug === s)))
   const installed = await db().agent.findMany({ where: { businessId } })
   for (const agent of installed) {
     const enabled = agent.slug === 'orchestrator' || enabledSlugs.includes(agent.slug)

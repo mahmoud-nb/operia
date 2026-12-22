@@ -1,15 +1,14 @@
 // Journal, documentation, settings.
 export default {
   journal: {
-    subtitle: 'Who did what, with which skill and model, for how many tokens and at what estimated cost. And the register of decisions made.',
-    tabs: { costs: 'Tokens and costs', decisions: 'Decisions' },
     period: 'Period',
     days: 'Last {n} days',
     sinceStart: 'Since the beginning',
-    inputTokens: 'Input tokens',
-    outputTokens: 'Output tokens',
+    runCount: 'Pieces of work done',
+    inputTokens: 'Text read by the AI (tokens)',
+    outputTokens: 'Text written by the AI (tokens)',
     estimatedCost: 'Estimated cost',
-    noRun: 'No run over the period',
+    noRun: 'No work over the period',
     columns: { date: 'Date', work: 'Work done', skill: 'Skill', tokens: 'Tokens', rating: 'Rating' },
     byAgent: 'By agent',
     byModel: 'By model',
@@ -25,14 +24,14 @@ export default {
     fields: { context: 'Context', decision: 'Decision', rationale: 'Rationale' },
   },
   docs: {
-    subtitle: 'How the tool works, and exactly what is installed for this business. The reference updates itself when you change an agent, a skill or a hook.',
+    subtitle: 'How the tool works, and exactly what is installed for this business. The reference updates itself when you change an agent, a skill or a rule.',
     guides: 'Guides',
     reference: 'Reference',
     refs: {
       agents: 'Agents ({n})',
       skills: 'Skills ({n})',
       workflows: 'Workflows ({n})',
-      hooks: 'Hooks ({n})',
+      hooks: 'Rules ({n})',
       connectors: 'Connectors ({n})',
       tools: 'Agent tools ({n})',
     },
@@ -67,7 +66,7 @@ export default {
     options: 'Reliability and quality',
     fallback: { title: 'Automatic fallback', text: 'If a provider fails (outage, rate limit, rejected key), the next model takes over the run without losing the work in progress.' },
     escalation: { title: 'Redo weak steps', text: 'When the orchestrator scores a mission step {below}/5 or less, the step is redone once with a more powerful model. Better deliverables, but those steps cost more.', threshold: 'Redo a step scored', thresholdOption: '{n}/5 or less' },
-    useResults: { title: 'Real results', text: 'Prefer a model whose contents get clearly more replies, engagement or clicks than your average, and set aside one clearly below it. Only after at least 10 comparable results and a statistically probable gap.' },
+    useResults: { title: 'Real results', text: 'Prefer a model whose contents get clearly more replies, contacts, engagement or clicks than your average, and set aside one clearly below it. Only after at least 10 comparable results and a statistically probable gap.' },
     results: {
       better: 'Results {gap}% · {n}',
       worse: 'Results {gap}% · {n}',
@@ -88,7 +87,7 @@ export default {
       resultsChanged: 'Real results changed the choice for the {tiers} tier: {model} instead of {other}.',
       resultsIgnored: 'Some models have clearly better or weaker real results, but this option is off.',
     },
-    hintActions: { compare: 'Open the comparison', activity: 'Open the activity centre' },
+    hintActions: { compare: 'Open the comparison', activity: 'See the agents’ work' },
     start: {
       title: 'Get started in a few minutes',
       text: 'No AI model is configured yet: Operia runs in simulation. Three ways to get real work:',
@@ -154,7 +153,7 @@ export default {
     embeddingModels: 'Embedding models',
     search: {
       title: 'Semantic search in the memory',
-      hint: 'The agents and the Memory page search by meaning and by keywords: documents, entities, sources, past deliverables and decisions. Choose the embedding model used to index the memory.',
+      hint: 'The agents and the “My business” page search by meaning and by keywords: documents, entities, sources, past deliverables and decisions. Choose the embedding model used to index the memory.',
       model: 'Embedding model',
       auto: 'Automatic (recommended)',
       local: 'Local search (keywords, no AI model)',

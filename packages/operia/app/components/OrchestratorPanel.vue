@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, BarChart3, CheckCheck, HelpCircle, Inbox, Lightbulb, ListChecks, Maximize2, MessageSquarePlus, Send, ShieldCheck, Sparkles, X } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, BookOpen, CheckCheck, HelpCircle, Inbox, Lightbulb, ListChecks, Maximize2, MessageSquarePlus, Send, ShieldCheck, Sparkles, X } from 'lucide-vue-next'
 import type { InboxItem } from '~/composables/useAssist'
 
 // Panneau de l'orchestrateur, accessible depuis toutes les pages :
@@ -7,7 +7,7 @@ import type { InboxItem } from '~/composables/useAssist'
 //  - « Guide » : ce que permet la page courante, questions à lui poser, conseils du moment ;
 //  - « Discuter » : une conversation rapide, sans quitter la page.
 const { api, currentId, toast } = useApp()
-const { t, tm } = useI18n()
+const { t, te, tm } = useI18n()
 const route = useRoute()
 const { panel, closePanel } = useOrchestratorPanel()
 const { inbox, reload: reloadInbox } = useInbox()
@@ -64,15 +64,13 @@ function go(to: string) {
 
 // ───────────── Guide ─────────────
 
-const GUIDES: Record<string, string> = {
-  '/': 'dashboard', '/chat': 'chat', '/approvals': 'approvals', '/activity': 'activity', '/tasks': 'tasks', '/pipeline': 'pipeline',
-  '/advisor': 'advisor', '/architecture': 'architecture', '/memory': 'memory', '/agents': 'agents', '/automation': 'automation',
-  '/connectors': 'connectors', '/journal': 'journal', '/docs': 'docs', '/settings': 'settings', '/workflows': 'workflows',
-}
 const guideKey = computed(() => {
-  const path = route.path === '/' ? '/' : `/${route.path.split('/')[1]}`
-  return GUIDES[path] ?? 'dashboard'
+  if (route.path.startsWith('/workflows')) return 'workflows'
+  if (route.path.startsWith('/architecture')) return 'architecture'
+  return [...DAILY_NAV, ...SETUP_NAV, DOCS_NAV].find(item => isInSection(item, route.path))?.id ?? 'dashboard'
 })
+// Même nom que dans le menu ; seules les pages sans entrée de menu ont leur propre titre.
+const guideTitle = computed(() => (te(`nav.${guideKey.value}`) ? t(`nav.${guideKey.value}`) : t(`assist.guide.titles.${guideKey.value}`)))
 const prompts = computed(() => {
   const key = `assist.guide.pages.${guideKey.value}.prompts`
   return (tm(key) as unknown[]).map((_, index) => t(`${key}[${index}]`))
@@ -242,7 +240,7 @@ const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', r
         <section v-for="group in groups" :key="group.kind" class="mb-4">
           <p class="eyebrow mb-1.5 flex items-center gap-1.5 px-1">
             <component :is="ICONS[group.kind]" class="size-3.5" /> {{ t(`assist.inbox.groups.${group.kind}`) }}
-            <span class="font-mono">· {{ group.items.length }}</span>
+            <span class="font-mono">· {{ inbox?.counts[group.kind] ?? group.items.length }}</span>
           </p>
           <div class="space-y-2">
             <article v-for="item in group.items" :key="item.id" class="card lm-lift p-3">
@@ -280,8 +278,9 @@ const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', r
       <div v-else-if="panel.tab === 'guide'" class="flex-1 space-y-5 overflow-y-auto p-4">
         <section>
           <p class="eyebrow mb-1.5">{{ t('assist.guide.onThisPage') }}</p>
-          <h3 class="text-sm font-semibold">{{ t(`assist.guide.pages.${guideKey}.title`) }}</h3>
+          <h3 class="text-sm font-semibold">{{ guideTitle }}</h3>
           <p class="muted mt-1 text-sm leading-relaxed">{{ t(`assist.guide.pages.${guideKey}.text`) }}</p>
+          <button v-if="guideKey !== 'docs'" class="btn mt-3" @click="go('/docs')"><BookOpen class="size-4" /> {{ t('assist.guide.openDocs') }}</button>
         </section>
         <section>
           <p class="eyebrow mb-1.5">{{ t('assist.guide.askMe') }}</p>

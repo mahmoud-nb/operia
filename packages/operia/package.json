@@ -34,7 +34,8 @@
     "typecheck": "nuxt typecheck",
     "test": "node tests/run.mjs",
     "setup": "pnpm generate && nuxt prepare",
-    "i18n:check": "node scripts/check-i18n.mjs"
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "nav:check": "node scripts/check-nav.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

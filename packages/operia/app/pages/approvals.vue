@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, BarChart3, ChevronRight, FastForward, Check, CheckCheck, Copy, Play, Sparkles, Square, X } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, ChevronRight, FastForward, Check, CheckCheck, Copy, PencilLine, Play, Sparkles, Square, X } from 'lucide-vue-next'
 
 // Validation humaine : rien ne sort du système sans passer par ici.
 const { api, currentId, toast } = useApp()
@@ -10,7 +10,7 @@ const { world, advancing, load: loadWorld, advance } = useWorld()
 const route = useRoute()
 const router = useRouter()
 const tab = ref(String(route.query.tab ?? 'pending'))
-const data = ref<any>({ items: [], counts: {}, agents: [] })
+const data = ref<any>({ items: [], counts: {}, agents: [], revising: [] })
 const selected = ref<any>(null)
 const draft = ref('')
 const note = ref('')
@@ -106,9 +106,7 @@ async function skipMeasure() {
   await load()
 }
 
-const interactions = (m: any) => (m?.reactions ?? 0) + (m?.comments ?? 0) + (m?.shares ?? 0)
-
-/** Résumé lisible des chiffres saisis. */
+/** Résumé lisible des chiffres saisis. Un champ laissé vide est inconnu : il n'est ni affiché, ni compté comme zéro. */
 function summary(item: any): string {
   const m = item.metrics ?? {}
   if (item.kind === 'email') {
@@ -117,17 +115,25 @@ function summary(item: any): string {
     return parts.join(' · ')
   }
   if (item.kind === 'page') {
-    const parts = [t('approvals.results.search', { clicks: m.clicks ?? 0, impressions: m.impressions ?? 0 })]
-    if (m.impressions) parts.push(t('approvals.results.ctr', { rate: formatNumber(((m.clicks ?? 0) / m.impressions) * 100) }))
+    const parts = m.clicks != null && m.impressions != null
+      ? [t('approvals.results.search', { clicks: m.clicks, impressions: formatNumber(m.impressions) })]
+      : [m.impressions != null && t('approvals.results.impressions', { n: formatNumber(m.impressions) }), m.clicks != null && t('approvals.results.clicks', { n: m.clicks })].filter(Boolean) as string[]
+    if (m.impressions && m.clicks != null) parts.push(t('approvals.results.ctr', { rate: formatNumber((m.clicks / m.impressions) * 100) }))
     if (m.position) parts.push(t('approvals.results.position', { n: formatNumber(m.position) }))
-    if (m.sessions) parts.push(t('approvals.results.sessions', { n: m.sessions }))
-    if (m.leads) parts.push(t('approvals.results.leads', { n: m.leads }))
+    if (m.sessions != null) parts.push(t('approvals.results.sessions', { n: m.sessions }))
+    if (m.leads != null) parts.push(t('approvals.results.leads', { n: m.leads }))
     return parts.join(' · ')
   }
-  const parts = [t('approvals.results.interactions', { n: interactions(m), reactions: m.reactions ?? 0, comments: m.comments ?? 0, shares: m.shares ?? 0 })]
-  if (m.impressions) parts.push(t('approvals.results.rate', { rate: formatNumber((interactions(m) / m.impressions) * 100) }))
-  if (m.clicks) parts.push(t('approvals.results.clicks', { n: m.clicks }))
-  if (m.leads) parts.push(t('approvals.results.leads', { n: m.leads }))
+  const parts: string[] = []
+  if (m.leads != null) parts.push(t('approvals.results.leads', { n: m.leads }))
+  const engaged = (['reactions', 'comments', 'shares'] as const).filter(key => m[key] != null)
+  if (engaged.length) {
+    const total = engaged.reduce((sum, key) => sum + m[key], 0)
+    parts.push(t('approvals.results.interactions', { n: total, detail: engaged.map(key => t(`approvals.results.engagement.${key}`, { n: m[key] })).join(', ') }))
+    if (m.impressions) parts.push(t('approvals.results.rate', { rate: formatNumber((total / m.impressions) * 100) }))
+  }
+  if (m.impressions != null) parts.push(t('approvals.results.impressions', { n: formatNumber(m.impressions) }))
+  if (m.clicks != null) parts.push(t('approvals.results.clicks', { n: m.clicks }))
   return parts.join(' · ')
 }
 
@@ -135,7 +141,8 @@ function open(item: any) {
   selected.value = item
   if (route.query.open) router.replace({ query: { ...route.query, open: undefined } })
   draft.value = item.payload?.content ?? ''
-  note.value = ''
+  // Correction qui n'a pas abouti : la remarque est déjà là pour réessayer.
+  note.value = item.status === 'pending' ? item.note ?? '' : ''
 }
 
 // Point de validation d'une mission : continuer ou arrêter ; la consigne est facultative.
@@ -171,15 +178,24 @@ async function moveOn() {
   if (await advance(7)) await navigateTo('/')
 }
 
-async function decide(action: 'approve' | 'reject' | 'manual_done') {
-  if (action === 'reject' && !isCheckpoint.value && !note.value.trim()) return toast(t('approvals.reasonRequired'), 'error')
+const noteField = ref<HTMLTextAreaElement | null>(null)
+async function decide(action: 'approve' | 'revise' | 'reject' | 'manual_done') {
+  if (['reject', 'revise'].includes(action) && !isCheckpoint.value && !note.value.trim()) {
+    noteField.value?.focus()
+    return toast(t(action === 'revise' ? 'approvals.correctionRequired' : 'approvals.reasonRequired'), 'error')
+  }
   busy.value = true
   try {
-    const edited = action === 'approve' && draft.value !== (selected.value.payload?.content ?? '')
-    await api(`/approvals/${selected.value.id}/decide`, {
-      method: 'POST',
-      body: { action, note: note.value, ...(edited ? { payload: { content: draft.value, editedByUser: true } } : {}) },
-    })
+    const edited = draft.value !== (selected.value.payload?.content ?? '')
+    if (action === 'revise') {
+      await api(`/approvals/${selected.value.id}/revise`, { method: 'POST', body: { note: note.value, ...(edited ? { content: draft.value } : {}) } })
+    }
+    else {
+      await api(`/approvals/${selected.value.id}/decide`, {
+        method: 'POST',
+        body: { action, note: note.value, ...(action === 'approve' && edited ? { payload: { content: draft.value, editedByUser: true } } : {}) },
+      })
+    }
     toast(isCheckpoint.value ? t(action === 'approve' ? 'approvals.checkpoint.continued' : 'approvals.checkpoint.stopped') : t(`approvals.toast.${action}`), 'success')
     const index = chained.value && !isCheckpoint.value ? place.value : -1
     selected.value = null
@@ -217,7 +233,7 @@ useLive(['approval.', 'outcome.', 'simulation.'], load)
 
 <template>
   <div>
-    <PageHeader :title="t('approvals.title')" :subtitle="t('approvals.subtitle')" />
+    <PageHeader :title="t('nav.approvals')" :subtitle="t('approvals.subtitle')" />
     <Tabs v-model="tab" :tabs="tabs" />
 
     <!-- Résultats réels des actions -->
@@ -260,13 +276,25 @@ useLive(['approval.', 'outcome.', 'simulation.'], load)
     <EmptyState v-else-if="!data.items.length && tab === 'todo' && world?.enabled && world.waiting" :title="t('approvals.sent.title')" :text="t('approvals.sent.text', { n: world.waiting })">
       <button class="btn btn-primary" :disabled="advancing" @click="moveOn"><FastForward class="size-4 rtl:rotate-180" /> {{ t('guide.steps.time.action') }}</button>
     </EmptyState>
-    <EmptyState v-else-if="!data.items.length" :title="tab === 'pending' ? t('approvals.emptyPending') : t('approvals.empty')" :text="t('approvals.emptyText')">
+    <EmptyState v-else-if="!data.items.length && !(tab === 'pending' && data.revising?.length)" :title="tab === 'pending' ? t('approvals.emptyPending') : t('approvals.empty')" :text="t('approvals.emptyText')">
       <button v-if="tab === 'pending' && tabs[1]?.count" class="btn btn-primary" @click="tab = 'todo'">{{ t('approvals.seeTodo', { n: tabs[1].count }) }} <ArrowRight class="size-4 rtl:rotate-180" /></button>
     </EmptyState>
 
     <div v-if="manual.length" class="mb-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm" style="background: var(--surface-2)">
       <p class="min-w-0 flex-1 basis-64">{{ world?.enabled ? t('approvals.bulk.simulated') : t('approvals.bulk.text') }}</p>
       <button v-if="manual.length > 1" class="btn btn-primary" :disabled="busy" @click="markDone(manual)"><CheckCheck class="size-4" /> {{ t('approvals.bulk.all') }}</button>
+    </div>
+
+    <!-- Corrections en cours : la nouvelle version remplacera cette ligne -->
+    <div v-if="tab === 'pending' && data.revising?.length" class="mb-3 space-y-3" aria-live="polite">
+      <div v-for="item in data.revising" :key="item.id" class="card px-4 py-3">
+        <p class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="badge">{{ approvalTypeLabel(item.type) }}</span>
+          <span class="flex items-center gap-1.5"><span class="lm-pulse is-sm" /> {{ t('approvals.revising', { agent: agentName(item.agentSlug) }) }}</span>
+        </p>
+        <p class="mt-1.5 text-sm font-medium" dir="auto">{{ item.title }}</p>
+        <p class="muted line-clamp-2 text-xs" dir="auto">{{ t('approvals.correctionAsked', { note: item.note }) }}</p>
+      </div>
     </div>
 
     <div v-if="tab !== 'results'" class="space-y-3">
@@ -276,10 +304,12 @@ useLive(['approval.', 'outcome.', 'simulation.'], load)
           <span class="badge">{{ approvalTypeLabel(item.type) }}</span>
           <span v-if="item.payload?.channel && item.type !== 'email'" class="badge">{{ item.payload.channel }}</span>
           <StatusBadge :status="item.status" :label="item.status === 'approved' ? t('approvals.toDoManually') : undefined" />
+          <span v-if="item.payload?.version" class="badge">{{ t('approvals.version', { n: item.payload.version }) }}</span>
           <span class="muted ms-auto text-xs"><template v-if="item.agentSlug">{{ agentName(item.agentSlug) }} · </template>{{ timeAgo(item.createdAt) }}</span>
         </div>
         <p class="mt-1.5 text-sm font-medium">{{ item.title }}</p>
         <p class="muted line-clamp-2 text-sm">{{ item.summary }}</p>
+        <p v-if="item.status === 'pending' && item.result" class="mt-1 text-xs text-amber-700 dark:text-amber-400" dir="auto">{{ item.result }}</p>
         <p v-if="item.advice?.status === 'ready'" class="mt-2 flex items-center gap-1.5 text-xs">
           <Sparkles class="size-3.5 shrink-0 text-brand-500" />
           <StatusBadge v-if="item.advice.verdict" :label="t(`assist.advice.verdicts.${item.advice.verdict}`)" :tone="VERDICT_TONES[item.advice.verdict] ?? 'gray'" />
@@ -302,9 +332,15 @@ useLive(['approval.', 'outcome.', 'simulation.'], load)
           <span v-if="selected.payload?.target" class="badge">{{ t('approvals.target', { target: selected.payload.target }) }}</span>
           <span v-if="selected.payload?.next" class="badge">{{ t('approvals.checkpoint.next', { step: selected.payload.next }) }}</span>
           <span v-if="selected.agentSlug" class="badge">{{ t('approvals.preparedBy', { agent: agentName(selected.agentSlug) }) }}</span>
+          <span v-if="selected.payload?.version" class="badge">{{ t('approvals.version', { n: selected.payload.version }) }}</span>
           <StatusBadge :status="selected.status" />
         </div>
-        <p class="text-sm" dir="auto">{{ selected.summary }}</p>
+        <p v-if="selected.status === 'pending' && selected.result" class="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300" dir="auto">{{ selected.result }}</p>
+        <div v-if="selected.payload?.correction" class="rounded-lg p-3 text-sm" style="background: var(--surface-2)">
+          <p dir="auto">{{ t('approvals.correctionAsked', { note: selected.payload.correction }) }}</p>
+          <p class="muted mt-1" dir="auto">{{ selected.summary }}</p>
+        </div>
+        <p v-else class="text-sm" dir="auto">{{ selected.summary }}</p>
 
         <AdviceCard v-if="selected.status === 'pending' && !isCheckpoint" :id="selected.id" subject="approval" :initial="selected.advice ?? null" @use="useSuggestion" />
 
@@ -339,14 +375,14 @@ useLive(['approval.', 'outcome.', 'simulation.'], load)
         </div>
 
         <details v-if="selected.payload?.previous">
-          <summary class="label cursor-pointer">{{ t('approvals.previous') }}</summary>
+          <summary class="label cursor-pointer">{{ t(selected.payload.revisionOf ? 'approvals.previousVersion' : 'approvals.previous') }}</summary>
           <pre class="mt-1 overflow-x-auto rounded-lg p-3 text-xs whitespace-pre-wrap" dir="auto" style="background: var(--surface-2)">{{ selected.payload.previous }}</pre>
         </details>
 
-        <div v-if="selected.result" class="rounded-lg p-3 text-sm" style="background: var(--surface-2)">
+        <div v-if="selected.result && selected.status !== 'pending'" class="rounded-lg p-3 text-sm" style="background: var(--surface-2)">
           <p class="label">{{ t('components.run.result') }}</p>{{ selected.result }}
         </div>
-        <div v-if="selected.note" class="rounded-lg p-3 text-sm" style="background: var(--surface-2)">
+        <div v-if="selected.note && selected.status !== 'pending'" class="rounded-lg p-3 text-sm" style="background: var(--surface-2)">
           <p class="label">{{ t('approvals.note') }}</p>{{ selected.note }}
         </div>
 
@@ -355,9 +391,13 @@ useLive(['approval.', 'outcome.', 'simulation.'], load)
             <label class="label" for="approval-note">{{ t('approvals.checkpoint.noteLabel') }}</label>
             <textarea id="approval-note" v-model="note" class="input" rows="2" dir="auto" :placeholder="t('approvals.checkpoint.notePlaceholder')" />
           </template>
+          <template v-else-if="selected.status === 'pending'">
+            <label class="label" for="approval-note">{{ t(selected.revisable ? 'approvals.correctionLabel' : 'approvals.commentLabel') }}</label>
+            <textarea id="approval-note" ref="noteField" v-model="note" class="input" rows="2" dir="auto" :placeholder="t('approvals.commentPlaceholder')" />
+          </template>
           <template v-else>
-            <label class="label" for="approval-note">{{ selected.status === 'pending' ? t('approvals.commentLabel') : t('approvals.linkLabel') }}</label>
-            <input id="approval-note" v-model="note" class="input" :placeholder="selected.status === 'pending' ? t('approvals.commentPlaceholder') : t('approvals.linkPlaceholder')">
+            <label class="label" for="approval-note">{{ t('approvals.linkLabel') }}</label>
+            <input id="approval-note" v-model="note" class="input" :placeholder="t('approvals.linkPlaceholder')">
           </template>
         </div>
       </div>
@@ -372,6 +412,7 @@ useLive(['approval.', 'outcome.', 'simulation.'], load)
         </template>
         <template v-else-if="selected?.status === 'pending'">
           <button class="btn" :disabled="busy" @click="decide('reject')"><X class="size-4" /> {{ t('approvals.reject') }}</button>
+          <button v-if="selected.revisable" class="btn" :disabled="busy" @click="decide('revise')"><PencilLine class="size-4" /> {{ t('approvals.revise') }}</button>
           <button class="btn btn-primary" :disabled="busy" @click="decide('approve')"><Check class="size-4" /> {{ t('approvals.approve') }}</button>
         </template>
         <template v-else-if="selected?.status === 'approved' || selected?.status === 'failed'">

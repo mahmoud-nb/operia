@@ -10,7 +10,7 @@ import { addSource, answerQuestion, extractKnowledge, importClaude, scanSource }
 import { hasRealProvider } from '../gateway'
 import { MEASURE_KEYS, PERIODS, deleteValue, linkGoal, linkIndicator, recordValue, scoreboard, weeklyTrends } from '../indicators'
 import { completeness } from '../memory'
-import { activate, configureAgents, createBusiness, proposeActivation, setStatus, suggestTemplate, type IdentityInput } from '../onboarding'
+import { activate, configureAgents, createBusiness, proposeActivation, setStatus, suggestedAgents, suggestTemplate, type IdentityInput } from '../onboarding'
 import { BRAND, businessDir, homeDir } from '../paths'
 import { updateBadge } from '../updates'
 import { h, type Router } from './helpers'
@@ -189,14 +189,16 @@ export function registerBusiness(r: Router): void {
   r.get('/onboarding/config', h(async ({ business }) => {
     const b = await business()
     const { agents, templates } = await catalog(b.language)
-    const installed = await db().agent.findMany({ where: { businessId: b.id } })
+    const [installed, suggested] = await Promise.all([db().agent.findMany({ where: { businessId: b.id } }), suggestedAgents(b.id)])
     const full = await db().business.findUniqueOrThrow({ where: { id: b.id } })
     return {
       departments: departmentsView(),
       template: templates.find(t => t.id === full.template) ?? null,
       agents: agents.filter(a => a.slug !== 'orchestrator').map(a => ({
         slug: a.slug, name: a.name, department: a.department, mission: a.mission, modelTier: a.modelTier, skills: a.skills,
-        enabled: installed.find(i => i.slug === a.slug)?.enabled ?? false,
+        enabled: installed.find(i => i.slug === a.slug)?.enabled ?? suggested.includes(a.slug),
+        // Utile d'après les clients visés et les objectifs : l'interface le signale.
+        suggested: suggested.includes(a.slug),
       })),
     }
   }))

@@ -78,7 +78,7 @@ packages/
 
 ## Étendre
 
-- **Un agent** : ajoutez `catalog/agents/<nom>.md` (frontmatter : `name`, `title`, `department`, `tier`, `skills`, `tools`, `permission`, `criteria`), ou créez-le dans l'Agent Studio.
+- **Un agent** : ajoutez `catalog/agents/<nom>.md` (frontmatter : `name`, `title`, `department`, `tier`, `skills`, `tools`, `permission`, `criteria`), ou créez-le dans *Équipe d'agents*.
 - **Un skill** : ajoutez `catalog/skills/<nom>/SKILL.md`. Le format est celui des skills Claude Code.
 - **Un template métier** : ajoutez `catalog/templates/<id>.json` (agents, skills, indicateurs, workflows, mots-clés de suggestion).
 - **Un workflow** : ajoutez une entrée à `catalog/workflows.json` (étapes, agent et skill par étape, paramètres `{{nom}}`).
@@ -123,8 +123,9 @@ Les scénarios peuvent aussi se lancer un par un depuis `packages/operia`, contr
 | Script | Ce qu'il couvre |
 |---|---|
 | `node tests/e2e.mjs` | Création d'un business, lecture d'un dossier, extraction, questions, activation, conversation, plan, mission à 4 agents, validation d'une publication, conseils, journal |
-| `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du roadmap, hook personnalisé, graphe, client MCP, suppression, langues (contenu installé en français et en arabe, langue de l’interface, messages du serveur), index et recherche dans la mémoire |
-| `node tests/simulation.mjs` | Simulation d'un business : objectifs de l'utilisateur, mission, validations, temps qui avance, tendances, guide, suppression des données simulées, démonstration en trois langues |
+| `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du plan d'action, règle personnalisée (hook), graphe, client MCP, suppression, langues (contenu installé en français et en arabe, langue de l’interface, messages du serveur), index et recherche dans la mémoire |
+| `node tests/fake-llm.mjs` puis `node tests/feedback.mjs` | Boucle de retour : résultats partiels et contacts générés, correction demandée et nouvelles versions, retour en attente si l’agent échoue, agents de prospection proposés d’après l’objectif |
+| `node tests/simulation.mjs` | Simulation d'un business : objectifs de l'utilisateur, mission, validations, temps qui avance, tendances, guide, suppression des données simulées, démonstration en trois langues, compteurs du menu, titres de l'historique |
 | `node tests/updates.mjs` | Mises à jour : faux registre npm, nouvelle version, Node trop ancien, version dépréciée, registre indisponible, installation d'un faux paquet dans un workspace |
 | `node tests/database.mjs` | Changement de base : erreurs de connexion, copie SQLite → base cible, bascule, écriture, retour à SQLite |
 | `node tests/fake-llm.mjs` puis `node tests/adapters.mjs` | Adaptateurs Claude et compatible OpenAI contre un faux fournisseur local : boucle d’outils, tokens, coût, erreurs, embeddings et recherche par le sens, tarifs automatiques et comparatif (serveur lancé avec `OPERIA_PRICES_URL=http://127.0.0.1:4799/api/v1/models`, script avec `FAKE_PRICES=1`) |

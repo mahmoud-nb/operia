@@ -12,7 +12,7 @@ Operia is the operating system for your business: an orchestrator that understan
 | **Agents** | Specialists by trade, grouped into six departments. |
 | **Skills** | Reusable know-how: procedure, quality criteria, expected format. |
 | **Connectors** | External services, in a central catalogue built on MCP. |
-| **Hooks** | Deterministic automations: an event triggers an action. |
+| **Rules** | Automations without AI (“hooks”): an event triggers an action. |
 | **Memory** | Your company's knowledge: Markdown documents and an entity graph. |
 | **Governance** | Permissions by level and human approval of external actions. |
 
@@ -23,7 +23,25 @@ Operia is the operating system for your business: an orchestrator that understan
 3. You **approve** it (or remove steps). Nothing starts before that.
 4. The agents work one after the other; each receives the deliverables of the previous ones.
 5. The orchestrator **checks the quality** of each step, consolidates and gives you a summary.
-6. Whatever must leave the system (post, email…) waits in **Approvals**.
+6. Whatever must leave the system (post, email…) waits in **Approve and publish**.
+
+## Where to find what
+
+| You want to… | Open |
+|---|---|
+| See where your business stands, follow your goals | **Home** |
+| Hand over some work, ask a question | **Ask** |
+| Review, approve, publish, note the results | **Approve and publish** |
+| Know what to do now and next | **Action plan** |
+| Discover an opportunity or something to fix | **Advice** |
+| Follow your prospects and get back to them | **Customers** |
+| Correct what Operia knows about you: offer, prices, competitors | **My business** |
+| Set up agents, automations and connectors, or see the history and costs | **Setup** |
+
+- A **blue number** counts what is waiting for an answer from you. Together they add up to the number on the **To do** button.
+- A **grey number** counts what you can look at whenever you like: open tasks and advice.
+- **Search** (Ctrl K, or ⌘ K on Mac) understands everyday words: “price”, “publish”, “results”, “budget”…
+- The **Help** button explains the open page and leads to this documentation.
 
 ## Searching the memory
 
@@ -49,11 +67,11 @@ In *Settings › Models*, you choose how Operia picks the model of each tier:
 
 You can still pin a model to a tier, or set one on an agent. Two options make the work more reliable: **automatic fallback** (if a provider fails, the next model takes over the run) and **redoing weak steps** (a mission step scored low by the orchestrator is redone once with a more powerful model). Each run records which model worked and why; the advice points out possible savings and unstable providers.
 
-**Real results** also count (option on by default). Each post, email or web page is compared with your own average for the same type of content and channel: a model whose contents get clearly more replies, engagement or clicks is preferred (in *Balanced*, up to three times the cost of the cheapest one), and a model clearly below average goes after the others. Operia only concludes after at least 10 comparable results, with a gap of at least 20% that is statistically probable; until then the results are shown as "being measured" and change nothing. The reason for each choice says so, and the advice warns you when a better model is not used or a pinned model does worse.
+**Real results** also count (option on by default). Each post, email or web page is compared with your own average for the same type of content and channel: a model whose contents get clearly more replies, contacts, engagement or clicks is preferred (in *Balanced*, up to three times the cost of the cheapest one), and a model clearly below average goes after the others. Operia only concludes after at least 10 comparable results, with a gap of at least 20% that is statistically probable. A generated contact always counts as a success, a figure that was not recorded is not a failure, and simulated results are ignored. Until then the results are shown as "being measured" and change nothing. The reason for each choice says so, and the advice warns you when a better model is not used or a pinned model does worse.
 
 ## Goals and indicators
 
-The dashboard follows the business goals and indicators **without manual updates** for everything Operia sees itself: customers won, prospects found, qualified or contacted, meetings, emails sent, posts published, email reply rate, engagement per post, closing rate. These measures come from the sales pipeline and from the results you record.
+The home page follows the business goals and indicators **without manual updates** for everything Operia sees itself: customers won, prospects found, qualified or contacted, meetings, emails sent, posts published, email reply rate, engagement per post, closing rate. These measures come from the follow-up of prospects and from the results you record.
 
 - An **indicator** is either measured automatically (over the last 7, 30 or 90 days, compared with the previous period) or **entered**: revenue, MRR, average order value… You enter it on the dashboard, give it to the orchestrator in the conversation ("Revenue for November: 12,400"), or let an assistant connected through MCP record it.
 - A **goal** is linked to a measure or an indicator, with a numeric target and a due date. Operia proposes the link from the wording of the goal; you confirm or change it. Progress updates on its own, a mark shows the expected pace, and the advice warns you when a goal falls behind, with the action that feeds it (finding prospects, a content week, the pipeline).

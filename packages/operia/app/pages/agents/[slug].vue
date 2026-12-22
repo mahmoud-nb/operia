@@ -128,14 +128,14 @@ watch([currentId, slug], load)
     <div v-if="data.outcomes" class="card mb-5 space-y-1 px-4 py-3 text-sm">
       <p class="font-semibold">{{ t('agent.results.title') }}</p>
       <p v-if="data.outcomes.publications.measured">
-        {{ t('agent.results.posts', { n: data.outcomes.publications.measured, avg: formatNumber(data.outcomes.publications.avgInteractions) }) }}<template v-if="data.outcomes.publications.leads"> · {{ t('agent.results.leads', { n: data.outcomes.publications.leads }) }}</template>
+        {{ data.outcomes.publications.rated ? t('agent.results.posts', { n: data.outcomes.publications.measured, avg: formatNumber(data.outcomes.publications.avgInteractions) }) : t('agent.results.postsOnly', { n: data.outcomes.publications.measured }) }}<template v-if="data.outcomes.publications.leads"> · {{ t('agent.results.leads', { n: data.outcomes.publications.leads }) }}</template>
       </p>
-      <p v-if="data.outcomes.publications.best" class="muted text-xs" dir="auto">{{ t('agent.results.best', { title: data.outcomes.publications.best.title, n: data.outcomes.publications.best.interactions }) }}</p>
+      <p v-if="data.outcomes.publications.best" class="muted text-xs" dir="auto">{{ data.outcomes.publications.best.leads ? t('agent.results.bestLeads', { title: data.outcomes.publications.best.title, n: data.outcomes.publications.best.leads }) : t('agent.results.best', { title: data.outcomes.publications.best.title, n: data.outcomes.publications.best.interactions }) }}</p>
       <p v-if="data.outcomes.emails.measured">
         {{ t('agent.results.emails', { n: data.outcomes.emails.measured, rate: Math.round(data.outcomes.emails.replyRate * 100) }) }}<template v-if="data.outcomes.emails.meetings"> · {{ t('agent.results.meetings', { n: data.outcomes.emails.meetings }) }}</template>
       </p>
       <p v-if="data.outcomes.pages?.measured">
-        {{ t('agent.results.pages', { n: data.outcomes.pages.measured, clicks: data.outcomes.pages.clicks, impressions: data.outcomes.pages.impressions }) }}<template v-if="data.outcomes.pages.avgPosition"> · {{ t('agent.results.position', { n: formatNumber(data.outcomes.pages.avgPosition) }) }}</template>
+        {{ t('agent.results.pages', { n: data.outcomes.pages.measured, clicks: data.outcomes.pages.clicks ?? '—', impressions: data.outcomes.pages.impressions ?? '—' }) }}<template v-if="data.outcomes.pages.avgPosition"> · {{ t('agent.results.position', { n: formatNumber(data.outcomes.pages.avgPosition) }) }}</template>
       </p>
       <NuxtLink to="/approvals?tab=results" class="muted inline-block text-xs hover:underline">{{ t('agent.results.link') }}</NuxtLink>
     </div>

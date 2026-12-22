@@ -19,6 +19,12 @@ export function allows(permission: string, level: Level): boolean {
   return LEVELS.indexOf(permission as Level) >= LEVELS.indexOf(level)
 }
 
+/** Contenus qu'un agent peut refaire d'après une remarque ; ni action de connecteur, ni évolution du système. */
+const REVISABLE_TYPES = ['publication', 'email', 'crm', 'decision']
+export function isRevisable(approval: { type: string, status: string, agentSlug: string, payload: unknown }): boolean {
+  return approval.status === 'pending' && REVISABLE_TYPES.includes(approval.type) && Boolean(approval.agentSlug) && !(approval.payload as Record<string, any> | null)?.execution
+}
+
 export interface ApprovalInput {
   businessId: string
   type: string
@@ -91,7 +97,7 @@ export async function decideApproval(
 
   const handler = decisionHandlers.get(approval.type)
   if (action === 'reject') {
-    const updated = await db().approval.update({ where: { id }, data: { status: 'rejected', note: opts.note ?? '', decidedAt: new Date() } })
+    const updated = await db().approval.update({ where: { id }, data: { status: 'rejected', note: opts.note ?? '', result: '', decidedAt: new Date() } })
     await emit('approval.rejected', { id, type: approval.type, title: approval.title, note: opts.note ?? '' }, { businessId: approval.businessId, actor: 'user' })
     if (handler) await handler(updated, 'reject')
     return updated
@@ -101,7 +107,7 @@ export async function decideApproval(
   const payload = opts.payload ? { ...(approval.payload as Record<string, any>), ...opts.payload } : (approval.payload as Record<string, any>)
   const updated = await db().approval.update({
     where: { id },
-    data: { status: 'approved', note: opts.note ?? '', payload: payload as never, decidedAt: new Date() },
+    data: { status: 'approved', note: opts.note ?? '', result: '', payload: payload as never, decidedAt: new Date() },
   })
   await emit('approval.approved', { id, type: approval.type, title: approval.title }, { businessId: approval.businessId, actor: 'user' })
   if (approval.type === 'publication' || approval.type === 'email') {

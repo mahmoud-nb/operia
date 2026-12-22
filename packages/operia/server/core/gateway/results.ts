@@ -2,7 +2,9 @@ import { db } from '../db'
 import { ctrOf, interactions, type Metrics } from '../outcomes'
 
 // Résultats réels par modèle : ce que produisent les contenus écrits par chaque modèle
-// (réponses aux emails, engagement des publications, clics des pages du site).
+// (réponses aux emails, contacts et engagement des publications, contacts et clics des pages).
+// Un contact généré est toujours un succès. Un chiffre qui n'a pas été relevé n'est pas un
+// échec : le résultat est écarté de la comparaison.
 //
 // Les volumes sont faibles et les situations différentes (canal, période, sujet) :
 // chaque résultat est donc comparé à la moyenne de SON business, pour le même type de
@@ -40,21 +42,31 @@ const median = (values: number[]) => {
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2
 }
 
-/** Succès d'un résultat dans son groupe : réponse obtenue, ou au moins la médiane du groupe. */
-function successes(group: Row[]): boolean[] {
-  const kind = group[0]!.kind
-  if (kind === 'email') return group.map(r => Boolean(r.metrics.replied))
-  const value = (r: Row) => (kind === 'page' ? ctrOf(r.metrics) ?? (r.metrics.clicks ?? 0) : interactions(r.metrics))
-  const middle = median(group.map(value))
-  // Une valeur nulle n'est jamais un succès (évite qu'un groupe sans aucun résultat donne 100 %).
-  return group.map(r => value(r) > 0 && value(r) >= middle)
+/** Engagement relevé : clics d'une page (rapportés aux impressions si possible), interactions d'une publication. */
+const engagementOf = (r: Row): number | null => (r.kind === 'page' ? ctrOf(r.metrics) ?? r.metrics.clicks ?? null : interactions(r.metrics))
+
+/** Le résultat dit-il si le contenu a marché ? Des impressions seules ne suffisent pas. */
+const conclusive = (r: Row): boolean => (r.kind === 'email' ? r.metrics.replied !== undefined : r.metrics.leads !== undefined || engagementOf(r) !== null)
+
+/** Succès d'un résultat dans son groupe : réponse obtenue, contact généré, ou au moins la médiane du groupe. */
+export function successes(group: Row[]): boolean[] {
+  if (group[0]!.kind === 'email') return group.map(r => Boolean(r.metrics.replied))
+  const known = group.map(engagementOf).filter((value): value is number => value !== null)
+  const middle = known.length ? median(known) : 0
+  return group.map((r) => {
+    if (r.metrics.leads) return true
+    const value = engagementOf(r)
+    // Une valeur nulle n'est jamais un succès (évite qu'un groupe sans aucun résultat donne 100 %).
+    return value !== null && value > 0 && value >= middle
+  })
 }
 
 export async function resultSignals(): Promise<Map<string, ResultSignal>> {
   const rows = (await db().outcome.findMany({
-    where: { status: 'measured', model: { not: '' } },
+    // Les réactions inventées par la simulation ne disent rien d'un modèle.
+    where: { status: 'measured', model: { not: '' }, source: { not: 'simulation' } },
     select: { businessId: true, kind: true, channel: true, model: true, metrics: true },
-  })).map(r => ({ ...r, metrics: (r.metrics ?? {}) as Metrics }))
+  })).map(r => ({ ...r, metrics: (r.metrics ?? {}) as Metrics })).filter(conclusive)
 
   const groups = new Map<string, Row[]>()
   for (const row of rows) {

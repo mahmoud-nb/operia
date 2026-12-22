@@ -73,7 +73,8 @@ async function run(task: any) {
 function feedLink(event: any): string {
   const { type, payload } = event
   if (type.startsWith('mission.') || type.startsWith('task.')) return '/activity'
-  if (type === 'approval.requested') return `/approvals?open=${payload.id}`
+  if (type === 'approval.requested' || type === 'approval.revision_failed') return `/approvals?open=${payload.id}`
+  if (type === 'approval.revision_requested') return '/approvals'
   if (type.startsWith('approval.')) return '/approvals?tab=history'
   if (type.startsWith('outcome.')) return '/approvals?tab=results'
   if (type.startsWith('prospect.')) return `/pipeline?prospect=${payload.id}`
@@ -90,7 +91,20 @@ async function load() {
   if (!currentId.value) return
   data.value = await api('/dashboard')
 }
-onMounted(load)
+// « Objectifs » dans la recherche mène à cette carte (?focus=goals).
+const route = useRoute()
+const router = useRouter()
+async function showFocus() {
+  if (route.query.focus !== 'goals' || !data.value) return
+  await nextTick()
+  document.getElementById('goals')?.scrollIntoView({ block: 'start' })
+  router.replace({ query: {} })
+}
+watch(() => route.query.focus, showFocus)
+onMounted(async () => {
+  await load()
+  showFocus()
+})
 watch(currentId, load)
 useLive(['mission.', 'task.', 'approval.', 'insights.', 'memory.', 'entity.', 'business.', 'roadmap.', 'question.', 'kpi.', 'goal.', 'prospect.', 'outcome.', 'simulation.'], load, 600)
 
@@ -123,12 +137,12 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
         <p class="muted mt-2 text-xs">{{ t('dashboard.openQuestions', { n: data.counts.questions }, data.counts.questions) }}</p>
       </NuxtLink>
       <!-- En simulation, rien n'est facturé : on montre le travail, pas un coût nul. -->
-      <NuxtLink v-if="state?.simulation" to="/activity" class="card lm-spotlight lm-lift p-4">
+      <NuxtLink v-if="state?.simulation" to="/activity?tab=runs" class="card lm-spotlight lm-lift p-4">
         <p class="muted text-xs">{{ t('dashboard.weekWork') }}</p>
         <p class="mt-1 text-2xl font-semibold">{{ data.week.runs }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.activeAgents', { n: data.counts.agents }, data.counts.agents) }}</p>
       </NuxtLink>
-      <NuxtLink v-else to="/journal" class="card lm-spotlight lm-lift p-4">
+      <NuxtLink v-else to="/activity?tab=costs" class="card lm-spotlight lm-lift p-4">
         <p class="muted text-xs">{{ t('dashboard.weekCost') }}</p>
         <p class="mt-1 text-2xl font-semibold">{{ formatCost(data.week.cost) }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.weekRuns', { n: data.week.runs, tokens: formatTokens(data.week.tokens) }, data.week.runs) }}</p>
@@ -247,7 +261,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
       </div>
 
       <div class="min-w-0 space-y-5">
-        <GoalsCard :goals="data.goals" :indicators="data.indicators" :measures="data.measures" @changed="load" />
+        <GoalsCard id="goals" class="scroll-mt-4" :goals="data.goals" :indicators="data.indicators" :measures="data.measures" @changed="load" />
 
         <section class="card">
           <div class="flex items-center justify-between px-4 py-3">
@@ -267,7 +281,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
         <section class="card">
           <div class="flex items-center justify-between px-4 py-3">
             <h2 class="text-sm font-semibold">{{ t('dashboard.recentMissions') }}</h2>
-            <NuxtLink to="/activity" class="hit muted text-xs hover:underline">{{ t('nav.activity') }}</NuxtLink>
+            <NuxtLink to="/activity" class="hit muted text-xs hover:underline">{{ t('actions.seeAll') }}</NuxtLink>
           </div>
           <p v-if="!data.missions.length" class="muted row-sep px-4 py-4 text-sm">{{ t('dashboard.noMissions') }}</p>
           <NuxtLink v-for="mission in data.missions" :key="mission.id" :to="mission.conversationId ? `/chat?c=${mission.conversationId}` : '/activity'" class="row-sep flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-2)]">

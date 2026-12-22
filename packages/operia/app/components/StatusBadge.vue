@@ -16,7 +16,7 @@ const tone = computed(() => TONES[props.tone ?? STATUS_TONES[props.status ?? '']
 
 <template>
   <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium" :class="tone">
-    <span v-if="status === 'running' || status === 'in_progress'" class="size-1.5 animate-pulse rounded-full bg-current" />
+    <span v-if="status === 'running' || status === 'in_progress' || status === 'revising'" class="size-1.5 animate-pulse rounded-full bg-current" />
     {{ text }}
   </span>
 </template>

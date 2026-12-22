@@ -4,7 +4,7 @@
 // Pour vérifier aussi les tarifs automatiques : serveur lancé avec
 // OPERIA_PRICES_URL=http://127.0.0.1:4799/api/v1/models, et FAKE_PRICES=1 pour ce script.
 const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
-const FAKE = 'http://127.0.0.1:4799'
+const FAKE = `http://127.0.0.1:${process.env.FAKE_LLM_PORT ?? 4799}`
 let business = ''
 
 async function api(method, path, body) {

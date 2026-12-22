@@ -2,13 +2,16 @@
 import { Pencil, Play, Plus, Sparkles, Trash2, Zap } from 'lucide-vue-next'
 import { intlLocale, keyOf } from '~/i18n'
 
-// Hooks (événement → action, sans LLM) et workflows (plans de mission types).
+// Règles (« hooks » : événement → action, sans LLM) et modèles de mission (« workflows »).
 const { api, currentId, toast } = useApp()
 const { t, locale } = useI18n()
 const { confirm } = useConfirm()
 
 const route = useRoute()
 const tab = ref(String(route.query.tab ?? 'hooks'))
+watch(() => route.query.tab, (value) => {
+  if (value) tab.value = String(value)
+})
 // Nouveau workflow : vierge, ou rédigé par l'orchestrateur à partir d'une description.
 const describing = ref<{ text: string, busy: boolean } | null>(null)
 const pendingDraft = useState<any>('workflow.draft', () => null)
@@ -19,7 +22,7 @@ const launching = ref<any>(null)
 const params = ref<Record<string, string>>({})
 
 const tabs = computed(() => [
-  { id: 'hooks', label: t('automation.tabs.hooks'), count: data.value.hooks.filter((h: any) => h.enabled).length },
+  { id: 'hooks', label: t('automation.tabs.hooks'), count: data.value.hooks.length },
   { id: 'workflows', label: t('automation.tabs.workflows'), count: workflows.value.length },
   { id: 'log', label: t('automation.tabs.log') },
 ])
@@ -97,6 +100,7 @@ async function launch() {
   navigateTo('/chat')
 }
 
+const workflowTitle = (id: string) => clean(workflows.value.find(w => w.id === id)?.title ?? id)
 const clean = (title: string) => title.replace(/\s*:?\s*\{\{.*?\}\}/g, '')
 
 onMounted(load)
@@ -106,7 +110,7 @@ useLive(['hook.'], load, 800)
 
 <template>
   <div>
-    <PageHeader :title="t('automation.title')" :subtitle="t('automation.subtitle')">
+    <PageHeader :title="t('nav.automation')" :subtitle="t('automation.subtitle')">
       <button v-if="tab === 'hooks'" class="btn btn-primary" @click="creating = { event: 'mission.completed', action: 'advisor.scan', workflow: workflows[0]?.id, autoApprove: false, title: '', detail: '' }"><Plus class="size-4" /> {{ t('automation.newHook') }}</button>
       <template v-else-if="tab === 'workflows'">
         <button class="btn" @click="describing = { text: '', busy: false }"><Sparkles class="size-4" /> {{ t('workflowEditor.describeAction') }}</button>
@@ -126,7 +130,7 @@ useLive(['hook.'], load, 800)
               <span class="badge">{{ t('automation.when', { event: hookEventLabel(hook.event) }) }}</span>
               <span class="muted rtl:rotate-180">→</span>
               <span class="badge">{{ hookActionLabel(hook.action) }}</span>
-              <span v-if="hook.params?.workflow" class="badge">workflow · {{ hook.params.workflow }}</span>
+              <span v-if="hook.params?.workflow" class="badge">{{ workflowTitle(hook.params.workflow) }}</span>
               <span v-if="hook.params?.autoApprove" class="badge !bg-amber-500/15 !text-amber-700">{{ t('automation.autoLaunch') }}</span>
               <template v-if="hook.event.startsWith('schedule.')">
                 <label v-if="hook.event === 'schedule.weekly'" class="muted flex items-center gap-1">{{ t('automation.day') }}
@@ -161,7 +165,7 @@ useLive(['hook.'], load, 800)
           <ol class="mt-3 flex-1 space-y-1 text-xs">
             <li v-for="(step, index) in workflow.steps" :key="index" class="flex gap-2">
               <span class="muted">{{ Number(index) + 1 }}.</span>
-              <span>{{ clean(step.title) }} <span class="muted">— {{ step.agent }}{{ step.skill ? ` · ${step.skill}` : '' }}</span></span>
+              <span>{{ clean(step.title) }} <span class="muted">— {{ agentLabel(step.agent) }}{{ step.skill ? ` · ${skillLabel(step.skill)}` : '' }}</span></span>
             </li>
           </ol>
           <p v-if="workflow.hooks" class="muted mt-2 flex items-center gap-1 text-xs"><Zap class="size-3" /> {{ t('workflowEditor.hookCount', { n: workflow.hooks }, workflow.hooks) }}</p>

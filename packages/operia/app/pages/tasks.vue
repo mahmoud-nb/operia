@@ -83,7 +83,7 @@ useLive(['task.', 'mission.', 'roadmap.', 'business.activated'], load, 400)
 
 <template>
   <div>
-    <PageHeader :title="t('tasks.title')" :subtitle="t('tasks.subtitle')">
+    <PageHeader :title="t('nav.tasks')" :subtitle="t('tasks.subtitle')">
       <label class="flex items-center gap-2 text-sm"><input v-model="showDone" type="checkbox"> {{ t('tasks.showDone') }}</label>
     </PageHeader>
 

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { Bot, Plus, Sparkles } from 'lucide-vue-next'
 
-// Agent Studio : l'équipe d'agents par département, leurs modèles, leurs skills.
+// L'équipe d'agents par département, leurs modèles, leurs compétences.
 const { api, currentId, toast } = useApp()
 const { t } = useI18n()
 const route = useRoute()
 
 const data = ref<any>(null)
-const tab = ref(route.query.skill ? 'skills' : 'agents')
+const tab = ref(route.query.skill || route.query.tab === 'skills' ? 'skills' : 'agents')
 const skill = ref<any>(null)
 const skillDraft = ref({ name: '', description: '', content: '' })
 const creating = ref<any>(null)
@@ -16,7 +16,13 @@ const newSkill = ref<any>(null)
 const tabs = computed(() => [
   { id: 'agents', label: t('agents.tabs.agents'), count: data.value?.agents.length },
   { id: 'skills', label: t('agents.tabs.skills'), count: data.value?.skills.length },
+  { id: 'chart', label: t('agents.tabs.chart') },
 ])
+// L'organigramme a sa propre page, sous les mêmes onglets.
+watch(() => route.query.tab, (value) => {
+  if (value === 'skills') tab.value = 'skills'
+})
+const openTab = (id: string) => (id === 'chart' ? navigateTo('/architecture') : (tab.value = id))
 const departments = computed(() => Object.keys(data.value?.departments ?? {})
   .map(id => ({ id, agents: data.value.agents.filter((a: any) => a.department === id) }))
   .filter(d => d.agents.length))
@@ -79,11 +85,11 @@ useLive(['agent.', 'agents.', 'run.finished', 'provider.'], load, 800)
 
 <template>
   <div v-if="data">
-    <PageHeader :title="t('agents.title')" :subtitle="t('agents.subtitle')">
+    <PageHeader :title="t('nav.agents')" :subtitle="t('agents.subtitle')">
       <button v-if="tab === 'agents'" class="btn btn-primary" @click="creating = { name: '', department: 'productivity', mission: '', instructions: '', modelTier: 'balanced' }"><Plus class="size-4" /> {{ t('agents.newAgent') }}</button>
       <button v-else class="btn btn-primary" @click="newSkill = { name: '', description: '', content: t('agents.skillTemplate') }"><Plus class="size-4" /> {{ t('agents.newSkill') }}</button>
     </PageHeader>
-    <Tabs v-model="tab" :tabs="tabs" />
+    <Tabs :model-value="tab" :tabs="tabs" @update:model-value="openTab" />
 
     <template v-if="tab === 'agents'">
       <section v-for="department in departments" :key="department.id" class="mb-6">
@@ -101,7 +107,7 @@ useLive(['agent.', 'agents.', 'run.finished', 'provider.'], load, 800)
             </div>
             <p class="mt-2 line-clamp-3 flex-1 text-sm">{{ agent.mission }}</p>
             <div class="mt-3 flex flex-wrap gap-1">
-              <span v-for="slug in agent.skills" :key="slug" class="badge">{{ slug }}</span>
+              <span v-for="slug in agent.skills" :key="slug" class="badge">{{ skillLabel(slug) }}</span>
             </div>
             <div class="row-sep muted mt-3 flex items-center justify-between pt-2.5 text-xs">
               <span :title="data.models[agent.slug]?.reason">{{ data.models[agent.slug]?.label }} · {{ tierLabel(agent.modelTier) }}</span>

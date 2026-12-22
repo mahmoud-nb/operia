@@ -2,7 +2,7 @@ import { db } from './db'
 import { emit } from './bus'
 import { catalog } from './catalog'
 import { fail, LOCALES } from './i18n'
-import { interactions, type Metrics } from './outcomes'
+import { interactions, meanKnown, type Metrics } from './outcomes'
 import { pipelineStats, type PipelineStats } from './pipeline'
 import { maintenance } from './transfer'
 
@@ -96,8 +96,8 @@ function compute(facts: Facts, measure: MeasureKey, from: Date, to: Date): numbe
       return emails.length ? emails.filter(o => o.metrics.replied).length / emails.length : null
     }
     case 'post_engagement': {
-      const posts = measured('publication')
-      return posts.length ? Math.round((posts.reduce((sum, o) => sum + interactions(o.metrics), 0) / posts.length) * 10) / 10 : null
+      const average = meanKnown(measured('publication').map(o => interactions(o.metrics)))
+      return average === null ? null : Math.round(average * 10) / 10
     }
     case 'pipeline_active': return facts.pipeline.counts.contacted + facts.pipeline.counts.discussion
     case 'close_rate': return facts.pipeline.rates.close
@@ -134,7 +134,7 @@ export async function weeklyTrends(businessId: string) {
   })
   const engagement = (from: Date, to: Date) => facts.outcomes
     .filter(o => o.kind === 'publication' && o.status === 'measured' && inside(o.measuredAt, from, to))
-    .reduce((sum, o) => sum + interactions(o.metrics), 0)
+    .reduce((sum, o) => sum + (interactions(o.metrics) ?? 0), 0)
   return {
     weeks: weeks.map(({ from, to }) => ({ from: from.toISOString(), to: to.toISOString() })),
     series: TRENDS.map(id => ({ id, values: weeks.map(({ from, to }) => (id === 'interactions' ? engagement(from, to) : compute(facts, id, from, to) ?? 0)) })),

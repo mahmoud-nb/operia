@@ -2,8 +2,8 @@ import { adviceFor } from '../advice'
 import { scan, strategicReview } from '../advisor'
 import { db } from '../db'
 import { emit } from '../bus'
-import { APPROVAL_TYPES, decideApproval, releaseApproval } from '../governance'
-import { proposeAgentRevision, proposeFromWorkflow } from '../orchestrator'
+import { APPROVAL_TYPES, decideApproval, isRevisable, releaseApproval } from '../governance'
+import { proposeAgentRevision, proposeFromWorkflow, requestRevision } from '../orchestrator'
 import { fail, t } from '../i18n'
 import { checkDue, recordOutcome, skipOutcome } from '../outcomes'
 import { collectResults, collectStatus, setCollectSettings } from '../collect'
@@ -16,16 +16,20 @@ export function registerGovernance(r: Router): void {
     const b = await business()
     const where = query.status === 'pending' ? { status: 'pending' }
       : query.status === 'todo' ? { status: { in: ['approved', 'failed'] } }
-        : query.status === 'history' ? { status: { in: ['rejected', 'executed', 'done_manually'] } }
+        : query.status === 'history' ? { status: { in: ['rejected', 'revised', 'executed', 'done_manually'] } }
           : {}
-    const [items, counts, agents] = await Promise.all([
+    const [items, counts, agents, revising] = await Promise.all([
       db().approval.findMany({ where: { businessId: b.id, ...where }, orderBy: { createdAt: 'desc' }, take: 100 }),
       db().approval.groupBy({ by: ['status'], where: { businessId: b.id }, _count: true }),
-      db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true } }),
+      db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true, enabled: true } }),
+      db().approval.findMany({ where: { businessId: b.id, status: 'revising' }, orderBy: { createdAt: 'desc' }, select: { id: true, type: true, title: true, note: true, agentSlug: true } }),
     ])
+    const enabled = new Set(agents.filter(agent => agent.enabled).map(agent => agent.slug))
     const advice = await adviceFor(b.id, items.filter(item => item.status === 'pending').map(item => item.id))
     return {
-      items: items.map(item => ({ ...item, advice: advice.get(`approval:${item.id}`) ?? null })),
+      items: items.map(item => ({ ...item, advice: advice.get(`approval:${item.id}`) ?? null, revisable: isRevisable(item) && enabled.has(item.agentSlug) })),
+      /** Contenus dont un agent prépare une nouvelle version. */
+      revising,
       counts: Object.fromEntries(counts.map(c => [c.status, c._count])),
       types: APPROVAL_TYPES,
       agents,
@@ -36,6 +40,9 @@ export function registerGovernance(r: Router): void {
     if (!['approve', 'reject', 'manual_done'].includes(body.action)) fail('governance.unknownAction')
     return decideApproval(param('id'), body.action, { note: body.note, payload: body.payload })
   }))
+
+  // Correction demandée : l'agent prépare une nouvelle version, à valider à son tour.
+  r.post('/approvals/:id/revise', h(async ({ param, body }) => requestRevision(param('id'), { note: body.note, content: body.content })))
 
   // Exécution manuelle d'une action validée (quand le hook d'exécution automatique est désactivé).
   r.post('/approvals/:id/release', h(async ({ param }) => releaseApproval(param('id'))))

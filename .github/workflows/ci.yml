@@ -33,6 +33,8 @@ jobs:
         run: pnpm typecheck
       - name: Traductions (en, fr, ar)
         run: pnpm --filter operia i18n:check
+      - name: Menu et recherche par mots courants
+        run: pnpm --filter operia nav:check
 
   scenarios:
     name: Scénarios · ${{ matrix.os }} · Node ${{ matrix.node }}
@@ -59,7 +61,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build de production
         run: pnpm build
-      - name: Scénarios (e2e, extras, simulation, adaptateurs, mises à jour)
+      - name: Scénarios (e2e, extras, boucle de retour, simulation, adaptateurs, mises à jour)
         run: pnpm test
 
   databases:
@@ -125,7 +127,7 @@ jobs:
       - name: Build de production
         run: pnpm build
       - name: Scénarios sur ${{ matrix.engine }}
-        run: node packages/operia/tests/run.mjs e2e extras simulation adapters --db "${{ matrix.url }}"
+        run: node packages/operia/tests/run.mjs e2e extras feedback simulation adapters --db "${{ matrix.url }}"
       - name: Base vide pour le transfert
         env:
           CREATE: ${{ matrix.create }}

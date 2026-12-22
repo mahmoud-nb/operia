@@ -4,7 +4,6 @@ import type { Component } from 'vue'
 
 // Palette de commandes (Ctrl/⌘ + K) : aller à une page, lancer une action, ou
 // poser directement une question à l'orchestrateur.
-const props = defineProps<{ pages: { to: string, label: string, icon: Component }[] }>()
 const emit = defineEmits<{ toggleTheme: [] }>()
 
 const { t } = useI18n()
@@ -15,23 +14,33 @@ const active = ref(0)
 const input = ref<HTMLInputElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 
-interface Command { id: string, label: string, hint?: string, icon: Component, run: () => void }
-
-const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+interface Command { id: string, label: string, hint?: string, icon: Component, keywords?: string, run: () => void }
 
 const commands = computed<Command[]>(() => {
-  const q = normalize(query.value.trim())
-  const all: Command[] = [
-    ...props.pages.map(page => ({ id: `page:${page.to}`, label: t(page.label), hint: t('assist.palette.page'), icon: page.icon, run: () => navigateTo(page.to) })),
+  const q = query.value.trim()
+  const pages: Command[] = [...DAILY_NAV, ...SETUP_NAV, DOCS_NAV].map(page => ({
+    id: `page:${page.to}`, label: t(`nav.${page.id}`), hint: t('assist.palette.page'), icon: page.icon, keywords: t(`nav.keywords.${page.id}`), run: () => navigateTo(page.to),
+  }))
+  // Endroits précis (résultats, coûts, objectifs…) : seulement quand on les cherche.
+  const shortcuts: Command[] = SHORTCUTS.map(item => ({
+    id: `shortcut:${item.id}`, label: t(`nav.shortcuts.${item.id}.label`), hint: t('assist.palette.page'), icon: item.icon, keywords: t(`nav.shortcuts.${item.id}.keywords`), run: () => navigateTo(item.to),
+  }))
+  const actions: Command[] = [
     { id: 'inbox', label: t('assist.palette.inbox'), hint: t('assist.palette.action'), icon: Inbox, run: () => openPanel('inbox') },
     { id: 'chat', label: t('assist.palette.newChat'), hint: t('assist.palette.action'), icon: MessageSquarePlus, run: () => navigateTo('/chat?new=1') },
     { id: 'business', label: t('nav.newBusiness'), hint: t('assist.palette.action'), icon: Plus, run: () => navigateTo('/onboarding?new=1') },
     { id: 'theme', label: t('assist.palette.theme'), hint: t('assist.palette.action'), icon: Moon, run: () => emit('toggleTheme') },
   ]
-  const matches = q ? all.filter(command => normalize(command.label).includes(q)) : all
+  const matches = q
+    ? [...pages, ...shortcuts, ...actions]
+        .map(command => ({ command, rank: matchRank(q, command.label, command.keywords) }))
+        .filter(match => match.rank >= 0)
+        .sort((a, b) => a.rank - b.rank)
+        .map(match => match.command)
+    : [...pages, ...actions]
   // Une question libre va toujours à l'orchestrateur, en tête quand rien ne correspond.
   if (q) {
-    const ask: Command = { id: 'ask', label: t('assist.palette.ask', { text: query.value.trim() }), hint: t('assist.palette.orchestrator'), icon: Sparkles, run: () => openPanel('chat', query.value.trim()) }
+    const ask: Command = { id: 'ask', label: t('assist.palette.ask', { text: q }), hint: t('assist.palette.orchestrator'), icon: Sparkles, run: () => openPanel('chat', q) }
     return matches.length ? [...matches, ask] : [ask]
   }
   return matches

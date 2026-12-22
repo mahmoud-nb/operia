@@ -488,6 +488,7 @@ watch(() => route.query.new, init)
             <input type="checkbox" class="mt-1" :checked="enabled.includes(agent.slug)" @change="toggleAgent(agent.slug)">
             <span class="min-w-0">
               <span class="text-sm font-medium">{{ agent.name }}</span>
+              <span v-if="agent.suggested" class="badge ms-2 !bg-brand-500/15 !text-brand-600 dark:!text-brand-300">{{ t('onboarding.team.suggested') }}</span>
               <span v-if="!state?.simulation" class="badge ms-2">{{ t('onboarding.team.model', { tier: tierLabel(agent.modelTier) }) }}</span>
               <span class="muted block text-xs">{{ agent.mission }}</span>
             </span>

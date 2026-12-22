@@ -91,7 +91,7 @@ export async function createDemo(language = uiLocale() as string) {
 
     // Quatre semaines d'activité, une mission par semaine.
     for (const week of ['acquisition', 'followup', 'content', 'acquisition'] as const) {
-      await runMission(id, buildMission(pack.plans[week](await loadProfile(id, language), demo.request), agents, demo.request))
+      await runMission(id, buildMission(pack.plans[week](await loadProfile(id, language), demo.requests[week]), agents, demo.requests[week]))
       await releaseAll(id, demo)
       await advance(id, 7, { quiet: true, fortunate: true })
     }
@@ -99,7 +99,7 @@ export async function createDemo(language = uiLocale() as string) {
     const first = await db().task.findMany({ where: { businessId: id, missionId: null, horizon: 'now', status: 'todo' }, orderBy: { order: 'asc' }, take: 2 })
     for (const [index, task] of first.entries()) await db().task.update({ where: { id: task.id }, data: { status: 'done', completedAt: new Date(Date.now() - (18 - index * 6) * 86_400_000) } })
     // Une dernière mission laisse des contenus à valider.
-    await runMission(id, buildMission(pack.plans.content(await loadProfile(id, language), demo.request), agents, demo.request))
+    await runMission(id, buildMission(pack.plans.content(await loadProfile(id, language), demo.requests.content), agents, demo.requests.content))
     return db().business.findUniqueOrThrow({ where: { id } })
   }
   catch (error) {

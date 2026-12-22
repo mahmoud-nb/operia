@@ -26,7 +26,8 @@ export interface Story {
     sent: string
     published: string
     decision: { title: string, context: string, decision: string }
-    request: string
+    /** Demande de l'utilisateur à l'origine de chaque mission. */
+    requests: { acquisition: string, followup: string, content: string }
   }
 }
 
@@ -77,7 +78,7 @@ export const stories: Record<'en' | 'fr' | 'ar', Story> = {
       },
       sent: 'Envoyé (simulation)', published: 'Publié (simulation)',
       decision: { title: 'Commencer par les restaurants indépendants', context: 'Trois cibles possibles, peu de temps pour prospecter.', decision: 'Se concentrer sur les restaurants pendant 60 jours, puis élargir aux hôtels.' },
-      request: 'Prépare une semaine de contenus',
+      requests: { acquisition: 'Trouve-moi de nouveaux clients', followup: 'Relance les prospects qui n’ont pas répondu', content: 'Prépare une semaine de contenus' },
     },
   },
   en: {
@@ -126,7 +127,7 @@ export const stories: Record<'en' | 'fr' | 'ar', Story> = {
       },
       sent: 'Sent (simulation)', published: 'Published (simulation)',
       decision: { title: 'Start with independent restaurants', context: 'Three possible targets, little time for prospecting.', decision: 'Focus on restaurants for 60 days, then extend to hotels.' },
-      request: 'Prepare a week of content',
+      requests: { acquisition: 'Find me new customers', followup: 'Follow up with the prospects who have not replied', content: 'Prepare a week of content' },
     },
   },
   ar: {
@@ -175,7 +176,7 @@ export const stories: Record<'en' | 'fr' | 'ar', Story> = {
       },
       sent: 'أُرسلت (محاكاة)', published: 'نُشر (محاكاة)',
       decision: { title: 'البدء بالمطاعم المستقلة', context: 'ثلاث فئات ممكنة ووقت قليل للبحث عن العملاء.', decision: 'التركيز على المطاعم لمدة 60 يومًا ثم التوسع إلى الفنادق.' },
-      request: 'حضّر أسبوعًا من المحتوى',
+      requests: { acquisition: 'ابحث لي عن عملاء جدد', followup: 'تابع العملاء المحتملين الذين لم يردّوا', content: 'حضّر أسبوعًا من المحتوى' },
     },
   },
 }

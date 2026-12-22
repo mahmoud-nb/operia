@@ -63,7 +63,7 @@ export default {
     goals_items: {
       label: 'الأهداف التجارية',
       question: 'ما أهدافك للأشهر القادمة (العملاء، رقم المبيعات، الظهور)؟',
-      why: 'تُستمد خارطة الطريق والأولويات من الأهداف.',
+      why: 'تُستمد خطة العمل والأولويات من الأهداف.',
     },
     resources_tools: {
       label: 'الأدوات والقنوات',
@@ -93,7 +93,7 @@ export default {
     emptyMetrics: 'أدخل رقمًا واحدًا على الأقل، أو أشر إلى أن النتيجة لا يمكن قياسها.',
   },
   pipeline: {
-    invalidStage: 'مرحلة غير معروفة في مسار المبيعات.',
+    invalidStage: 'مرحلة غير معروفة لهذا العميل المحتمل.',
     stages: { new: 'جديد', contacted: 'تم التواصل', discussion: 'قيد النقاش', customer: 'عميل', lost: 'خسارة' },
     auto: {
       emailSent: 'تم إرسال بريد: {title}',
@@ -235,14 +235,14 @@ export default {
     advisor_scan: 'تحليل السياق',
     workflow_propose: 'إعداد مهمة (سير عمل)',
     approval_release: 'السماح بالتنفيذ',
-    roadmap_refresh: 'تحديث خارطة الطريق',
+    roadmap_refresh: 'تحديث خطة العمل',
     insight_create: 'إنشاء نصيحة',
   },
   hooks: {
     scanScheduled: 'جُدول التحليل.',
     missionStarted: 'بدأت المهمة: {title}',
     missionProposed: 'اقتُرحت المهمة: {title}',
-    roadmapUnchanged: 'لم تتغير خارطة الطريق.',
+    roadmapUnchanged: 'لم تتغير خطة العمل.',
     roadmapNothing: 'لا توجد محاور عمل لنقلها.',
     roadmapPromoted: 'محاور عمل نُقلت إلى أفق «الآن»: {n}.',
     eventWhy: 'الحدث: {event}',
@@ -291,6 +291,8 @@ export default {
     unknownAction: 'إجراء غير معروف.',
     unknownStatus: 'حالة غير معروفة.',
     reviewFailed: 'فشلت المراجعة.',
+    revisionNote: 'اذكر التصحيح المطلوب.',
+    notRevisable: 'لا يوجد وكيل مفعّل يستطيع إعادة إعداد هذا العنصر: عدّل النص بنفسك أو ارفضه.',
   },
   gateway: {
     connected: 'تم الاتصال بنجاح.',
@@ -351,7 +353,7 @@ export default {
   onboarding: {
     nameRequired: 'اسم النشاط مطلوب.',
     unknownStep: 'خطوة غير معروفة: {status}',
-    activationTitle: 'الأهداف وخارطة الطريق الأولية',
+    activationTitle: 'الأهداف وخطة العمل الأولية',
     proposalFailed: 'فشل الاقتراح.',
     noProposal: 'لم يقدّم النموذج أي اقتراح. أعد التوليد.',
     decisionTitle: 'تفعيل النشاط',
@@ -370,7 +372,7 @@ export default {
     cannotStart: 'لا يمكن بدء هذه المهمة في حالتها الحالية.',
     userTask: 'هذه المهمة مسندة إليك: لا يستطيع وكيل تنفيذها.',
     taskInMission: 'هذه المهمة تنتمي بالفعل إلى مهمة أخرى.',
-    roadmapRationale: 'مهمة من خارطة الطريق أطلقها المستخدم مباشرة.',
+    roadmapRationale: 'مهمة من خطة العمل أطلقها المستخدم مباشرة.',
     stepFailed: 'فشل: {error}',
     missionStopped: 'توقفت المهمة «{mission}» عند الخطوة «{step}»: {error}. يمكنك إعادة تشغيلها من مركز النشاط.',
     summaryTitle: 'ملخص — {title}',
@@ -380,6 +382,10 @@ export default {
     turnFailed: 'لم أتمكن من معالجة طلبك: {error}',
     done: 'تم.',
     noFeedback: 'لا توجد ملاحظات مسجلة لهذا الوكيل: قيّم بعض المخرجات أولًا.',
+    correctionTitle: 'تصحيح — {title}',
+    correctionRationale: 'تصحيح طلبه المستخدم قبل الموافقة.',
+    correctionMissing: 'لم يقدّم الوكيل نسخة جديدة',
+    correctionFailed: 'لم ينجح التصحيح: {error}. النسخة السابقة تنتظر موافقتك من جديد.',
     revisionTitle: 'مراجعة الوكيل {name}',
     noRevision: 'لم يقدّم النموذج اقتراحًا للمراجعة.',
     revisionApproval: 'مراجعة تعليمات الوكيل {name}',
@@ -444,7 +450,7 @@ export default {
     },
     followUp: {
       title: 'عملاء محتملون بحاجة إلى متابعة: {n}',
-      detail: 'لا أخبار منذ أكثر من أسبوعين من {names}. غالبًا ما تحصل رسالة متابعة قصيرة وودية على الرد الأول. افتح مسار المبيعات لتحضيرها، أو صنّفهم كخسارة.',
+      detail: 'لا أخبار منذ أكثر من أسبوعين من {names}. غالبًا ما تحصل رسالة متابعة قصيرة وودية على الرد الأول. افتح «العملاء» لتحضيرها، أو صنّفهم كخسارة.',
       why: 'تم التواصل معهم منذ أكثر من 14 يومًا، دون تسجيل أي رد.',
     },
     contactQualified: {
@@ -567,7 +573,7 @@ export default {
     },
     agentFailures: {
       title: 'الوكيل {name} يفشل كثيرًا',
-      detail: 'فشل {failed} من أصل {total} من عمليات التنفيذ. تحقّق من نموذجه وأدواته في استوديو الوكلاء.',
+      detail: 'فشل {failed} من أصل {total} من عمليات التنفيذ. تحقّق من نموذجه وأدواته في «فريق الوكلاء».',
       why: 'نسبة الفشل {rate}% خلال 30 يومًا.',
     },
     cost: {
@@ -592,7 +598,7 @@ export default {
     },
     onboarding: {
       title: 'لم تكتمل تهيئة النشاط',
-      detail: 'أكمل المسار ليحصل الوكلاء على الأهداف وخارطة الطريق.',
+      detail: 'أكمل المسار ليحصل الوكلاء على الأهداف وخطة العمل.',
       why: 'الخطوة الحالية: {status}.',
     },
   },
@@ -628,6 +634,11 @@ export default {
       heading: 'توضيح',
       reason: 'إجابة المستخدم',
       done: 'أُضيفت الإجابة إلى الذاكرة.',
+    },
+    revise: {
+      line: '[تصحيح مطلوب (محاكاة): {note}]',
+      changes: 'أُدرج التصحيح في النص (محاكاة): {note}',
+      done: 'قُدّمت نسخة جديدة للموافقة (محاكاة).',
     },
     improve: {
       heading: 'تعديلات مبنية على الملاحظات (محاكاة)',

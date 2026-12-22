@@ -1,11 +1,10 @@
 // Automations and connectors.
 export default {
   automation: {
-    title: 'Automations',
-    subtitle: 'Hooks are the nervous system: deterministic triggers that react to events without asking the model to decide. Workflows are proven, reusable mission plans.',
-    tabs: { hooks: 'Hooks', workflows: 'Workflows', log: 'Recent triggers' },
-    newHook: 'New hook',
-    created: 'Hook created.',
+    subtitle: 'What runs without you. A rule triggers an action when something happens, or every week. A workflow is a mission plan ready to be launched again.',
+    tabs: { hooks: 'Rules', workflows: 'Workflows', log: 'Recent triggers' },
+    newHook: 'New rule',
+    created: 'Rule created.',
     when: 'When: {event}',
     autoLaunch: 'automatic launch',
     day: 'Day',
@@ -54,7 +53,7 @@ export default {
     levelRead: 'Read — direct',
     levelExecute: 'Action — approval required',
     assignHint: 'Then assign this connector to the relevant agents from their profile.',
-    manualText: 'Default mode: the agent prepares the content, you approve it, publish it yourself, then mark it as done in Approvals. No access to your accounts is needed.',
+    manualText: 'Default mode: the agent prepares the content, you approve it, publish it yourself, then mark it as done in “Approve and publish”. No access to your accounts is needed.',
     test: 'Test and list the tools',
     namePlaceholder: 'E.g. My CRM',
     category: 'Category',

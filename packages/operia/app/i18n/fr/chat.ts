@@ -13,7 +13,7 @@ export default {
     planProposed: 'Plan proposé : validez-le dans la conversation.',
     working: 'au travail',
     new: 'Nouvelle conversation',
-    workflows: 'Workflows',
+    workflows: 'Modèles de mission',
     emptyTitle: 'Que voulez-vous accomplir ?',
     emptyText: "L'orchestrateur comprend votre demande, prépare un plan et le confie aux agents spécialisés. Rien n'est lancé sans votre accord.",
     planBy: "Plan proposé par l'orchestrateur",

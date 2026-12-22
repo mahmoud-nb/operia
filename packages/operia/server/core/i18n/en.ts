@@ -62,7 +62,7 @@ export default {
     goals_items: {
       label: 'Business goals',
       question: 'What are your goals for the coming months (customers, revenue, visibility)?',
-      why: 'The roadmap and priorities are derived from the goals.',
+      why: 'The action plan and priorities are derived from the goals.',
     },
     resources_tools: {
       label: 'Tools and channels',
@@ -92,7 +92,7 @@ export default {
     emptyMetrics: 'Enter at least one figure, or mark the result as not measurable.',
   },
   pipeline: {
-    invalidStage: 'Unknown pipeline stage.',
+    invalidStage: 'Unknown stage for this prospect.',
     stages: { new: 'New', contacted: 'Contacted', discussion: 'In discussion', customer: 'Customer', lost: 'Lost' },
     auto: {
       emailSent: 'Email sent: {title}',
@@ -234,21 +234,21 @@ export default {
     advisor_scan: 'Analyse the context',
     workflow_propose: 'Prepare a mission (workflow)',
     approval_release: 'Allow execution',
-    roadmap_refresh: 'Refresh the roadmap',
+    roadmap_refresh: 'Refresh the action plan',
     insight_create: 'Create a piece of advice',
   },
   hooks: {
     scanScheduled: 'Analysis scheduled.',
     missionStarted: 'Mission started: {title}',
     missionProposed: 'Mission proposed: {title}',
-    roadmapUnchanged: 'Roadmap unchanged.',
+    roadmapUnchanged: 'Action plan unchanged.',
     roadmapNothing: 'No workstream to move up.',
     roadmapPromoted: 'Workstreams moved to the "now" horizon: {n}.',
     eventWhy: 'Event: {event}',
     insightCreated: 'Advice created.',
     unknownEvent: 'Unknown event.',
     unknownAction: 'Unknown action.',
-    builtinLocked: 'A catalogue hook cannot be deleted; disable it instead.',
+    builtinLocked: 'A catalogue rule cannot be deleted; disable it instead.',
   },
   agents: {
     manualEdit: 'Manual edit',
@@ -290,6 +290,8 @@ export default {
     unknownAction: 'Unknown action.',
     unknownStatus: 'Unknown status.',
     reviewFailed: 'The review failed.',
+    revisionNote: 'Say what has to be corrected.',
+    notRevisable: 'No enabled agent can rework this item: edit the text yourself, or reject it.',
   },
   gateway: {
     connected: 'Connection successful.',
@@ -350,7 +352,7 @@ export default {
   onboarding: {
     nameRequired: 'The business name is required.',
     unknownStep: 'Unknown step: {status}',
-    activationTitle: 'Initial goals and roadmap',
+    activationTitle: 'Initial goals and action plan',
     proposalFailed: 'The proposal failed.',
     noProposal: 'The model did not produce a proposal. Generate it again.',
     decisionTitle: 'Business activation',
@@ -369,7 +371,7 @@ export default {
     cannotStart: 'This mission cannot be started in its current state.',
     userTask: 'This task is assigned to you: an agent cannot run it.',
     taskInMission: 'This task already belongs to a mission.',
-    roadmapRationale: 'Roadmap task started directly by the user.',
+    roadmapRationale: 'Action plan task started directly by the user.',
     stepFailed: 'Failed: {error}',
     missionStopped: 'The mission "{mission}" stopped at the step "{step}": {error}. You can restart it from the activity centre.',
     summaryTitle: 'Summary — {title}',
@@ -379,6 +381,10 @@ export default {
     turnFailed: 'I could not process your request: {error}',
     done: 'Done.',
     noFeedback: 'No feedback recorded for this agent: rate a few deliverables first.',
+    correctionTitle: 'Correction — {title}',
+    correctionRationale: 'Correction requested by the user before approval.',
+    correctionMissing: 'the agent did not submit a new version',
+    correctionFailed: 'The correction did not succeed: {error}. The previous version is waiting for your approval again.',
     revisionTitle: 'Revision of the agent {name}',
     noRevision: 'The model did not produce a revision proposal.',
     revisionApproval: 'Revise the instructions of the agent {name}',
@@ -443,7 +449,7 @@ export default {
     },
     followUp: {
       title: 'Prospects to follow up: {n}',
-      detail: 'No news for more than two weeks from {names}. A short, friendly follow-up often gets the first reply. Open the pipeline to prepare it, or mark them as lost.',
+      detail: 'No news for more than two weeks from {names}. A short, friendly follow-up often gets the first reply. Open “Customers” to prepare it, or mark them as lost.',
       why: 'Contacted more than 14 days ago, with no reply recorded.',
     },
     contactQualified: {
@@ -566,7 +572,7 @@ export default {
     },
     agentFailures: {
       title: 'The agent {name} fails often',
-      detail: '{failed} of {total} runs failed. Check its model and tools in the Agent Studio.',
+      detail: '{failed} of {total} runs failed. Check its model and tools in “Agent team”.',
       why: 'Failure rate of {rate}% over 30 days.',
     },
     cost: {
@@ -586,12 +592,12 @@ export default {
     },
     automate: {
       title: 'Recurring task to automate: {workflow}',
-      detail: 'You ran this workflow {n} times in 30 days. A scheduled hook can prepare it automatically every week; approvals stay in your hands.',
+      detail: 'You ran this workflow {n} times in 30 days. An automatic rule can prepare it automatically every week; approvals stay in your hands.',
       why: 'Manual runs of the same workflow over 30 days: {n}.',
     },
     onboarding: {
       title: 'The business set-up is not finished',
-      detail: 'Finish the journey so that the agents have goals and a roadmap.',
+      detail: 'Finish the journey so that the agents have goals and an action plan.',
       why: 'Current step: {status}.',
     },
   },
@@ -627,6 +633,11 @@ export default {
       heading: 'Clarification',
       reason: "User's answer",
       done: 'Answer added to the memory.',
+    },
+    revise: {
+      line: '[Correction requested (simulation): {note}]',
+      changes: 'Correction carried over into the text (simulation): {note}',
+      done: 'New version submitted for approval (simulation).',
     },
     improve: {
       heading: 'Adjustments based on feedback (simulation)',

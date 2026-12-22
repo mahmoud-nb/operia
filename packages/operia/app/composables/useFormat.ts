@@ -88,6 +88,8 @@ export const STATUS_TONES: Record<string, Tone> = {
   review: 'amber',
   pending: 'amber',
   rejected: 'red',
+  revising: 'blue',
+  revised: 'gray',
   executed: 'green',
   done_manually: 'green',
   new: 'blue',
@@ -133,7 +135,7 @@ export const agentLabel = (slug: string) => agentNames[slug] ?? slug
 /** Origine d'un élément (« builtin », « agent:lead-researcher »…) en libellé lisible. */
 export function originLabel(origin: string): string {
   if (origin.startsWith('agent:')) return agentNames[origin.slice(6)] ?? origin.slice(6)
-  if (origin.startsWith('hook:')) return `${tr('origins.hook')} · ${origin.slice(5)}`
+  if (origin.startsWith('hook:')) return tr('origins.hook')
   return trOr(`origins.${keyOf(origin)}`, origin)
 }
 

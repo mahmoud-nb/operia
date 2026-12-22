@@ -255,7 +255,7 @@ await api('DELETE', `/connectors/${slug}`)
     const leftover = (await api('GET', '/connectors')).find(c => c.name === 'Fake results')
     if (leftover) await api('DELETE', `/connectors/${leftover.slug}`)
     await api('PUT', '/results/collect', { connector: 'fake-results', allowed: false }).catch(() => {})
-    await api('POST', '/connectors', { name: 'Fake results', category: 'Custom', transport: 'http', url: 'http://127.0.0.1:4797/mcp' })
+    await api('POST', '/connectors', { name: 'Fake results', category: 'Custom', transport: 'http', url: `http://127.0.0.1:${process.env.FAKE_MCP_PORT ?? 4797}/mcp` })
     const fakeSlug = (await api('GET', '/connectors')).find(c => c.name === 'Fake results').slug
     await api('PATCH', `/connectors/${fakeSlug}`, { enabled: true })
     const { tools } = await api('POST', `/connectors/${fakeSlug}/refresh`)

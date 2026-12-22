@@ -8,6 +8,12 @@ What changes from one version to the next. After an update, *Settings › Worksp
 
 ## 0.2.0
 
+**A simpler menu.**
+- Seven sections for everyday use, with plain names: *Home*, *Ask*, *Approve and publish*, *Action plan*, *Advice*, *Customers*, *My business*. The rest is grouped under *Setup*.
+- The activity centre and the activity log are now one page, *History and costs*; the organisation chart joins *Agent team*.
+- The numbers in the menu match the *To do* button: blue for what is waiting for your answer, grey for what you can look at whenever you like.
+- Search understands everyday words: “price”, “publish”, “results”, “budget”…
+
 **Languages.** Interface in English, French and Arabic (right to left); each business keeps its own working language.
 
 **Memory and models.**
@@ -17,6 +23,7 @@ What changes from one version to the next. After an update, *Settings › Worksp
 
 **Real results.**
 - Post engagement, email replies and page visibility (SEO) are measured afterwards, by hand or through connectors.
+- A figure that was not recorded stays unknown instead of counting as zero, and a generated contact counts as a success.
 - Sales pipeline: prospect stages, conversion, guided actions.
 - Goals and indicators measured automatically from facts.
 
@@ -24,6 +31,8 @@ What changes from one version to the next. After an update, *Settings › Worksp
 - The dashboard always shows the next useful step and opens it in one click.
 - Week-by-week activity and the path from prospect to customer, based on recorded facts.
 - Approvals handled one after another; approved items marked as done one by one or all together.
+- “Request a correction”: the agent prepares a new version from your comment, and the previous versions stay in the history.
+- Prospecting agents suggested from the start when your goals call for them.
 
 **Business simulation.** Without an API key, the agents work from your activity, offers and goals; you move time forward and the simulated market reacts. A ready-to-explore demo is created in one click.
 

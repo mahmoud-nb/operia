@@ -10,8 +10,8 @@ The set-up journey has six steps. It does not ask fifty questions: the orchestra
 2. **Discovery** — tell it where to look: website, local folder, GitHub repository, pasted note.
 3. **Targeted questions** — the orchestrator only asks what the sources do not say: target customers, competitors, prices, advantages.
 4. **Validation** — you review the summary of your business.
-5. **Agents** — you choose the departments and agents to enable.
-6. **Activation** — the orchestrator proposes goals and a roadmap; you adjust and activate.
+5. **Agents** — you choose the departments and agents to enable. If your activity or goals involve finding companies, shops or resellers, the prospecting agents are already ticked, marked “useful for your goals”.
+6. **Activation** — the orchestrator proposes goals and an action plan; you adjust and activate.
 
 ## Try it without an API key
 
@@ -27,7 +27,7 @@ Before working for real, *Settings › Business › Simulated data* removes ever
 
 Identity and positioning · market and competitors · products, services and prices · customers and prospects · business goals · internal processes · tools and resources · results and decisions.
 
-The *Memory* page shows the **context completeness**. When information is missing — a product's price, for example — a piece of advice tells you.
+The *My business* page shows the **context completeness**. When information is missing — a product's price, for example — a piece of advice tells you.
 
 ## Languages
 

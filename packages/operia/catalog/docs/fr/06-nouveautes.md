@@ -8,6 +8,12 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 
 ## 0.2.0
 
+**Un menu plus simple.**
+- Sept rubriques pour le quotidien, avec des noms courants : *Accueil*, *Demander*, *Valider et publier*, *Plan d'action*, *Conseils*, *Clients*, *Mon entreprise*. Le reste est rangé dans *Configuration*.
+- Le centre d'activité et le journal ne font plus qu'une page, *Historique et coûts* ; l'organigramme rejoint *Équipe d'agents*.
+- Les nombres du menu correspondent au bouton *À faire* : en bleu ce qui attend votre réponse, en gris ce que vous pouvez regarder quand vous voulez.
+- La recherche comprend les mots courants : « prix », « publier », « résultats », « budget »…
+
 **Langues.** Interface en anglais, français et arabe (de droite à gauche) ; chaque business garde sa langue de travail.
 
 **Mémoire et modèles.**
@@ -17,6 +23,7 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 
 **Résultats réels.**
 - L'engagement des publications, les réponses aux emails et la visibilité des pages (SEO) sont mesurés après coup, à la main ou par les connecteurs.
+- Un chiffre non relevé reste inconnu au lieu de compter comme zéro, et un contact généré compte comme un succès.
 - Pipeline commercial : étapes des prospects, conversion, actions guidées.
 - Objectifs et indicateurs mesurés automatiquement à partir des faits.
 
@@ -24,6 +31,8 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 - Le tableau de bord indique à tout moment la prochaine étape utile et l'ouvre en un clic.
 - Activité semaine par semaine et parcours du prospect au client, d'après les faits enregistrés.
 - Validations à la suite, éléments validés à marquer comme réalisés un par un ou tous ensemble.
+- « Demander une correction » : l'agent prépare une nouvelle version d'après votre remarque, et les versions précédentes restent dans l'historique.
+- Agents de prospection proposés dès le démarrage quand vos objectifs le demandent.
 
 **Simulation d'un business.** Sans clé API, les agents travaillent sur votre activité, vos offres et vos objectifs ; vous faites avancer le temps et le marché simulé réagit. Une démonstration prête à explorer se crée en un clic.
 
