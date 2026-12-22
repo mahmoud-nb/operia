@@ -13,6 +13,7 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 - Le centre d'activité et le journal ne font plus qu'une page, *Historique et coûts* ; l'organigramme rejoint *Équipe d'agents*.
 - Les nombres du menu correspondent au bouton *À faire* : en bleu ce qui attend votre réponse, en gris ce que vous pouvez regarder quand vous voulez.
 - La recherche comprend les mots courants : « prix », « publier », « résultats », « budget »…
+- Le prix d'une offre, d'un produit ou d'un service se lit et se change dans une simple case, dans *Mon entreprise*.
 
 **Langues.** Interface en anglais, français et arabe (de droite à gauche) ; chaque business garde sa langue de travail.
 

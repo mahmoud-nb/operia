@@ -17,7 +17,8 @@ const { api, currentId } = useApp()
 const { t } = useI18n()
 
 const advice = ref<Advice | null>(props.initial ?? null)
-const loaded = ref(props.initial !== undefined)
+// Un avis encore en préparation dans la liste a pu se terminer depuis : on le relit.
+const loaded = ref(props.initial !== undefined && props.initial?.status !== 'pending')
 const asking = ref(false)
 const showSuggestion = ref(false)
 

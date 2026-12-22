@@ -374,9 +374,9 @@ export default {
     taskInMission: 'Cette tâche appartient déjà à une mission.',
     roadmapRationale: 'Tâche du plan d’action lancée directement par l’utilisateur.',
     stepFailed: 'Échec : {error}',
-    missionStopped: 'La mission « {mission} » s’est arrêtée à l’étape « {step} » : {error}. Vous pouvez la relancer depuis le centre d’activité.',
+    missionStopped: 'La mission « {mission} » s’est arrêtée à l’étape « {step} » : {error}. Vous pouvez la relancer depuis « Historique et coûts ».',
     summaryTitle: 'Synthèse — {title}',
-    missionDone: 'Mission terminée : {n} étape(s) réalisée(s). Les livrables sont disponibles dans le centre d’activité.',
+    missionDone: 'Mission terminée : {n} étape(s) réalisée(s). Les livrables sont disponibles dans « Historique et coûts ».',
     emptyMessage: 'Message vide.',
     conversation: 'Conversation',
     turnFailed: 'Je n’ai pas pu traiter votre demande : {error}',
@@ -480,7 +480,7 @@ export default {
     },
     indicatorsStale: {
       title: 'Indicateurs à mettre à jour : {n}',
-      detail: 'Aucune valeur récente pour {names}. Saisissez le dernier chiffre sur le tableau de bord, donnez-le à l’orchestrateur dans la conversation, ou laissez un assistant connecté par MCP le relever dans vos outils.',
+      detail: 'Aucune valeur récente pour {names}. Saisissez le dernier chiffre sur la page Accueil, donnez-le à l’orchestrateur dans la conversation, ou laissez un assistant connecté par MCP le relever dans vos outils.',
       why: 'Aucune valeur saisie depuis plus d’une période et demie.',
     },
     autoResults: {
@@ -563,7 +563,7 @@ export default {
     },
     missionFailed: {
       title: 'Mission interrompue : {title}',
-      detail: 'Une étape a échoué. Consultez l’erreur dans le centre d’activité, puis relancez ou annulez la mission.',
+      detail: 'Une étape a échoué. Consultez l’erreur dans « Historique et coûts », puis relancez ou annulez la mission.',
       why: 'La mission est à l’état « échec ».',
     },
     agentQuality: {

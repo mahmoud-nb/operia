@@ -373,9 +373,9 @@ export default {
     taskInMission: 'This task already belongs to a mission.',
     roadmapRationale: 'Action plan task started directly by the user.',
     stepFailed: 'Failed: {error}',
-    missionStopped: 'The mission "{mission}" stopped at the step "{step}": {error}. You can restart it from the activity centre.',
+    missionStopped: 'The mission "{mission}" stopped at the step "{step}": {error}. You can restart it from History and costs.',
     summaryTitle: 'Summary — {title}',
-    missionDone: 'Mission complete: {n} step(s) done. The deliverables are available in the activity centre.',
+    missionDone: 'Mission complete: {n} step(s) done. The deliverables are available in History and costs.',
     emptyMessage: 'Empty message.',
     conversation: 'Conversation',
     turnFailed: 'I could not process your request: {error}',
@@ -479,7 +479,7 @@ export default {
     },
     indicatorsStale: {
       title: 'Indicators to update: {n}',
-      detail: 'No recent value for {names}. Enter the latest figure on the dashboard, give it to the orchestrator in the conversation, or let an assistant connected through MCP read it from your tools.',
+      detail: 'No recent value for {names}. Enter the latest figure on the Home page, give it to the orchestrator in the conversation, or let an assistant connected through MCP read it from your tools.',
       why: 'No value entered for more than one and a half periods.',
     },
     autoResults: {
@@ -562,7 +562,7 @@ export default {
     },
     missionFailed: {
       title: 'Mission interrupted: {title}',
-      detail: 'A step failed. Check the error in the activity centre, then restart or cancel the mission.',
+      detail: 'A step failed. Check the error in History and costs, then restart or cancel the mission.',
       why: 'The mission is in the "failed" state.',
     },
     agentQuality: {

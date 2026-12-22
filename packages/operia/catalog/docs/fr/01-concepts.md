@@ -73,7 +73,7 @@ Vous pouvez toujours épingler un modèle sur un niveau, ou l'imposer à un agen
 
 L’accueil suit les objectifs et les indicateurs du business **sans mise à jour manuelle** pour tout ce qu'Operia voit lui-même : clients gagnés, prospects trouvés, qualifiés ou contactés, rendez-vous, emails envoyés, publications, taux de réponse aux emails, engagement par publication, taux de signature. Ces mesures viennent du suivi des prospects et des résultats que vous saisissez.
 
-- Un **indicateur** est soit mesuré automatiquement (sur les 7, 30 ou 90 derniers jours, comparé à la période précédente), soit **saisi** : chiffre d'affaires, MRR, panier moyen… Vous le saisissez sur le tableau de bord, le donnez à l'orchestrateur dans la conversation (« CA de novembre : 12 400 € »), ou laissez un assistant connecté par MCP l'enregistrer.
+- Un **indicateur** est soit mesuré automatiquement (sur les 7, 30 ou 90 derniers jours, comparé à la période précédente), soit **saisi** : chiffre d'affaires, MRR, panier moyen… Vous le saisissez sur la page *Accueil*, le donnez à l'orchestrateur dans la conversation (« CA de novembre : 12 400 € »), ou laissez un assistant connecté par MCP l'enregistrer.
 - Un **objectif** est relié à une mesure ou à un indicateur, avec une cible chiffrée et une échéance. Operia propose le lien d'après le libellé de l'objectif ; vous le confirmez ou le changez. La progression se met à jour seule, un repère montre le rythme attendu, et les conseils vous préviennent quand un objectif prend du retard, avec l'action qui l'alimente (recherche de prospects, semaine de contenu, pipeline).
 - Quand un objectif est atteint, l'événement `goal.achieved` peut déclencher une automatisation.
 

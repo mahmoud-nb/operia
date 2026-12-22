@@ -13,6 +13,7 @@ What changes from one version to the next. After an update, *Settings › Worksp
 - The activity centre and the activity log are now one page, *History and costs*; the organisation chart joins *Agent team*.
 - The numbers in the menu match the *To do* button: blue for what is waiting for your answer, grey for what you can look at whenever you like.
 - Search understands everyday words: “price”, “publish”, “results”, “budget”…
+- The price of an offer, a product or a service is read and changed in a simple box, in *My business*.
 
 **Languages.** Interface in English, French and Arabic (right to left); each business keeps its own working language.
 

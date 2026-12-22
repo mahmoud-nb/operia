@@ -73,7 +73,7 @@ You can still pin a model to a tier, or set one on an agent. Two options make th
 
 The home page follows the business goals and indicators **without manual updates** for everything Operia sees itself: customers won, prospects found, qualified or contacted, meetings, emails sent, posts published, email reply rate, engagement per post, closing rate. These measures come from the follow-up of prospects and from the results you record.
 
-- An **indicator** is either measured automatically (over the last 7, 30 or 90 days, compared with the previous period) or **entered**: revenue, MRR, average order value… You enter it on the dashboard, give it to the orchestrator in the conversation ("Revenue for November: 12,400"), or let an assistant connected through MCP record it.
+- An **indicator** is either measured automatically (over the last 7, 30 or 90 days, compared with the previous period) or **entered**: revenue, MRR, average order value… You enter it on the *Home* page, give it to the orchestrator in the conversation ("Revenue for November: 12,400"), or let an assistant connected through MCP record it.
 - A **goal** is linked to a measure or an indicator, with a numeric target and a due date. Operia proposes the link from the wording of the goal; you confirm or change it. Progress updates on its own, a mark shows the expected pace, and the advice warns you when a goal falls behind, with the action that feeds it (finding prospects, a content week, the pipeline).
 - When a goal is achieved, the `goal.achieved` event can trigger an automation.
 

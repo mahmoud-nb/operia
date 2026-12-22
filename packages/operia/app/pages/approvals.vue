@@ -228,7 +228,7 @@ onMounted(load)
 watch([tab, currentId], load)
 onMounted(loadWorld)
 watch(currentId, loadWorld)
-useLive(['approval.', 'outcome.', 'simulation.'], load)
+useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
 </script>
 
 <template>

@@ -28,7 +28,7 @@ export default {
       doneOn: 'Faite le {date}',
       doneShort: 'Faite',
       late: 'En retard · {date}',
-      started: "{agent} démarre. Suivez l'avancement dans le centre d'activité.",
+      started: "{agent} démarre. Suivez l'avancement en haut de l'écran.",
       reopen: 'Rouvrir la tâche',
       doneLabel: '{task} : terminée',
       launchTitle: "Lancer : {agent} s'en charge",

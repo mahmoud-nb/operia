@@ -26,7 +26,7 @@ export default {
       doneOn: 'Done on {date}',
       doneShort: 'Done',
       late: 'Overdue · {date}',
-      started: '{agent} is starting. Follow the progress in the activity center.',
+      started: '{agent} is starting. Follow the progress at the top of the screen.',
       reopen: 'Reopen the task',
       doneLabel: '{task}: done',
       launchTitle: 'Run: {agent} takes care of it',

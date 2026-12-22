@@ -22,6 +22,7 @@ const editing = ref(false)
 const draft = ref('')
 const entityType = ref('all')
 const entity = ref<any>(null)
+const entityPrice = ref('')
 const entityData = ref('')
 const answers = ref<Record<string, string>>({})
 const answering = ref('')
@@ -90,19 +91,22 @@ async function saveDoc() {
 
 function openEntity(item?: any) {
   entity.value = item ? { ...item } : { id: null, type: entityType.value === 'all' ? 'product' : entityType.value, name: '', summary: '', data: {} }
-  entityData.value = JSON.stringify(entity.value.data ?? {}, null, 2)
+  entityPrice.value = priceText(entity.value.data)
+  entityData.value = JSON.stringify(withoutPrice(entity.value.data), null, 2)
 }
 async function saveEntity() {
   let parsed: Record<string, any>
   try {
     parsed = JSON.parse(entityData.value || '{}')
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('objet attendu')
   }
   catch {
     return toast(t('memory.invalidJson'), 'error')
   }
-  const body = { type: entity.value.type, name: entity.value.name, summary: entity.value.summary, data: parsed }
+  const body = { type: entity.value.type, name: entity.value.name, summary: entity.value.summary, data: hasPriceField(entity.value.type, entity.value.data) ? withPrice(parsed, entity.value.data, entityPrice.value) : parsed }
   if (entity.value.id) await api(`/entities/${entity.value.id}`, { method: 'PATCH', body })
   else await api('/entities', { method: 'POST', body })
+  toast(t('memory.entitySaved', { name: body.name }), 'success')
   entity.value = null
   await load()
 }
@@ -323,7 +327,7 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
           <tbody>
             <tr v-for="item in entities" :key="item.id" class="row-sep cursor-pointer hover:bg-[var(--surface-2)]" tabindex="0" @click="openEntity(item)" @keydown.enter="openEntity(item)">
               <td class="px-4 py-2"><span class="badge">{{ entityTypeLabel(item.type) }}</span></td>
-              <td class="px-4 py-2 font-medium">{{ item.name }}</td>
+              <td class="px-4 py-2 font-medium">{{ item.name }}<span v-if="priceText(item.data)" class="muted block text-xs font-normal" dir="auto">{{ priceText(item.data) }}</span></td>
               <td class="muted max-w-md truncate px-4 py-2">{{ item.summary }}</td>
               <td class="muted px-4 py-2 text-xs whitespace-nowrap">{{ originLabel(item.origin) }}</td>
             </tr>
@@ -414,10 +418,12 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
           <div><label class="label" for="entity-name">{{ t('memory.columns.name') }}</label><input id="entity-name" v-model="entity.name" class="input"></div>
         </div>
         <div><label class="label" for="entity-summary">{{ t('memory.columns.summary') }}</label><textarea id="entity-summary" v-model="entity.summary" class="input" rows="3" dir="auto" /></div>
-        <div>
-          <label class="label" for="entity-data">{{ t('memory.attributes') }}</label>
-          <textarea id="entity-data" v-model="entityData" class="input font-mono text-xs" rows="6" dir="ltr" />
-        </div>
+        <div v-if="hasPriceField(entity.type, entity.data)"><label class="label" for="entity-price">{{ t('memory.price') }}</label><input id="entity-price" v-model="entityPrice" class="input" dir="auto" :placeholder="t('memory.pricePlaceholder')"></div>
+        <!-- Ce que les agents ont relevé d'autre : utile à relire, rarement à modifier. -->
+        <details>
+          <summary class="muted cursor-pointer text-xs font-medium">{{ t('memory.attributes') }}</summary>
+          <textarea id="entity-data" v-model="entityData" class="input mt-1 font-mono text-xs" rows="6" dir="ltr" :aria-label="t('memory.attributes')" />
+        </details>
       </div>
       <template #footer>
         <button v-if="entity?.id" class="btn btn-ghost me-auto text-red-500" @click="removeEntity"><Trash2 class="size-4" /> {{ t('actions.delete') }}</button>
