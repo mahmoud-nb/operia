@@ -119,7 +119,17 @@ export async function decideApproval(
  * (connecteur, évolution système). Sinon l'élément reste « validé » : à
  * l'utilisateur de le réaliser puis de le marquer comme fait.
  */
-export async function releaseApproval(id: string): Promise<{ executed: boolean, result: string }> {
+export function releaseApproval(id: string): Promise<{ executed: boolean, result: string }> {
+  // Une action validée ne s'exécute qu'une fois, même si elle est demandée deux fois en même temps.
+  const current = releasing.get(id)
+  if (current) return current
+  const job = release(id).finally(() => releasing.delete(id))
+  releasing.set(id, job)
+  return job
+}
+const releasing = new Map<string, Promise<{ executed: boolean, result: string }>>()
+
+async function release(id: string): Promise<{ executed: boolean, result: string }> {
   const approval = await db().approval.findUniqueOrThrow({ where: { id } })
   if (approval.status !== 'approved') return { executed: false, result: t('governance.notApproved') }
   const payload = approval.payload as Record<string, any>

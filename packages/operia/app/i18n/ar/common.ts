@@ -95,6 +95,8 @@ export default {
     kpi_recorded: 'تسجيل قيمة مؤشر',
     goal_achieved: 'تحقيق هدف',
     results_collected: 'قراءة النتائج في الموصلات',
+    simulation_advanced: 'تقدّم الوقت في سوق المحاكاة',
+    simulation_cleared: 'حذف بيانات المحاكاة',
     workflow_updated: 'تعديل سير عمل',
     workflow_deleted: 'حذف سير عمل',
     mission_proposed: 'اقتُرحت مهمة',
@@ -305,6 +307,9 @@ export default {
     Custom: 'مخصّص',
   },
   origins: {
+    simulation: 'سوق المحاكاة',
+    system: 'Operia',
+    connector: 'موصل',
     builtin: 'مدمج',
     template: 'قالب',
     imported: 'مستورد',

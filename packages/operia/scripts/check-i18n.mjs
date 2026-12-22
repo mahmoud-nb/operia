@@ -104,10 +104,6 @@ for (const file of serverFiles) {
 const dynamic = [
   ...['identity_activity', 'identity_positioning', 'offer_items', 'offer_details', 'offer_pricing', 'customers_segments', 'market_competitors', 'market_differentiation', 'goals_items', 'resources_tools', 'processes_doc'].flatMap(c => ['label', 'question', 'why'].map(f => `checks.${c}.${f}`)),
   ...['discovery', 'validation', 'configuration', 'active'].map(s => `advisor.steps.${s}`),
-  ...['s1', 's2', 's3', 's4'].flatMap(s => ['title', 'task', 'why'].map(f => `sim.acquisition.${s}.${f}`)),
-  ...['content', 'competitors'].flatMap(g => ['s1', 's2'].flatMap(s => ['title', 'task', 'why'].map(f => `sim.${g}.${s}.${f}`))),
-  ...[1, 2, 3].flatMap(n => [`sim.activation.g${n}`, `sim.activation.m${n}`]),
-  ...[1, 2, 3, 4, 5, 6].flatMap(n => [`sim.activation.r${n}`, `sim.activation.r${n}d`]),
 ]
 for (const key of dynamic) if (!server.en.has(key)) problems.push(`[serveur dynamique] clé manquante : ${key}`)
 

@@ -8,7 +8,7 @@ import { fail, uiLocale } from '../i18n'
 import { emit } from '../bus'
 import { addSource, answerQuestion, extractKnowledge, importClaude, scanSource } from '../discovery'
 import { hasRealProvider } from '../gateway'
-import { MEASURE_KEYS, PERIODS, deleteValue, linkGoal, linkIndicator, recordValue, scoreboard } from '../indicators'
+import { MEASURE_KEYS, PERIODS, deleteValue, linkGoal, linkIndicator, recordValue, scoreboard, weeklyTrends } from '../indicators'
 import { completeness } from '../memory'
 import { activate, configureAgents, createBusiness, proposeActivation, setStatus, suggestTemplate, type IdentityInput } from '../onboarding'
 import { BRAND, businessDir, homeDir } from '../paths'
@@ -71,11 +71,11 @@ export function registerBusiness(r: Router): void {
   r.get('/dashboard', h(async ({ business }) => {
     const b = await business()
     const week = new Date(Date.now() - 7 * 86_400_000)
-    const [full, state, { goals, indicators }, insights, pendingApprovals, tasks, missions, runs, questions, events] = await Promise.all([
+    const [full, state, { goals, indicators }, insights, pendingApprovals, tasks, missions, runs, questions, events, trends] = await Promise.all([
       db().business.findUniqueOrThrow({ where: { id: b.id } }),
       completeness(b.id),
       scoreboard(b.id),
-      db().insight.findMany({ where: { businessId: b.id, status: 'new' }, orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }], take: 5 }),
+      db().insight.findMany({ where: { businessId: b.id, status: 'new', priority: { lte: 2 } }, orderBy: [{ priority: 'asc' }, { createdAt: 'desc' }], take: 3 }),
       db().approval.findMany({ where: { businessId: b.id, status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 5 }),
       // Plan de travail : les tâches du roadmap, y compris celles qu'un agent exécute ou a terminées.
       db().task.findMany({
@@ -86,7 +86,8 @@ export function registerBusiness(r: Router): void {
       db().mission.findMany({ where: { businessId: b.id }, orderBy: { createdAt: 'desc' }, take: 5, include: { tasks: { select: { status: true } } } }),
       db().run.findMany({ where: { businessId: b.id, startedAt: { gt: week } }, select: { cost: true, inputTokens: true, outputTokens: true, status: true } }),
       db().question.count({ where: { businessId: b.id, status: 'open' } }),
-      db().eventLog.findMany({ where: { businessId: b.id, type: { in: ['mission.completed', 'mission.started', 'approval.requested', 'approval.approved', 'approval.completed', 'task.completed', 'hook.triggered', 'business.activated', 'knowledge.extracted', 'agent.updated'] } }, orderBy: { createdAt: 'desc' }, take: 12 }),
+      db().eventLog.findMany({ where: { businessId: b.id, type: { in: ['mission.completed', 'mission.started', 'approval.requested', 'approval.approved', 'approval.completed', 'task.completed', 'business.activated', 'knowledge.extracted', 'agent.updated', 'outcome.recorded', 'prospect.stage', 'goal.achieved'] } }, orderBy: { createdAt: 'desc' }, take: 8 }),
+      weeklyTrends(b.id),
     ])
     const counts = await Promise.all([
       db().approval.count({ where: { businessId: b.id, status: 'pending' } }),
@@ -119,6 +120,7 @@ export function registerBusiness(r: Router): void {
       agents,
       missions,
       events,
+      trends,
       counts: { approvals: counts[0], tasks: counts[1], agents: counts[2], insights: counts[3], questions },
       week: {
         runs: runs.length,

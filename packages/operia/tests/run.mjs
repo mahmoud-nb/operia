@@ -1,7 +1,7 @@
 // Lance les scénarios de bout en bout contre le serveur construit (pnpm build), dans un
 // workspace temporaire, en mode simulation. Utilisé par l'intégration continue et en local.
 //
-//   node tests/run.mjs                         e2e, extras, adapters, updates sur SQLite
+//   node tests/run.mjs                         e2e, extras, simulation, adapters, updates sur SQLite
 //   node tests/run.mjs e2e extras              suites choisies
 //   node tests/run.mjs --db postgresql://…     même chose sur PostgreSQL ou MySQL / MariaDB (base vide)
 //   node tests/run.mjs e2e database --target mysql://…
@@ -15,7 +15,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SUITES = ['e2e', 'extras', 'adapters', 'updates', 'database']
+const SUITES = ['e2e', 'extras', 'simulation', 'adapters', 'updates', 'database']
 const FAKE_REGISTRY_PORT = 4796
 
 const args = { suites: [], port: 4830, keep: false, db: '', target: '' }
@@ -31,7 +31,7 @@ for (let i = 2; i < process.argv.length; i++) {
     process.exit(2)
   }
 }
-if (!args.suites.length) args.suites = ['e2e', 'extras', 'adapters', 'updates']
+if (!args.suites.length) args.suites = ['e2e', 'extras', 'simulation', 'adapters', 'updates']
 if (args.suites.includes('database') && (!args.target || args.db)) {
   console.error('La suite « database » demande --target <adresse d’une base vide> et un serveur sur SQLite (sans --db).')
   process.exit(2)
@@ -63,6 +63,8 @@ const serverEnv = {
   OPERIA_PRICES_URL: 'http://127.0.0.1:4799/api/v1/models',
   OPERIA_OUTCOME_DELAY_DAYS: '0',
   OPERIA_UPDATE_CHECK: '0',
+  // Agents simulés sans temps d'attente visible.
+  OPERIA_SIMULATION_PACE: '0',
   OPERIA_REGISTRY_URL: `http://127.0.0.1:${FAKE_REGISTRY_PORT}`,
   OPERIA_INSTALL: 'workspace',
   OPERIA_INSTALL_DIR: updatesWorkspace,

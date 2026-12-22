@@ -11,5 +11,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
     }
   }
   const none = !state.value?.businesses.length
-  if (none && to.path !== '/onboarding') return navigateTo('/onboarding')
+  // Réglages et documentation restent accessibles : une clé API peut s'ajouter avant tout.
+  if (none && !['/onboarding', '/settings', '/docs'].includes(to.path)) return navigateTo('/onboarding')
 })

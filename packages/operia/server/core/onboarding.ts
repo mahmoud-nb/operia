@@ -7,6 +7,7 @@ import { LOCALES, fail, t, tl } from './i18n'
 import { MEASURE_KEYS, suggestLink, type MeasureKey } from './indicators'
 import { initMemory, saveEntity } from './memory'
 import { runAgent } from './runtime'
+import { sellsToBusinesses } from './simulation/profile'
 import type { ToolImpl } from './tools'
 
 // Parcours d'initialisation d'un business :
@@ -97,7 +98,9 @@ export async function createBusiness(input: IdentityInput) {
   })
 
   initMemory(business)
-  await installCatalog(business.id, template?.agents ?? [], template?.extraSkills ?? [])
+  // Une activité qui vend à des entreprises a besoin d'agents de prospection, même avec un modèle « commerce local ».
+  const prospecting = sellsToBusinesses(business.activity) ? ['lead-researcher', 'prospecting-agent'] : []
+  await installCatalog(business.id, [...new Set([...(template?.agents ?? []), ...prospecting])], template?.extraSkills ?? [])
   await installHooks(business.id)
   for (const kpi of template?.kpis ?? []) {
     await db().entity.create({ data: { businessId: business.id, type: 'kpi', name: kpi.name, summary: kpi.hint, data: { metric: kpi.metric, ...(kpi.measure ? { measure: kpi.measure, period: kpi.period ?? 'month' } : {}), ...(kpi.collect ? { collect: true, collectHint: kpi.collectHint ?? '' } : {}) } as never, origin: 'template' } })
@@ -210,8 +213,9 @@ export async function activate(businessId: string, plan: ActivationPlan) {
     const suggested = suggestLink({ name: goal.name, createdAt: now, data: goal })
     const link = goal.measure
       ? { ...suggested, measure: goal.measure, period: goal.period ?? null, targetValue: goal.targetValue ?? suggested.targetValue, suggested: false }
-      : undefined
-    await saveEntity(businessId, { type: 'goal', name: goal.name, summary: [goal.metric, goal.target].filter(Boolean).join(' : '), data: { metric: goal.metric, target: goal.target, deadline: goal.deadline, progress: 0, ...(link ? { link } : {}) } }, 'orchestrator')
+      // Un objectif cité dans une réponse existe déjà, sans mesure : le lien est refait avec sa cible.
+      : suggested
+    await saveEntity(businessId, { type: 'goal', name: goal.name, summary: [goal.metric, goal.target].filter(Boolean).join(' : '), data: { metric: goal.metric, target: goal.target, deadline: goal.deadline, progress: 0, link } }, 'orchestrator')
   }
   for (const [index, item] of plan.roadmap.entries()) {
     if (!item.title?.trim()) continue

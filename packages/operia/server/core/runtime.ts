@@ -247,7 +247,8 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
       task: opts.task,
       title: opts.title ?? '',
       language: business.language,
-      business: { name: business.name, activity: business.activity },
+      business: { id: business.id, name: business.name, activity: business.activity },
+      missionId: opts.missionId ?? null,
       ...opts.meta,
     }
     /**

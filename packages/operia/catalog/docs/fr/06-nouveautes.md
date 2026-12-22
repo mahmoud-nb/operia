@@ -20,6 +20,13 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 - Pipeline commercial : étapes des prospects, conversion, actions guidées.
 - Objectifs et indicateurs mesurés automatiquement à partir des faits.
 
+**Pilotage guidé.**
+- Le tableau de bord indique à tout moment la prochaine étape utile et l'ouvre en un clic.
+- Activité semaine par semaine et parcours du prospect au client, d'après les faits enregistrés.
+- Validations à la suite, éléments validés à marquer comme réalisés un par un ou tous ensemble.
+
+**Simulation d'un business.** Sans clé API, les agents travaillent sur votre activité, vos offres et vos objectifs ; vous faites avancer le temps et le marché simulé réagit. Une démonstration prête à explorer se crée en un clic.
+
 **Automatisation.** Éditeur visuel de workflows : créer, modifier, dupliquer, masquer ; brouillon rédigé par l'orchestrateur à partir d'une description ; pause pour votre validation entre deux étapes et étapes conditionnelles.
 
 **Installation.**

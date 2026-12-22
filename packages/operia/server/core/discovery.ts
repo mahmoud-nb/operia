@@ -304,7 +304,7 @@ export async function extractKnowledge(businessId: string) {
         return `Knowledge saved: ${input.entities.length} entities, ${Object.keys(input.docs).length} documents, ${input.questions.length} questions.`
       },
     })],
-    meta: {},
+    meta: { material },
   })
 
   if (result.status === 'failed') throw new Error(result.error ?? t('discovery.extractFailed'))

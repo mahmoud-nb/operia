@@ -35,7 +35,7 @@ export function timeAgo(value: string | Date | null | undefined): string {
   if (seconds < 3600) return tr('time.minutesAgo', { n: Math.floor(seconds / 60) })
   if (seconds < 86_400) return tr('time.hoursAgo', { n: Math.floor(seconds / 3600) })
   if (seconds < 7 * 86_400) return tr('time.daysAgo', { n: Math.floor(seconds / 86_400) })
-  return formatDate(value, false)
+  return formatDay(value)
 }
 
 export function formatNumber(value: number, digits = 1): string {
@@ -122,9 +122,17 @@ export const toolLabel = (name: string, fallback = name) => trOr(`tools.${keyOf(
 export const connectorCategoryLabel = (category: string) => trOr(`connectorCategories.${category}`, category)
 export const languageLabel = (code: string) => trOr(`languages.${keyOf(code)}`, code)
 
+/** Noms des agents du business affiché (identifiant → nom), tenus à jour par trackAssist(). */
+export const agentNames = reactive<Record<string, string>>({})
+
+/** Noms des compétences du business affiché (identifiant → nom), chargés avec les agents. */
+export const skillNames = reactive<Record<string, string>>({})
+export const skillLabel = (slug: string) => skillNames[slug] ?? slug
+export const agentLabel = (slug: string) => agentNames[slug] ?? slug
+
 /** Origine d'un élément (« builtin », « agent:lead-researcher »…) en libellé lisible. */
 export function originLabel(origin: string): string {
-  if (origin.startsWith('agent:')) return origin.slice(6)
+  if (origin.startsWith('agent:')) return agentNames[origin.slice(6)] ?? origin.slice(6)
   if (origin.startsWith('hook:')) return `${tr('origins.hook')} · ${origin.slice(5)}`
   return trOr(`origins.${keyOf(origin)}`, origin)
 }

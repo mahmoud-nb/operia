@@ -29,14 +29,14 @@ async function rate() {
 <template>
   <Modal :open="Boolean(runId)" size="xl" @close="emit('close')">
     <template #title>
-      <span v-if="run">{{ purposeLabel(run.purpose) }} · {{ run.agentSlug }}</span>
+      <span v-if="run">{{ purposeLabel(run.purpose) }} · {{ agentLabel(run.agentSlug) }}</span>
       <span v-else>{{ t('app.loading') }}</span>
     </template>
     <div v-if="run" class="space-y-5">
       <div class="flex flex-wrap gap-2 text-xs">
         <StatusBadge :status="run.status" />
         <span class="badge">{{ run.provider }} · {{ run.model }}</span>
-        <span v-if="run.skillSlug" class="badge">skill · {{ run.skillSlug }}</span>
+        <span v-if="run.skillSlug" class="badge">{{ skillLabel(run.skillSlug) }}</span>
         <span class="badge">{{ t('components.run.tokens', { input: formatTokens(run.inputTokens), output: formatTokens(run.outputTokens) }) }}</span>
         <span class="badge">{{ formatCost(run.cost) }}</span>
         <span class="badge">{{ formatDuration(run.durationMs) }}</span>

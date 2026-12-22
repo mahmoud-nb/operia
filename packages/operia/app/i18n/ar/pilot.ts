@@ -118,7 +118,7 @@ export default {
     notePlaceholder: 'رد مستلم، موعد يوم…، المبلغ الموقّع، سبب الخسارة…',
     history: 'السجل',
     noHistory: 'لا تغييرات بعد.',
-    sources: { user: 'أنت', auto: 'تلقائي', agent: 'المنسّق', mcp: 'مساعد خارجي' },
+    sources: { user: 'أنت', auto: 'تلقائي', agent: 'المنسّق', mcp: 'مساعد خارجي', simulation: 'محاكاة' },
     outcome: {
       pending: 'نتيجة بانتظار التسجيل',
       meeting: 'تم الحصول على موعد',

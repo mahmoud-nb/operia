@@ -194,4 +194,5 @@ useLive(['agent.', 'agents.', 'run.finished', 'provider.'], load, 800)
       </template>
     </Modal>
   </div>
+  <PageSkeleton v-else />
 </template>

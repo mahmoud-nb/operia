@@ -60,7 +60,11 @@ useLiveRaw((event) => {
 </script>
 
 <template>
-  <section class="lm-glow-top overflow-hidden rounded-xl border" style="border-color: color-mix(in srgb, rgb(var(--accent-rgb)) 28%, var(--border))" :aria-label="t('assist.advice.title')">
+  <!-- Question sans avis : une simple proposition d'aide, pour laisser la place à la réponse. -->
+  <button v-if="subject === 'question' && !advice" class="btn text-xs text-brand-600 dark:text-brand-300" :disabled="asking || !loaded" :title="t('assist.advice.noneQuestion')" @click="ask()">
+    <Sparkles class="size-3.5" :class="asking ? 'animate-pulse' : ''" /> {{ t('assist.advice.askAnswer') }}
+  </button>
+  <section v-else class="lm-glow-top overflow-hidden rounded-xl border" style="border-color: color-mix(in srgb, rgb(var(--accent-rgb)) 28%, var(--border))" :aria-label="t('assist.advice.title')">
     <header class="flex flex-wrap items-center gap-2 px-4 pt-3">
       <span class="lm-orb size-6" :class="advice?.status === 'pending' ? 'is-busy' : ''"><Sparkles class="size-3.5" /></span>
       <p class="text-sm font-semibold">{{ t('assist.advice.title') }}</p>
@@ -73,7 +77,7 @@ useLiveRaw((event) => {
     <div class="px-4 pt-2 pb-3.5">
       <!-- Pas encore d'avis -->
       <template v-if="loaded && !advice">
-        <p class="muted text-sm">{{ subject === 'question' ? t('assist.advice.noneQuestion') : t('assist.advice.noneApproval') }}</p>
+        <p class="muted text-sm">{{ t('assist.advice.noneApproval') }}</p>
         <button class="btn mt-2.5 !py-1.5 text-xs font-semibold text-brand-600 dark:text-brand-300" :disabled="asking" @click="ask()">
           <Sparkles class="size-3.5" /> {{ t('assist.advice.ask') }}
         </button>

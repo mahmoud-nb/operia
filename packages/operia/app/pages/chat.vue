@@ -5,6 +5,7 @@ import { Plus, Send, Sparkles, Trash2, Workflow } from 'lucide-vue-next'
 // que l'on valide dans le fil de la conversation.
 const { api, currentId, toast } = useApp()
 const { t, tm } = useI18n()
+const { confirm } = useConfirm()
 const route = useRoute()
 const router = useRouter()
 
@@ -20,7 +21,12 @@ const thread = ref<HTMLElement | null>(null)
 const workflowModal = ref<any>(null)
 const workflowParams = ref<Record<string, string>>({})
 
-const SUGGESTIONS = computed(() => (tm('chat.suggestions') as unknown[]).map((_, index) => t(`chat.suggestions[${index}]`)))
+// Suggestions tirées de la situation (prospect à relancer, objectif en retard…), puis générales.
+const { guide, load: loadGuide } = useGuide()
+const SUGGESTIONS = computed(() => [
+  ...(guide.value?.next ?? []).filter(step => ['talking', 'contact', 'goal'].includes(step.id)).slice(0, 2).map(step => t(`chat.contextual.${step.id}`, step.params)),
+  ...(tm('chat.suggestions') as unknown[]).map((_, index) => t(`chat.suggestions[${index}]`)),
+].slice(0, 4))
 
 async function loadList() {
   if (!currentId.value) return
@@ -35,17 +41,28 @@ async function open(id: string | null) {
   thread.value?.scrollTo({ top: thread.value.scrollHeight })
 }
 
+/**
+ * Demande préparée par une autre page : nouvelle conversation, texte à relire avant l'envoi,
+ * ou envoyée tout de suite si l'utilisateur vient de cliquer sur cette action (?send=1).
+ */
+async function prepare(ask: string, now: boolean) {
+  router.replace({ query: {} })
+  await open(null)
+  if (now) await send(ask)
+  else text.value = ask
+}
+
 async function init() {
+  // Lus d'abord : l'adresse est nettoyée dès que la demande est prise en compte.
+  const prepared = String(route.query.ask ?? '').trim()
+  const now = Boolean(route.query.send)
+  loadGuide()
   await loadList()
   const [agentData, workflowData] = await Promise.all([api('/agents'), api('/workflows')])
   agents.value = agentData.agents
   workflows.value = workflowData.filter((w: any) => w.available)
-  // Demande préparée par une autre page (pipeline) : nouvelle conversation, texte à relire avant l'envoi.
-  const prepared = String(route.query.ask ?? '').trim()
   if (prepared) {
-    await open(null)
-    text.value = prepared
-    router.replace({ query: {} })
+    await prepare(prepared, now)
   }
   else if (route.query.new) {
     await open(null)
@@ -58,8 +75,13 @@ async function init() {
   }
 }
 
-watch(() => [route.query.c, route.query.new], ([c, fresh]) => {
-  if (fresh) {
+watch(() => [route.query.c, route.query.new, route.query.ask], ([c, fresh, ask]) => {
+  // À l'ouverture de la page, init() s'en charge.
+  if (!agents.value.length) return
+  if (ask) {
+    prepare(String(ask), Boolean(route.query.send))
+  }
+  else if (fresh) {
     open(null)
     router.replace({ query: {} })
   }
@@ -87,9 +109,10 @@ async function send(value?: string) {
 }
 
 async function remove(id: string) {
+  if (!(await confirm({ title: t('confirms.conversation.title', { name: conversations.value.find(c => c.id === id)?.title ?? '' }), text: t('confirms.conversation.text'), label: t('confirms.conversation.label'), danger: true }))) return
   await api(`/conversations/${id}`, { method: 'DELETE' })
   await loadList()
-  await open(conversations.value[0]?.id ?? null)
+  if (active.value?.id === id) await open(conversations.value[0]?.id ?? null)
 }
 
 function startWorkflow(workflow: any) {
@@ -124,7 +147,17 @@ useLiveRaw((event) => {
 </script>
 
 <template>
-  <div class="flex h-[calc(100dvh-6.5rem)] gap-5">
+  <div class="flex h-[calc(100dvh-6.5rem)] flex-col gap-3 md:flex-row md:gap-5">
+    <h1 class="sr-only">{{ t('nav.chat') }}</h1>
+    <!-- Petit écran : la liste des conversations tient dans un sélecteur. -->
+    <div class="flex gap-2 md:hidden">
+      <select class="input min-h-10 min-w-0 flex-1" :value="active?.id ?? ''" :aria-label="t('chat.conversations')" @change="open(($event.target as HTMLSelectElement).value || null)">
+        <option value="">{{ t('chat.new') }}</option>
+        <option v-for="item in conversations" :key="item.id" :value="item.id">{{ item.title }}</option>
+      </select>
+      <button class="btn btn-icon size-10" :aria-label="t('chat.new')" @click="open(null)"><Plus class="size-4" /></button>
+      <button v-if="active" class="btn btn-icon size-10" :aria-label="t('confirms.conversation.label')" @click="remove(active.id)"><Trash2 class="size-4" /></button>
+    </div>
     <div class="hidden w-56 shrink-0 flex-col md:flex">
       <button class="btn mb-3 w-full" @click="open(null)"><Plus class="size-4" /> {{ t('chat.new') }}</button>
       <div class="flex-1 space-y-1 overflow-y-auto">
@@ -135,7 +168,7 @@ useLiveRaw((event) => {
           :class="item.id === active?.id ? 'bg-brand-500/10 font-medium' : 'hover:bg-[var(--surface-2)]'"
         >
           <button class="min-w-0 flex-1 truncate text-start" @click="open(item.id)">{{ item.title }}</button>
-          <button class="hidden shrink-0 opacity-60 group-hover:block hover:opacity-100" :aria-label="t('actions.delete')" @click="remove(item.id)"><Trash2 class="size-3.5" /></button>
+          <button class="shrink-0 rounded p-1 opacity-0 group-hover:opacity-70 hover:!opacity-100 focus-visible:opacity-100" :aria-label="t('actions.delete')" @click="remove(item.id)"><Trash2 class="size-3.5" /></button>
         </div>
       </div>
       <div class="mt-3 border-t pt-3" style="border-color: var(--border)">
@@ -146,7 +179,7 @@ useLiveRaw((event) => {
       </div>
     </div>
 
-    <div class="card flex min-w-0 flex-1 flex-col">
+    <div class="card flex min-h-0 min-w-0 flex-1 flex-col">
       <div ref="thread" class="flex-1 space-y-4 overflow-y-auto p-5">
         <div v-if="!active?.messages.length" class="mx-auto mt-10 max-w-xl text-center">
           <span class="lm-orb mx-auto mb-4 size-12"><Sparkles class="size-6" /></span>
@@ -186,7 +219,7 @@ useLiveRaw((event) => {
         </div>
       </div>
 
-      <form class="flex items-end gap-2 border-t p-3" style="border-color: var(--border)" @submit.prevent="send()">
+      <form class="flex flex-wrap items-end gap-2 border-t p-3" style="border-color: var(--border)" @submit.prevent="send()">
         <textarea
           v-model="text"
           class="input max-h-40 min-h-[42px] flex-1 resize-y"
@@ -196,6 +229,7 @@ useLiveRaw((event) => {
           @keydown.enter.exact.prevent="send()"
         />
         <button class="btn btn-primary h-[42px]" :disabled="sending || !text.trim()" :aria-label="t('chat.send')"><Send class="size-4 rtl:-scale-x-100" /></button>
+        <p class="muted hidden w-full text-[11px] md:block">{{ t('chat.keys') }}</p>
       </form>
     </div>
 
@@ -207,7 +241,7 @@ useLiveRaw((event) => {
       </div>
       <p class="label mt-4">{{ t('chat.steps') }}</p>
       <ol class="list-decimal space-y-1 ps-5 text-sm">
-        <li v-for="step in workflowModal?.steps" :key="step.title">{{ step.title.replace(/\{\{.*?\}\}/g, '…') }} <span class="muted">— {{ step.agent }}</span></li>
+        <li v-for="step in workflowModal?.steps" :key="step.title">{{ step.title.replace(/\{\{.*?\}\}/g, '…') }} <span class="muted">— {{ agents.find(a => a.slug === step.agent)?.name ?? step.agent }}</span></li>
       </ol>
       <template #footer>
         <button class="btn" @click="workflowModal = null">{{ t('actions.cancel') }}</button>

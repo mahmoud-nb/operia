@@ -100,7 +100,17 @@ export const ctrOf = (metrics: Metrics) => (metrics.impressions ? (metrics.click
 // ───────────── Cycle de vie ─────────────
 
 /** Crée le résultat à mesurer d'une publication ou d'un email réalisé. */
-export async function trackApproval(approvalId: string) {
+export function trackApproval(approvalId: string): ReturnType<typeof createTracking> {
+  // Deux signaux rapprochés (double clic, événement et appel direct) partagent le même suivi.
+  const current = tracking.get(approvalId)
+  if (current) return current
+  const job = createTracking(approvalId).finally(() => tracking.delete(approvalId))
+  tracking.set(approvalId, job)
+  return job
+}
+const tracking = new Map<string, ReturnType<typeof createTracking>>()
+
+async function createTracking(approvalId: string) {
   const approval = await db().approval.findUnique({ where: { id: approvalId } })
   const kind = approval ? kindOf(approval) : null
   if (!approval || !kind) return null
@@ -142,7 +152,7 @@ export async function recordOutcome(id: string, input: { metrics?: Record<string
     where: { id },
     data: { status: 'measured', metrics: metrics as never, note: String(input.note ?? outcome.note).slice(0, 2000), source: input.source ?? 'manual', measuredAt: new Date() },
   })
-  await emit('outcome.recorded', { id, kind: outcome.kind, channel: outcome.channel, title: outcome.title, agent: outcome.agentSlug, metrics }, { businessId: outcome.businessId, actor: input.source === 'mcp' ? 'mcp' : input.source === 'connector' ? 'connector' : 'user' })
+  await emit('outcome.recorded', { id, kind: outcome.kind, channel: outcome.channel, title: outcome.title, agent: outcome.agentSlug, metrics }, { businessId: outcome.businessId, actor: input.source === 'mcp' ? 'mcp' : input.source === 'connector' ? 'connector' : input.source === 'simulation' ? 'simulation' : 'user' })
   // Réponse positive ou rendez-vous : le prospect passe « en discussion ».
   if (outcome.entityId && outcome.kind === 'email' && metrics.replied && (metrics.sentiment === 'positive' || metrics.meeting)) {
     const business = await db().business.findUnique({ where: { id: outcome.businessId }, select: { language: true } })

@@ -77,7 +77,7 @@ const connectorGroups = computed(() => {
             <p class="flex items-center gap-1.5 text-xs font-semibold"><Bot class="size-3.5 shrink-0" /> <span class="truncate">{{ agent.name }}</span></p>
             <p class="muted mt-0.5 truncate text-[11px]">{{ data.models[agent.slug]?.label }}<span v-if="!agent.enabled"> · {{ t('architecture.disabled') }}</span></p>
             <div class="mt-1.5 flex flex-wrap gap-1">
-              <span v-for="skill in agent.skills" :key="skill" class="rounded px-1.5 py-0.5 text-[10px]" style="background: var(--surface)">{{ skill }}</span>
+              <span v-for="skill in agent.skills" :key="skill" class="rounded px-1.5 py-0.5 text-[10px]" style="background: var(--surface)">{{ skillLabel(skill) }}</span>
             </div>
           </NuxtLink>
         </div>
@@ -142,4 +142,5 @@ const connectorGroups = computed(() => {
       </section>
     </div>
   </div>
+  <PageSkeleton v-else />
 </template>

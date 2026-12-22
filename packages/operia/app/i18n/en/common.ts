@@ -94,6 +94,8 @@ export default {
     kpi_recorded: 'Indicator value recorded',
     goal_achieved: 'Goal achieved',
     results_collected: 'Results read in the connectors',
+    simulation_advanced: 'Time moved forward in the simulated market',
+    simulation_cleared: 'Simulated data deleted',
     workflow_updated: 'Workflow changed',
     workflow_deleted: 'Workflow deleted',
     mission_proposed: 'Mission proposed',
@@ -304,6 +306,9 @@ export default {
     Custom: 'Custom',
   },
   origins: {
+    simulation: 'simulated market',
+    system: 'Operia',
+    connector: 'connector',
     builtin: 'built-in',
     template: 'template',
     imported: 'imported',

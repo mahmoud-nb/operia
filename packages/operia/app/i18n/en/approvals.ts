@@ -5,6 +5,17 @@ export default {
     tabs: { pending: 'Pending', todo: 'Approved, to do', results: 'Results', history: 'History' },
     reasonRequired: 'Give the reason for the rejection: it is used to improve the agent.',
     toast: { approve: 'Approved.', reject: 'Rejected: the feedback is recorded.', manual_done: 'Marked as done.' },
+    position: '{n} of {total}',
+    nextItem: 'Next item',
+    seeTodo: 'See what is left to carry out ({n})',
+    sent: { title: 'Everything has been carried out', text: 'Actions awaiting a response: {n}. Move time forward to see how the market reacts.' },
+    bulk: {
+      text: 'Publish or send these yourself, then mark them as done: their results are tracked a few days later.',
+      simulated: 'In simulation nothing really goes out. Mark these as done, then move time forward to see how the market reacts.',
+      all: 'Mark all as done',
+      title: 'Mark {n} items as done?',
+      confirm: 'Their results will be tracked from today. Only do this for what has actually been published or sent.',
+    },
     checkpoint: {
       continue: 'Continue the mission',
       stop: 'Stop the mission',

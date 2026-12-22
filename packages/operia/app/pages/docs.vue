@@ -112,4 +112,5 @@ const guide = computed(() => (current.value.startsWith('guide:') ? data.value?.g
       </div>
     </div>
   </div>
+  <PageSkeleton v-else />
 </template>

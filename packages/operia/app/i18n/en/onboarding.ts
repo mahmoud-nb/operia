@@ -25,8 +25,8 @@ export default {
       activity: 'Your activity, in one or two sentences',
     },
     placeholders: {
-      name: 'E.g. surgeMedia',
-      activity: 'E.g. I build a platform that manages and optimises media for web applications.',
+      name: 'E.g. Atelier Nova',
+      activity: 'E.g. I make websites for restaurants, and take care of their photos and menus.',
     },
     moreFields: 'Add mission, vision, values, country and language',
     lessFields: 'Hide mission, vision, values, country and language',
@@ -85,7 +85,10 @@ export default {
       regenerate: 'Regenerate',
       activate: 'Activate my business',
     },
-    simulation: 'Simulation mode: no AI model configured, analyses are templates.',
+    simulation: 'Simulation mode: no AI model configured. Agents work from what you write, without understanding it as a real model would.',
+    leave: 'Quit setup',
+    stepOf: 'Step {n} of {total} — {label}',
+    demo: { title: 'Explore with a ready-made business', text: 'A sample business with four weeks of simulated activity: prospects, posts, first customers and decisions to make.', start: 'Open the demo', busy: 'Preparing the demo business: a few seconds…', ready: 'The demo business is ready.' },
     addKey: 'Add an API key for real analysis.',
   },
 }

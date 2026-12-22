@@ -5,6 +5,7 @@ import business from './business'
 import chat from './chat'
 import common from './common'
 import dashboard from './dashboard'
+import guide from './guide'
 import integrations from './integrations'
 import onboarding from './onboarding'
 import pilot from './pilot'
@@ -16,6 +17,7 @@ export default {
   ...shell,
   ...assist,
   ...dashboard,
+  ...guide,
   ...chat,
   ...approvals,
   ...pilot,

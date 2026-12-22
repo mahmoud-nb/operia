@@ -200,8 +200,8 @@ async function prepare(adviceId: string): Promise<void> {
     effort: 'medium',
     maxIterations: 8,
     meta: item.kind === 'approval'
-      ? { subject, content: quote((item.approval.payload as Record<string, any>)?.content, 4000), approvalType: item.approval.type }
-      : { subject, question: item.question.question },
+      ? { subject, content: quote((item.approval.payload as Record<string, any>)?.content, 4000), approvalType: item.approval.type, deal: (item.approval.payload as Record<string, any>)?.execution?.kind === 'simulated_deal' }
+      : { subject, question: item.question.question, topic: item.question.topic },
   }).catch((error: Error) => ({ status: 'failed' as const, error: error.message, output: '', runId: null }))
 
   const saved = await db().advice.findUnique({ where: { id: adviceId } })

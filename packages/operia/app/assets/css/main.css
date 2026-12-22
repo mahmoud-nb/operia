@@ -118,6 +118,19 @@ body {
   .btn-ghost:hover:not(:disabled) {
     border-color: transparent;
   }
+  /* Zone tactile d'au moins 40 px autour d'un petit contrôle, sans changer son dessin. */
+  .hit {
+    position: relative;
+  }
+  .hit::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
+  /* Bouton réduit à une icône : cible carrée confortable. */
+  .btn-icon {
+    @apply size-9 shrink-0 p-0;
+  }
   .input {
     @apply w-full rounded-lg px-3 py-2 text-sm outline-none;
     border: 1px solid var(--border);
@@ -158,6 +171,38 @@ body {
 /* Séparateur de ligne, déclaré en utilitaire pour accepter les variantes (not-first:row-sep). */
 @utility row-sep {
   border-top: 1px solid var(--border);
+}
+
+/* Rangée qui défile sans barre visible (onglets, filtres). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Écran tactile : aucune cible sous 40 px de haut. */
+@media (pointer: coarse) {
+  .btn {
+    min-height: 40px;
+  }
+  .btn-icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Une fenêtre est ouverte : la page derrière ne défile plus. */
+.is-modal #main {
+  overflow: hidden;
+}
+
+/* Barres des graphiques : une seule teinte, choisie pour chaque thème. */
+.chart-bar {
+  background: #3f5ff5;
+}
+.dark .chart-bar {
+  background: #6085fb;
 }
 
 /* ───────────── Effets (Lumen, niveau discret) ───────────── */
@@ -290,6 +335,11 @@ body {
   to { background-position: -100% 0; }
 }
 
+/* Le squelette d'une page n'apparaît que si le chargement dure : pas de clignotement. */
+.page-enter > .page-skeleton {
+  animation: lm-fade 0.25s ease 0.15s backwards;
+}
+
 /* [pop] [fade] Apparitions : fenêtres, palette, menus, voiles. */
 .lm-pop {
   animation: lm-pop 0.22s var(--ease);
@@ -316,9 +366,10 @@ body {
 @keyframes lm-slide-rtl {
   from { opacity: 0; transform: translateX(-24px); }
 }
-/* Entrée douce du contenu d'une page. */
-.lm-enter {
-  animation: lm-enter 0.45s var(--ease);
+/* Entrée douce du contenu d'une page (ou d'un bloc qui s'ouvre). */
+.lm-enter,
+.page-enter > * {
+  animation: lm-enter 0.3s var(--ease);
 }
 @keyframes lm-enter {
   from { opacity: 0; transform: translateY(6px); }

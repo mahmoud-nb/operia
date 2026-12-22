@@ -118,7 +118,7 @@ export default {
     notePlaceholder: 'Réponse reçue, rendez-vous le…, montant signé, raison de la perte…',
     history: 'Historique',
     noHistory: 'Aucun changement pour l’instant.',
-    sources: { user: 'Vous', auto: 'Automatique', agent: 'Orchestrateur', mcp: 'Assistant externe' },
+    sources: { user: 'Vous', auto: 'Automatique', agent: 'Orchestrateur', mcp: 'Assistant externe', simulation: 'Simulation' },
     outcome: {
       pending: 'Résultat à saisir',
       meeting: 'Rendez-vous obtenu',

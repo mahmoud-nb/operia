@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, Check, FolderOpen, Github, Globe, Plus, StickyNote, Trash2 } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, Check, FlaskConical, FolderOpen, Github, Globe, Plus, StickyNote, Trash2 } from 'lucide-vue-next'
 import { DEFAULT_LOCALE, LOCALES, applyLocale, currentLocale, type LocaleCode } from '~/i18n'
 
 // Parcours d'initialisation : identité → découverte → questions ciblées →
@@ -99,6 +99,23 @@ async function loadStep() {
     agents.value = (await api('/agents')).agents.filter((a: any) => a.enabled && a.slug !== 'orchestrator')
     await propose()
   }
+}
+
+/** Revenir sur une étape déjà faite, ou passer à la suivante : on repart du haut de la page. */
+async function goTo(index: number) {
+  step.value = index
+  await loadStep()
+}
+watch(step, () => document.getElementById('main')?.scrollTo({ top: 0 }))
+
+/** Business de démonstration : quatre semaines d'activité simulée, prêtes à explorer. */
+async function createDemo() {
+  const created = await run(t('onboarding.demo.busy'), () => api('/simulation/demo', { method: 'POST', body: { language: locale.value } }))
+  if (!created) return
+  await refresh()
+  select(created.id)
+  toast(t('onboarding.demo.ready'), 'success')
+  navigateTo('/')
 }
 
 function pickLocale(code: LocaleCode) {
@@ -276,19 +293,33 @@ watch(() => route.query.new, init)
       <p class="muted mt-1 text-sm">{{ t('onboarding.intro') }}</p>
     </div>
 
-    <ol class="mb-8 flex items-center justify-center gap-1 text-xs">
-      <li v-for="(label, index) in STEPS" :key="label" class="flex items-center gap-1">
-        <span class="flex size-6 items-center justify-center rounded-full font-semibold" :class="index < step ? 'bg-emerald-500 text-white' : index === step ? 'bg-brand-600 text-white' : 'bg-[var(--surface-2)] text-[var(--muted)]'">
-          <Check v-if="index < step" class="size-3.5" /><span v-else>{{ index + 1 }}</span>
-        </span>
-        <span class="hidden sm:inline" :class="index === step ? 'font-semibold' : 'muted'">{{ label }}</span>
-        <span v-if="index < STEPS.length - 1" class="mx-1 h-px w-5 sm:w-8" style="background: var(--border)" />
+    <ol class="mb-2 flex items-center justify-center gap-1 text-xs sm:mb-8">
+      <li v-for="(label, index) in STEPS" :key="label" class="flex items-center gap-1" :aria-current="index === step ? 'step' : undefined">
+        <!-- Une étape déjà faite se rouvre d'un clic (l'identité se modifie ensuite dans les réglages). -->
+        <component :is="index > 0 && index < step ? 'button' : 'span'" class="flex min-h-10 items-center gap-1.5 rounded-lg px-1" :class="index > 0 && index < step ? 'hover:bg-[var(--surface-2)]' : ''" :disabled="busy" :aria-label="label" @click="index > 0 && index < step && goTo(index)">
+          <span class="flex size-6 items-center justify-center rounded-full font-semibold" :class="index < step ? 'bg-emerald-600 text-white' : index === step ? 'bg-brand-600 text-white' : 'bg-[var(--surface-2)] text-[var(--muted)]'">
+            <Check v-if="index < step" class="size-3.5" /><span v-else>{{ index + 1 }}</span>
+          </span>
+          <span class="hidden sm:inline" :class="index === step ? 'font-semibold' : 'muted'">{{ label }}</span>
+        </component>
+        <span v-if="index < STEPS.length - 1" class="h-px w-3 sm:w-6" style="background: var(--border)" />
       </li>
     </ol>
+    <p class="mb-6 text-center text-sm font-medium sm:hidden">{{ t('onboarding.stepOf', { n: step + 1, total: STEPS.length, label: STEPS[step] }) }}</p>
 
-    <div v-if="busy" class="mb-4 flex items-center gap-2 rounded-xl bg-blue-500/10 px-4 py-3 text-sm text-blue-700 dark:text-blue-300">
-      <span class="size-2 animate-pulse rounded-full bg-current" /> {{ busyLabel }}
+    <div v-if="busy" class="sticky top-3 z-20 mb-4 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm" style="background: var(--overlay); border-color: var(--border); box-shadow: var(--shadow-pop)" role="status">
+      <span class="lm-pulse" /> {{ busyLabel }}
     </div>
+
+    <!-- Essayer sans rien saisir -->
+    <section v-if="step === 0 && state?.simulation" class="card mb-4 flex flex-wrap items-center gap-4 p-4 sm:px-6">
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300"><FlaskConical class="size-5" /></span>
+      <div class="min-w-0 flex-1 basis-64">
+        <p class="text-sm font-semibold">{{ t('onboarding.demo.title') }}</p>
+        <p class="muted text-sm">{{ t('onboarding.demo.text') }}</p>
+      </div>
+      <button class="btn min-h-10" :disabled="busy" @click="createDemo">{{ t('onboarding.demo.start') }}</button>
+    </section>
 
     <!-- 1 — Identité -->
     <section v-if="step === 0" class="card space-y-4 p-6">
@@ -402,17 +433,18 @@ watch(() => route.query.new, init)
         <div v-for="question in openQuestions" :key="question.id" class="mt-4 rounded-lg border p-4" style="border-color: var(--border)">
           <p class="text-sm font-medium">{{ question.question }}</p>
           <p v-if="question.why" class="muted text-xs">{{ question.why }}</p>
-          <label class="label mt-2" :for="`answer-${question.id}`">{{ t('memory.yourAnswer') }}</label>
+          <AdviceCard :id="question.id" class="mt-3" subject="question" :initial="question.advice ?? null" @use="answers[question.id] = $event" />
+          <label class="label mt-3" :for="`answer-${question.id}`">{{ t('memory.yourAnswer') }}</label>
           <textarea :id="`answer-${question.id}`" v-model="answers[question.id]" class="input" rows="2" dir="auto" />
           <div class="mt-2 flex gap-2">
-            <button class="btn btn-primary" :disabled="busy || !answers[question.id]?.trim()" @click="answer(question)">{{ t('memory.answer') }}</button>
+            <button class="btn" :class="answers[question.id]?.trim() ? 'btn-primary' : ''" :disabled="busy || !answers[question.id]?.trim()" @click="answer(question)">{{ t('memory.answer') }}</button>
             <button class="btn btn-ghost" :disabled="busy" @click="answer(question, true)">{{ t('memory.skip') }}</button>
           </div>
         </div>
       </div>
       <div class="flex justify-between">
-        <button class="btn" @click="step = 1; loadStep()"><ArrowLeft class="size-4 rtl:rotate-180" /> {{ t('memory.tabs.sources') }}</button>
-        <button class="btn btn-primary" :disabled="busy" @click="step = 3; loadStep()">{{ openQuestions.length ? t('onboarding.questions.skipAll') : t('actions.continue') }} <ArrowRight class="size-4 rtl:rotate-180" /></button>
+        <button class="btn" :disabled="busy" @click="goTo(1)"><ArrowLeft class="size-4 rtl:rotate-180" /> {{ t('memory.tabs.sources') }}</button>
+        <button class="btn btn-primary" :disabled="busy" @click="goTo(3)">{{ openQuestions.length ? t('onboarding.questions.skipAll') : t('actions.continue') }} <ArrowRight class="size-4 rtl:rotate-180" /></button>
       </div>
     </section>
 
@@ -437,7 +469,7 @@ watch(() => route.query.new, init)
         <p class="muted mt-3 text-xs">{{ t('onboarding.validation.editable') }}</p>
       </div>
       <div class="flex justify-between">
-        <button class="btn" @click="step = 2; loadStep()"><ArrowLeft class="size-4 rtl:rotate-180" /> {{ t('memory.tabs.questions') }}</button>
+        <button class="btn" :disabled="busy" @click="goTo(2)"><ArrowLeft class="size-4 rtl:rotate-180" /> {{ t('memory.tabs.questions') }}</button>
         <button class="btn btn-primary" :disabled="busy" @click="validate"><Check class="size-4" /> {{ t('onboarding.validation.confirm') }}</button>
       </div>
     </section>
@@ -456,15 +488,15 @@ watch(() => route.query.new, init)
             <input type="checkbox" class="mt-1" :checked="enabled.includes(agent.slug)" @change="toggleAgent(agent.slug)">
             <span class="min-w-0">
               <span class="text-sm font-medium">{{ agent.name }}</span>
-              <span class="badge ms-2">{{ t('onboarding.team.model', { tier: tierLabel(agent.modelTier) }) }}</span>
+              <span v-if="!state?.simulation" class="badge ms-2">{{ t('onboarding.team.model', { tier: tierLabel(agent.modelTier) }) }}</span>
               <span class="muted block text-xs">{{ agent.mission }}</span>
-              <span class="muted block text-[11px]">{{ t('docs.skills') }} {{ agent.skills.join(', ') }}</span>
             </span>
           </label>
         </div>
       </div>
-      <div class="flex items-center justify-between">
-        <p class="muted text-xs">{{ t('onboarding.team.count', { n: enabled.length }) }}</p>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button class="btn" :disabled="busy" @click="goTo(3)"><ArrowLeft class="size-4 rtl:rotate-180" /> {{ t('onboarding.steps.validation') }}</button>
+        <p class="muted ms-auto text-xs">{{ t('onboarding.team.count', { n: enabled.length }) }}</p>
         <button class="btn btn-primary" :disabled="busy" @click="configure">{{ t('actions.continue') }} <ArrowRight class="size-4 rtl:rotate-180" /></button>
       </div>
     </section>
@@ -508,8 +540,9 @@ watch(() => route.query.new, init)
       <EmptyState v-else-if="!busy" :title="t('onboarding.activation.failed')" :text="t('onboarding.activation.failedText')">
         <button class="btn btn-primary" @click="propose">{{ t('actions.retry') }}</button>
       </EmptyState>
-      <div v-if="plan" class="flex justify-between">
-        <button class="btn" :disabled="busy" @click="plan = null; propose()">{{ t('onboarding.activation.regenerate') }}</button>
+      <div v-if="plan" class="flex flex-wrap justify-between gap-2">
+        <button class="btn" :disabled="busy" @click="goTo(4)"><ArrowLeft class="size-4 rtl:rotate-180" /> {{ t('onboarding.steps.agents') }}</button>
+        <button class="btn btn-ghost ms-auto" :disabled="busy" @click="plan = null; propose()">{{ t('onboarding.activation.regenerate') }}</button>
         <button class="btn btn-primary" :disabled="busy" @click="activate"><Check class="size-4" /> {{ t('onboarding.activation.activate') }}</button>
       </div>
     </section>

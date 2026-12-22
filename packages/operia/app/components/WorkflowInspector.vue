@@ -16,6 +16,7 @@ const props = defineProps<{
 const emit = defineEmits<{ removeStep: [index: number], hooksChanged: [] }>()
 const { api, toast } = useApp()
 const { t } = useI18n()
+const { confirm } = useConfirm()
 
 const stepIndex = computed(() => (props.selected.startsWith('step:') ? props.draft.steps.findIndex((s: any) => `step:${s.uid}` === props.selected) : -1))
 const step = computed(() => (stepIndex.value >= 0 ? props.draft.steps[stepIndex.value] : null))
@@ -78,6 +79,7 @@ async function toggleHook(hook: any) {
   emit('hooksChanged')
 }
 async function removeHook(hook: any) {
+  if (!(await confirm({ title: t('confirms.hook.title', { name: hook.name }), text: t('confirms.hook.text'), label: t('confirms.hook.label'), danger: true }))) return
   await api(`/hooks/${hook.id}`, { method: 'DELETE' })
   emit('hooksChanged')
 }

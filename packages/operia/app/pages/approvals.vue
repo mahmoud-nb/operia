@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ArrowRight, BarChart3, Check, CheckCheck, Copy, Play, Sparkles, Square, X } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, ChevronRight, FastForward, Check, CheckCheck, Copy, Play, Sparkles, Square, X } from 'lucide-vue-next'
 
 // Validation humaine : rien ne sort du système sans passer par ici.
 const { api, currentId, toast } = useApp()
 const { t } = useI18n()
+const { confirm } = useConfirm()
+const { world, advancing, load: loadWorld, advance } = useWorld()
 
 const route = useRoute()
 const router = useRouter()
@@ -139,6 +141,36 @@ function open(item: any) {
 // Point de validation d'une mission : continuer ou arrêter ; la consigne est facultative.
 const isCheckpoint = computed(() => selected.value?.type === 'checkpoint')
 
+// Plusieurs éléments en attente se traitent à la suite, sans revenir à la liste.
+const place = computed(() => data.value.items.findIndex((i: any) => i.id === selected.value?.id))
+const chained = computed(() => tab.value !== 'results' && tab.value !== 'history' && place.value >= 0 && data.value.items.length > 1)
+const sheet = ref<HTMLElement | null>(null)
+function openNext(index: number) {
+  const item = data.value.items[index % data.value.items.length]
+  if (!item) return
+  open(item)
+  nextTick(() => sheet.value?.parentElement?.scrollTo({ top: 0 }))
+}
+
+/** Éléments validés que l'utilisateur publie ou envoie lui-même. */
+const manual = computed(() => (tab.value === 'todo' ? data.value.items.filter((i: any) => ['approved', 'failed'].includes(i.status) && !i.payload?.execution) : []))
+async function markDone(items: any[]) {
+  if (items.length > 1 && !(await confirm({ title: t('approvals.bulk.title', { n: items.length }), text: t('approvals.bulk.confirm'), label: t('approvals.bulk.all') }))) return
+  busy.value = true
+  try {
+    for (const item of items) await api(`/approvals/${item.id}/decide`, { method: 'POST', body: { action: 'manual_done', note: '' } })
+    toast(t('approvals.toast.manual_done'), 'success')
+  }
+  finally {
+    busy.value = false
+    await Promise.all([load(), loadWorld()])
+  }
+}
+/** Le marché simulé réagit ; le tableau de bord en montre le résultat. */
+async function moveOn() {
+  if (await advance(7)) await navigateTo('/')
+}
+
 async function decide(action: 'approve' | 'reject' | 'manual_done') {
   if (action === 'reject' && !isCheckpoint.value && !note.value.trim()) return toast(t('approvals.reasonRequired'), 'error')
   busy.value = true
@@ -149,8 +181,10 @@ async function decide(action: 'approve' | 'reject' | 'manual_done') {
       body: { action, note: note.value, ...(edited ? { payload: { content: draft.value, editedByUser: true } } : {}) },
     })
     toast(isCheckpoint.value ? t(action === 'approve' ? 'approvals.checkpoint.continued' : 'approvals.checkpoint.stopped') : t(`approvals.toast.${action}`), 'success')
+    const index = chained.value && !isCheckpoint.value ? place.value : -1
     selected.value = null
-    await load()
+    await Promise.all([load(), loadWorld()])
+    if (index >= 0 && data.value.items.length) openNext(Math.min(index, data.value.items.length - 1))
   }
   finally {
     busy.value = false
@@ -169,14 +203,16 @@ async function release() {
   }
 }
 
-async function copy() {
-  await navigator.clipboard.writeText(draft.value)
+async function copy(text = draft.value) {
+  await navigator.clipboard.writeText(text)
   toast(t('actions.copied'), 'success')
 }
 
 onMounted(load)
 watch([tab, currentId], load)
-useLive(['approval.', 'outcome.'], load)
+onMounted(loadWorld)
+watch(currentId, loadWorld)
+useLive(['approval.', 'outcome.', 'simulation.'], load)
 </script>
 
 <template>
@@ -198,7 +234,8 @@ useLive(['approval.', 'outcome.'], load)
             <StatusBadge v-else-if="item.status === 'pending'" :label="t('approvals.results.upcoming', { date: formatDay(item.dueAt) })" tone="gray" />
             <StatusBadge v-else-if="item.status === 'measured'" :label="t('approvals.results.measured', { date: formatDay(item.measuredAt) })" tone="green" />
             <StatusBadge v-else :label="t('approvals.results.skipped')" tone="gray" />
-            <span v-if="item.status === 'measured' && item.source === 'connector'" class="badge !bg-brand-500/10 !text-brand-600 dark:!text-brand-300">{{ t('collect.readBadge') }}</span>
+            <span v-if="item.status === 'measured' && item.source === 'simulation'" class="badge">{{ t('world.simulated') }}</span>
+            <span v-else-if="item.status === 'measured' && item.source === 'connector'" class="badge !bg-brand-500/10 !text-brand-600 dark:!text-brand-300">{{ t('collect.readBadge') }}</span>
             <span v-else-if="item.status === 'pending' && item.collectAttempts" class="badge">{{ t('collect.attempts', { n: item.collectAttempts }) }}</span>
             <span class="muted ms-auto text-xs">{{ agentName(item.agentSlug) }}<template v-if="item.publishedAt"> · {{ t('approvals.results.done', { date: formatDay(item.publishedAt) }) }}</template></span>
           </div>
@@ -220,13 +257,24 @@ useLive(['approval.', 'outcome.'], load)
       </div>
     </template>
 
-    <EmptyState v-else-if="!data.items.length" :title="tab === 'pending' ? t('approvals.emptyPending') : t('approvals.empty')" :text="t('approvals.emptyText')" />
+    <EmptyState v-else-if="!data.items.length && tab === 'todo' && world?.enabled && world.waiting" :title="t('approvals.sent.title')" :text="t('approvals.sent.text', { n: world.waiting })">
+      <button class="btn btn-primary" :disabled="advancing" @click="moveOn"><FastForward class="size-4 rtl:rotate-180" /> {{ t('guide.steps.time.action') }}</button>
+    </EmptyState>
+    <EmptyState v-else-if="!data.items.length" :title="tab === 'pending' ? t('approvals.emptyPending') : t('approvals.empty')" :text="t('approvals.emptyText')">
+      <button v-if="tab === 'pending' && tabs[1]?.count" class="btn btn-primary" @click="tab = 'todo'">{{ t('approvals.seeTodo', { n: tabs[1].count }) }} <ArrowRight class="size-4 rtl:rotate-180" /></button>
+    </EmptyState>
+
+    <div v-if="manual.length" class="mb-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm" style="background: var(--surface-2)">
+      <p class="min-w-0 flex-1 basis-64">{{ world?.enabled ? t('approvals.bulk.simulated') : t('approvals.bulk.text') }}</p>
+      <button v-if="manual.length > 1" class="btn btn-primary" :disabled="busy" @click="markDone(manual)"><CheckCheck class="size-4" /> {{ t('approvals.bulk.all') }}</button>
+    </div>
 
     <div v-if="tab !== 'results'" class="space-y-3">
-      <button v-for="item in data.items" :key="item.id" class="card block w-full px-4 py-3 text-start transition hover:border-brand-400" @click="open(item)">
+      <article v-for="item in data.items" :key="item.id" class="card transition hover:border-brand-400">
+      <button class="block w-full rounded-xl px-4 py-3 text-start" @click="open(item)">
         <div class="flex flex-wrap items-center gap-2">
           <span class="badge">{{ approvalTypeLabel(item.type) }}</span>
-          <span v-if="item.payload?.channel" class="badge">{{ item.payload.channel }}</span>
+          <span v-if="item.payload?.channel && item.type !== 'email'" class="badge">{{ item.payload.channel }}</span>
           <StatusBadge :status="item.status" :label="item.status === 'approved' ? t('approvals.toDoManually') : undefined" />
           <span class="muted ms-auto text-xs"><template v-if="item.agentSlug">{{ agentName(item.agentSlug) }} · </template>{{ timeAgo(item.createdAt) }}</span>
         </div>
@@ -239,10 +287,15 @@ useLive(['approval.', 'outcome.'], load)
         </p>
         <p v-else-if="item.advice?.status === 'pending'" class="muted mt-2 flex items-center gap-1.5 text-xs"><span class="lm-pulse is-sm" /> {{ t('assist.advice.pendingShort') }}</p>
       </button>
+      <div v-if="manual.includes(item)" class="row-sep flex flex-wrap justify-end gap-2 px-4 py-2">
+        <button class="btn btn-ghost" @click="copy(item.payload?.content ?? '')"><Copy class="size-4" /> {{ t('actions.copy') }}</button>
+        <button class="btn" :disabled="busy" @click="markDone([item])"><CheckCheck class="size-4" /> {{ t('approvals.markDone') }}</button>
+      </div>
+      </article>
     </div>
 
     <Modal :open="Boolean(selected)" size="xl" :title="selected?.title" @close="selected = null">
-      <div v-if="selected" class="space-y-4">
+      <div v-if="selected" ref="sheet" class="space-y-4">
         <div class="flex flex-wrap gap-2">
           <span class="badge">{{ approvalTypeLabel(selected.type) }}</span>
           <span v-if="selected.payload?.channel" class="badge">{{ t('approvals.channel', { channel: selected.payload.channel }) }}</span>
@@ -264,6 +317,7 @@ useLive(['approval.', 'outcome.'], load)
 
         <div v-if="selected.payload?.execution" class="rounded-lg bg-blue-500/10 px-3 py-2 text-sm text-blue-700 dark:text-blue-300">
           <template v-if="selected.payload.execution.kind === 'mcp'">{{ t('approvals.executionMcp', { connector: selected.payload.execution.connector, tool: selected.payload.execution.tool }) }}</template>
+          <template v-else-if="selected.payload.execution.kind === 'simulated_deal'">{{ t('world.dealHint') }}</template>
           <template v-else>{{ t('approvals.executionSystem') }}</template>
         </div>
 
@@ -279,9 +333,9 @@ useLive(['approval.', 'outcome.'], load)
         <div v-else>
           <div class="mb-1 flex items-center justify-between">
             <label class="label !mb-0" for="approval-content">{{ t('approvals.content') }} <span v-if="selected.status === 'pending'">{{ t('approvals.editable') }}</span></label>
-            <button class="btn btn-ghost !py-1 text-xs" @click="copy"><Copy class="size-3.5" /> {{ t('actions.copy') }}</button>
+            <button class="btn btn-ghost !py-1 text-xs" @click="copy()"><Copy class="size-3.5" /> {{ t('actions.copy') }}</button>
           </div>
-          <textarea id="approval-content" v-model="draft" class="input font-mono text-[13px] leading-relaxed" rows="12" dir="auto" :readonly="selected.status !== 'pending'" />
+          <textarea id="approval-content" v-model="draft" class="input leading-relaxed" :class="['system', 'tool', 'crm'].includes(selected.type) ? 'font-mono text-[13px]' : 'text-sm'" rows="12" dir="auto" :readonly="selected.status !== 'pending'" />
         </div>
 
         <details v-if="selected.payload?.previous">
@@ -308,6 +362,10 @@ useLive(['approval.', 'outcome.'], load)
         </div>
       </div>
       <template #footer>
+        <div v-if="chained" class="me-auto flex items-center gap-1">
+          <span class="muted text-xs tabular-nums">{{ t('approvals.position', { n: place + 1, total: data.items.length }) }}</span>
+          <button class="btn btn-ghost btn-icon" :disabled="busy" :aria-label="t('approvals.nextItem')" :title="t('approvals.nextItem')" @click="openNext(place + 1)"><ChevronRight class="size-4 rtl:rotate-180" /></button>
+        </div>
         <template v-if="selected?.status === 'pending' && isCheckpoint">
           <button class="btn" :disabled="busy" @click="decide('reject')"><Square class="size-3.5" /> {{ t('approvals.checkpoint.stop') }}</button>
           <button class="btn btn-primary" :disabled="busy" @click="decide('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('approvals.checkpoint.continue') }}</button>

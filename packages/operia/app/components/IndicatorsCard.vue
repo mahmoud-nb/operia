@@ -7,6 +7,7 @@ const props = defineProps<{ indicators: any[], measures: string[] }>()
 const emit = defineEmits<{ changed: [] }>()
 const { api, toast } = useApp()
 const { t } = useI18n()
+const { confirm } = useConfirm()
 
 const PERIODS = ['week', 'month', 'quarter']
 const SNAPSHOTS = ['pipeline_active', 'close_rate']
@@ -74,6 +75,7 @@ async function addValue() {
 }
 
 async function removeValue(id: string) {
+  if (!(await confirm({ title: t('confirms.value.title'), text: t('confirms.value.text'), label: t('confirms.value.label'), danger: true }))) return
   await api(`/indicators/values/${id}`, { method: 'DELETE' })
   emit('changed')
 }

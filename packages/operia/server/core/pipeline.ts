@@ -119,6 +119,7 @@ export async function pipelineView(businessId: string) {
       stageAt: entity.stageAt,
       createdAt: entity.createdAt,
       origin: entity.origin,
+      simulated: Boolean(data.simulated),
       history: changes.filter(c => c.entityId === entity.id).slice(0, 20),
       outcome: outcomes.find(o => o.entityId === entity.id) ?? null,
     }

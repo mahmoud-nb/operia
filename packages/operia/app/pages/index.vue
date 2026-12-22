@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { ArrowRight, BarChart3, Check, CheckCheck, HelpCircle, ListChecks, MessageSquare, Play, ShieldCheck, Sparkles } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, Check, CheckCheck, HelpCircle, ListChecks, Play, ShieldCheck, Trophy } from 'lucide-vue-next'
 
-const { api, currentId, toast } = useApp()
+const { api, state, currentId, toast } = useApp()
 const { t } = useI18n()
 const data = ref<any>(null)
 const busyTask = ref('')
 
-// ── L'orchestrateur accueille et guide : ce qui attend, ce qui travaille ──
+// ── Ce qui attend l'utilisateur, avec l'avis déjà préparé ──
 const { inbox } = useInbox()
-const { busy } = useActivity()
 const { openPanel } = useOrchestratorPanel()
 const userName = ref('')
 const waiting = computed(() => inbox.value?.total ?? 0)
-const topItems = computed(() => (inbox.value?.items ?? []).slice(0, 3))
+const topItems = computed(() => (inbox.value?.items ?? []).slice(0, 4))
 const ITEM_ICONS: Record<string, any> = { approval: ShieldCheck, mission: ListChecks, question: HelpCircle, outcome: BarChart3, todo: CheckCheck }
 const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', reject: 'red', answer: 'green', unknown: 'gray' }
 onMounted(async () => {
@@ -70,13 +69,30 @@ async function run(task: any) {
   }
 }
 
+/** Page où retrouver un élément du fil d'activité. */
+function feedLink(event: any): string {
+  const { type, payload } = event
+  if (type.startsWith('mission.') || type.startsWith('task.')) return '/activity'
+  if (type === 'approval.requested') return `/approvals?open=${payload.id}`
+  if (type.startsWith('approval.')) return '/approvals?tab=history'
+  if (type.startsWith('outcome.')) return '/approvals?tab=results'
+  if (type.startsWith('prospect.')) return `/pipeline?prospect=${payload.id}`
+  if (type === 'knowledge.extracted') return '/memory'
+  return '/activity'
+}
+const feedText = (event: any) => {
+  const { payload } = event
+  const name = payload.title ?? payload.name ?? ''
+  return event.type === 'prospect.stage' && payload.to ? `${name} → ${t(`pipeline.stages.${payload.to}`)}` : name
+}
+
 async function load() {
   if (!currentId.value) return
   data.value = await api('/dashboard')
 }
 onMounted(load)
 watch(currentId, load)
-useLive(['mission.', 'task.', 'approval.', 'insights.', 'memory.', 'entity.', 'business.', 'roadmap.', 'question.', 'kpi.', 'goal.', 'prospect.', 'outcome.'], load, 600)
+useLive(['mission.', 'task.', 'approval.', 'insights.', 'memory.', 'entity.', 'business.', 'roadmap.', 'question.', 'kpi.', 'goal.', 'prospect.', 'outcome.', 'simulation.'], load, 600)
 
 const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 ? 'text-amber-500' : 'text-red-500')
 </script>
@@ -85,68 +101,62 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
   <div v-if="data">
     <PageHeader :title="data.business.name" :subtitle="data.business.tagline || data.business.activity" />
 
-    <!-- L'orchestrateur : ce qui vous attend, avec son avis -->
-    <section class="card lm-glow-top lm-sheen mb-5 p-4 sm:p-5">
-      <div class="flex flex-wrap items-start gap-4">
-        <span class="lm-orb size-11" :class="busy ? 'is-busy' : ''"><Sparkles class="size-5" /></span>
-        <div class="min-w-0 flex-1 basis-64">
-          <p class="text-base font-semibold">{{ userName ? t('assist.home.greeting', { name: userName }) : t('assist.home.greetingAnonymous') }}</p>
-          <p class="muted text-sm">
-            {{ t('assist.home.waiting', { n: waiting }, waiting) }}
-            <template v-if="busy"> {{ t('assist.home.busy') }}</template>
-          </p>
-          <ul v-if="topItems.length" class="mt-3 space-y-1.5">
-            <li v-for="item in topItems" :key="item.id">
-              <NuxtLink :to="inboxLink(item)" class="group flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-[var(--surface-2)]">
-                <component :is="ITEM_ICONS[item.kind]" class="muted size-4 shrink-0" />
-                <span class="min-w-0 flex-1 truncate" dir="auto">{{ item.title }}</span>
-                <StatusBadge v-if="item.advice?.status === 'ready' && item.advice.verdict" :label="t(`assist.advice.verdicts.${item.advice.verdict}`)" :tone="VERDICT_TONES[item.advice.verdict] ?? 'gray'" />
-                <span v-else-if="item.advice?.status === 'pending'" class="lm-pulse is-sm" :title="t('assist.advice.pendingShort')" />
-                <ArrowRight class="muted size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 rtl:rotate-180" />
-              </NuxtLink>
-            </li>
-          </ul>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button v-if="waiting > topItems.length" class="btn" @click="openPanel('inbox')">{{ t('assist.home.seeAll') }}</button>
-          <button class="btn btn-primary" @click="openPanel('chat')"><MessageSquare class="size-4" /> {{ t('assist.home.talk') }}</button>
-        </div>
-      </div>
-    </section>
+    <div class="mb-5 space-y-4">
+      <GuideCard :name="userName" />
+      <WorldBar />
+    </div>
 
-    <NuxtLink v-if="data.business.status !== 'active'" to="/onboarding" class="mb-5 flex items-center justify-between rounded-xl bg-amber-500/15 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-      <span><strong>{{ t('dashboard.onboarding') }}</strong> {{ t('dashboard.onboardingHint') }}</span>
-      <ArrowRight class="size-4 rtl:rotate-180" />
-    </NuxtLink>
-
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <NuxtLink to="/memory" class="card lm-spotlight lm-lift p-4">
-        <p class="muted text-xs">{{ t('dashboard.completeness') }}</p>
-        <p class="mt-1 text-2xl font-semibold" :class="tone(data.completeness.score)">{{ data.completeness.score }} %</p>
-        <div class="mt-2 h-1.5 overflow-hidden rounded-full" style="background: var(--surface-2)">
-          <div class="h-full rounded-full bg-brand-500" :style="{ width: `${data.completeness.score}%` }" />
-        </div>
-        <p class="muted mt-2 text-xs">{{ t('dashboard.openQuestions', { n: data.counts.questions }, data.counts.questions) }}</p>
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <NuxtLink to="/pipeline" class="card lm-spotlight lm-lift p-4">
+        <p class="muted text-xs">{{ t('dashboard.customers') }}</p>
+        <p class="mt-1 flex items-center gap-2 text-2xl font-semibold">{{ data.trends.funnel.customer }} <Trophy v-if="data.trends.funnel.customer" class="size-5 text-emerald-500" /></p>
+        <p class="muted mt-2 text-xs">{{ t('dashboard.prospects', { n: data.trends.funnel.total }, data.trends.funnel.total) }}</p>
       </NuxtLink>
       <NuxtLink to="/approvals" class="card lm-spotlight lm-lift p-4">
         <p class="muted text-xs">{{ t('dashboard.pendingApprovals') }}</p>
         <p class="mt-1 text-2xl font-semibold">{{ data.counts.approvals }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.pendingApprovalsHint') }}</p>
       </NuxtLink>
-      <NuxtLink to="/tasks" class="card lm-spotlight lm-lift p-4">
-        <p class="muted text-xs">{{ t('dashboard.openTasks') }}</p>
-        <p class="mt-1 text-2xl font-semibold">{{ data.counts.tasks }}</p>
+      <NuxtLink to="/memory" class="card lm-spotlight lm-lift p-4">
+        <p class="muted text-xs">{{ t('dashboard.completeness') }}</p>
+        <p class="mt-1 text-2xl font-semibold" :class="tone(data.completeness.score)">{{ data.completeness.score }} %</p>
+        <p class="muted mt-2 text-xs">{{ t('dashboard.openQuestions', { n: data.counts.questions }, data.counts.questions) }}</p>
+      </NuxtLink>
+      <!-- En simulation, rien n'est facturé : on montre le travail, pas un coût nul. -->
+      <NuxtLink v-if="state?.simulation" to="/activity" class="card lm-spotlight lm-lift p-4">
+        <p class="muted text-xs">{{ t('dashboard.weekWork') }}</p>
+        <p class="mt-1 text-2xl font-semibold">{{ data.week.runs }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.activeAgents', { n: data.counts.agents }, data.counts.agents) }}</p>
       </NuxtLink>
-      <NuxtLink to="/journal" class="card lm-spotlight lm-lift p-4">
+      <NuxtLink v-else to="/journal" class="card lm-spotlight lm-lift p-4">
         <p class="muted text-xs">{{ t('dashboard.weekCost') }}</p>
         <p class="mt-1 text-2xl font-semibold">{{ formatCost(data.week.cost) }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.weekRuns', { n: data.week.runs, tokens: formatTokens(data.week.tokens) }, data.week.runs) }}</p>
       </NuxtLink>
     </div>
 
-    <div class="mt-5 grid gap-5 lg:grid-cols-3">
-      <div class="min-w-0 space-y-5 lg:col-span-2">
+    <div v-if="data.business.status === 'active'" class="mt-5 grid gap-5 xl:grid-cols-3">
+      <TrendsCard class="min-w-0 xl:col-span-2" :trends="data.trends" />
+      <FunnelCard class="min-w-0" :funnel="data.trends.funnel" />
+    </div>
+
+    <div class="mt-5 grid gap-5 xl:grid-cols-3">
+      <div class="min-w-0 space-y-5 xl:col-span-2">
+        <!-- Ce qui vous attend, avec l'avis de l'orchestrateur -->
+        <section v-if="topItems.length" class="card">
+          <div class="flex items-center justify-between px-4 py-3">
+            <h2 class="text-sm font-semibold">{{ t('assist.waitingTitle') }}</h2>
+            <button class="muted min-h-6 text-xs hover:underline" @click="openPanel('inbox')">{{ t('actions.seeAll') }} ({{ waiting }})</button>
+          </div>
+          <NuxtLink v-for="item in topItems" :key="item.id" :to="inboxLink(item)" class="row-sep group flex min-h-11 items-center gap-3 px-4 py-2 text-sm hover:bg-[var(--surface-2)]">
+            <component :is="ITEM_ICONS[item.kind]" class="muted size-4 shrink-0" />
+            <span class="min-w-0 flex-1 truncate" dir="auto">{{ item.title }}</span>
+            <StatusBadge v-if="item.advice?.status === 'ready' && item.advice.verdict" class="shrink-0" :label="t(`assist.advice.verdicts.${item.advice.verdict}`)" :tone="VERDICT_TONES[item.advice.verdict] ?? 'gray'" />
+            <span v-else-if="item.advice?.status === 'pending'" class="lm-pulse is-sm" :title="t('assist.advice.pendingShort')" />
+            <ArrowRight class="muted size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 rtl:rotate-180" />
+          </NuxtLink>
+        </section>
+
         <!-- Indicateurs : calculés à partir des faits ou saisis -->
         <IndicatorsCard :indicators="data.indicators" :measures="data.measures" @changed="load" />
 
@@ -154,7 +164,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
         <section class="card @container">
           <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
             <h2 class="text-sm font-semibold">{{ t('dashboard.plan.title') }}</h2>
-            <NuxtLink to="/tasks" class="muted text-xs hover:underline">{{ t('dashboard.plan.openRoadmap') }}</NuxtLink>
+            <NuxtLink to="/tasks" class="hit muted text-xs hover:underline">{{ t('dashboard.plan.openRoadmap') }}</NuxtLink>
           </div>
           <div class="px-4 pt-2 pb-3">
             <div class="h-1.5 overflow-hidden rounded-full" style="background: var(--surface-2)">
@@ -180,11 +190,11 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
             <div
               v-for="task in group.tasks"
               :key="task.id"
-              class="grid grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-2 @2xl:grid-cols-[1.5rem_minmax(0,1fr)_9.5rem_6rem_8.5rem]"
+              class="grid grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-2.5 @2xl:grid-cols-[1.5rem_minmax(0,1fr)_9.5rem_6rem_8.5rem]"
             >
               <button
                 v-if="task.status === 'done'"
-                class="flex size-5 items-center justify-center rounded-full bg-emerald-500 text-white"
+                class="hit flex size-5 items-center justify-center rounded-full bg-emerald-500 text-white"
                 :disabled="Boolean(task.agentSlug)"
                 :title="task.agentSlug ? t('status.done') : t('dashboard.plan.reopen')"
                 :aria-label="t('dashboard.plan.doneLabel', { task: task.title })"
@@ -197,7 +207,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
               </span>
               <button
                 v-else-if="task.agentSlug"
-                class="flex size-5 items-center justify-center rounded-full border text-brand-600 transition hover:bg-brand-500/10 dark:text-brand-300"
+                class="hit flex size-5 items-center justify-center rounded-full border text-brand-600 transition hover:bg-brand-500/10 dark:text-brand-300"
                 style="border-color: var(--border)"
                 :title="t('dashboard.plan.launchTitle', { agent: agentName(task.agentSlug) })"
                 :aria-label="t('dashboard.plan.launchLabel', { task: task.title })"
@@ -208,7 +218,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
               </button>
               <button
                 v-else
-                class="size-5 rounded-full border-2 transition hover:border-emerald-500"
+                class="hit size-5 rounded-full border-2 transition hover:border-emerald-500"
                 style="border-color: var(--border)"
                 :title="t('dashboard.plan.markDone')"
                 :aria-label="t('dashboard.plan.markDoneLabel', { task: task.title })"
@@ -217,7 +227,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
               />
 
               <span class="flex min-w-0 items-center gap-2">
-                <NuxtLink to="/tasks" class="min-w-0 truncate text-sm hover:underline" :class="task.status === 'done' ? 'muted line-through' : ''" :title="task.title">{{ task.title }}</NuxtLink>
+                <NuxtLink :to="`/tasks?task=${task.id}`" class="min-w-0 truncate text-sm hover:underline" :class="task.status === 'done' ? 'muted line-through' : ''" :title="task.title">{{ task.title }}</NuxtLink>
                 <span v-if="task.priority === 1 && task.status !== 'done'" class="shrink-0 rounded-full bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-600 dark:text-red-400">{{ t('dashboard.plan.priority') }}</span>
               </span>
 
@@ -234,10 +244,15 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
           </NuxtLink>
         </section>
 
+      </div>
+
+      <div class="min-w-0 space-y-5">
+        <GoalsCard :goals="data.goals" :indicators="data.indicators" :measures="data.measures" @changed="load" />
+
         <section class="card">
           <div class="flex items-center justify-between px-4 py-3">
             <h2 class="text-sm font-semibold">{{ t('dashboard.alerts') }}</h2>
-            <NuxtLink to="/advisor" class="muted text-xs hover:underline">{{ t('actions.seeAll') }} ({{ data.counts.insights }})</NuxtLink>
+            <NuxtLink to="/advisor" class="hit muted text-xs hover:underline">{{ t('actions.seeAll') }} ({{ data.counts.insights }})</NuxtLink>
           </div>
           <p v-if="!data.insights.length" class="muted row-sep px-4 py-4 text-sm">{{ t('dashboard.noAlerts') }}</p>
           <NuxtLink v-for="insight in data.insights" :key="insight.id" to="/advisor" class="row-sep flex items-start gap-3 px-4 py-3 hover:bg-[var(--surface-2)]">
@@ -251,26 +266,11 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
 
         <section class="card">
           <div class="flex items-center justify-between px-4 py-3">
-            <h2 class="text-sm font-semibold">{{ t('dashboard.toApprove') }}</h2>
-            <NuxtLink to="/approvals" class="muted text-xs hover:underline">{{ t('dashboard.openApprovals') }}</NuxtLink>
-          </div>
-          <p v-if="!data.approvals.length" class="muted row-sep px-4 py-4 text-sm">{{ t('dashboard.noApprovals') }}</p>
-          <NuxtLink v-for="item in data.approvals" :key="item.id" to="/approvals" class="row-sep flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-2)]">
-            <span class="min-w-0">
-              <span class="block truncate text-sm font-medium">{{ item.title }}</span>
-              <span class="muted block truncate text-xs">{{ item.summary }}</span>
-            </span>
-            <span class="muted shrink-0 text-xs">{{ timeAgo(item.createdAt) }}</span>
-          </NuxtLink>
-        </section>
-
-        <section class="card">
-          <div class="flex items-center justify-between px-4 py-3">
             <h2 class="text-sm font-semibold">{{ t('dashboard.recentMissions') }}</h2>
-            <NuxtLink to="/activity" class="muted text-xs hover:underline">{{ t('nav.activity') }}</NuxtLink>
+            <NuxtLink to="/activity" class="hit muted text-xs hover:underline">{{ t('nav.activity') }}</NuxtLink>
           </div>
           <p v-if="!data.missions.length" class="muted row-sep px-4 py-4 text-sm">{{ t('dashboard.noMissions') }}</p>
-          <NuxtLink v-for="mission in data.missions" :key="mission.id" to="/activity" class="row-sep flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-2)]">
+          <NuxtLink v-for="mission in data.missions" :key="mission.id" :to="mission.conversationId ? `/chat?c=${mission.conversationId}` : '/activity'" class="row-sep flex items-center justify-between gap-3 px-4 py-3 hover:bg-[var(--surface-2)]">
             <span class="min-w-0 truncate text-sm">{{ mission.title }}</span>
             <span class="flex shrink-0 items-center gap-2">
               <span class="muted text-xs">{{ t('dashboard.steps', { done: mission.tasks.filter((task: any) => task.status === 'done').length, total: mission.tasks.length }) }}</span>
@@ -278,20 +278,17 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
             </span>
           </NuxtLink>
         </section>
-      </div>
-
-      <div class="min-w-0 space-y-5">
-        <GoalsCard :goals="data.goals" :indicators="data.indicators" :measures="data.measures" @changed="load" />
 
         <section class="card">
           <h2 class="px-4 py-3 text-sm font-semibold">{{ t('dashboard.feed') }}</h2>
           <p v-if="!data.events.length" class="muted row-sep px-4 py-4 text-sm">{{ t('dashboard.noFeed') }}</p>
-          <div v-for="event in data.events" :key="event.id" class="row-sep px-4 py-2">
-            <p class="text-xs"><span class="font-medium">{{ eventLabel(event.type) }}</span> <span class="muted">· {{ event.payload.title ?? event.payload.name ?? '' }}</span></p>
+          <NuxtLink v-for="event in data.events" :key="event.id" :to="feedLink(event)" class="row-sep block px-4 py-2 hover:bg-[var(--surface-2)]">
+            <p class="line-clamp-2 text-xs"><span class="font-medium">{{ eventLabel(event.type) }}</span> <span v-if="feedText(event)" class="muted" dir="auto">· {{ feedText(event) }}</span></p>
             <p class="muted text-[11px]">{{ timeAgo(event.createdAt) }}</p>
-          </div>
+          </NuxtLink>
         </section>
       </div>
     </div>
   </div>
+  <PageSkeleton v-else />
 </template>

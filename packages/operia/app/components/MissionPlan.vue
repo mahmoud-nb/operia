@@ -121,7 +121,7 @@ function bulletClass(status: string): string {
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span class="text-sm font-medium" :class="task.status === 'skipped' ? 'line-through' : ''">{{ task.title }}</span>
                 <span class="badge">{{ agentName(task.agentSlug) }}</span>
-                <span v-if="task.skillSlug" class="badge">skill · {{ task.skillSlug }}</span>
+                <span v-if="task.skillSlug" class="badge">{{ skillLabel(task.skillSlug) }}</span>
                 <StatusBadge v-if="['in_progress', 'failed', 'waiting', 'skipped'].includes(task.status)" :status="task.status" />
               </div>
               <p v-if="task.condition" class="mt-0.5 flex items-start gap-1 text-xs text-violet-700 dark:text-violet-300" dir="auto"><GitBranch class="mt-px size-3 shrink-0" /> {{ t('components.mission.condition', { condition: task.condition }) }}</p>

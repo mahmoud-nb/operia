@@ -5,6 +5,7 @@ import { FolderOpen, Github, Globe, Pencil, Plus, RefreshCw, Search, StickyNote,
 // structurées, graphe de relations, sources et questions de l'orchestrateur.
 const { api, currentId, toast } = useApp()
 const { t } = useI18n()
+const { confirm } = useConfirm()
 const route = useRoute()
 
 const tab = ref(String(route.query.tab ?? 'overview'))
@@ -103,6 +104,7 @@ async function saveEntity() {
   await load()
 }
 async function removeEntity() {
+  if (!(await confirm({ title: t('confirms.entity.title', { name: entity.value.name }), text: t('confirms.entity.text'), label: t('confirms.entity.label'), danger: true }))) return
   await api(`/entities/${entity.value.id}`, { method: 'DELETE' })
   entity.value = null
   await load()
@@ -137,6 +139,7 @@ async function rescan(source: any) {
   await load()
 }
 async function removeSource(source: any) {
+  if (!(await confirm({ title: t('confirms.source.title', { name: source.title || source.uri }), text: t('confirms.source.text'), label: t('confirms.source.label'), danger: true }))) return
   await api(`/sources/${source.id}`, { method: 'DELETE' })
   await load()
 }
@@ -315,7 +318,7 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in entities" :key="item.id" class="row-sep cursor-pointer hover:bg-[var(--surface-2)]" @click="openEntity(item)">
+            <tr v-for="item in entities" :key="item.id" class="row-sep cursor-pointer hover:bg-[var(--surface-2)]" tabindex="0" @click="openEntity(item)" @keydown.enter="openEntity(item)">
               <td class="px-4 py-2"><span class="badge">{{ entityTypeLabel(item.type) }}</span></td>
               <td class="px-4 py-2 font-medium">{{ item.name }}</td>
               <td class="muted max-w-md truncate px-4 py-2">{{ item.summary }}</td>
@@ -420,4 +423,5 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
       </template>
     </Modal>
   </div>
+  <PageSkeleton v-else />
 </template>

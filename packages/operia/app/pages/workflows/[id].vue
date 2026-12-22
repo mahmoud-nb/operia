@@ -7,6 +7,7 @@ import { AlertCircle, AlertTriangle, ArrowLeft, Copy, Eye, EyeOff, GitBranch, Pl
 // la version du catalogue, suppression).
 const { api, currentId, toast } = useApp()
 const { t } = useI18n()
+const { confirm } = useConfirm()
 const route = useRoute()
 
 const id = computed(() => String(route.params.id))
@@ -188,13 +189,13 @@ async function toggleEnabled() {
   toast(workflow.value.enabled ? t('workflowEditor.shown') : t('workflowEditor.hidden'), 'success')
 }
 async function reset() {
-  if (!confirm(t('workflowEditor.resetConfirm'))) return
+  if (!(await confirm({ title: t('confirms.workflowReset.title'), text: t('workflowEditor.resetConfirm'), label: t('confirms.workflowReset.label'), danger: true }))) return
   await api(`/workflows/${savedId.value}/reset`, { method: 'POST' })
   toast(t('workflowEditor.resetDone'), 'success')
   await load()
 }
 async function remove() {
-  if (!confirm(t('workflowEditor.deleteConfirm', { title: workflow.value.title }))) return
+  if (!(await confirm({ title: t('confirms.workflow.title'), text: t('workflowEditor.deleteConfirm', { title: workflow.value.title }), label: t('confirms.workflow.label'), danger: true }))) return
   const result = await api(`/workflows/${savedId.value}`, { method: 'DELETE' })
   baseline.value = JSON.stringify(payload())
   toast(result.hooksDisabled ? t('workflowEditor.deletedHooks', { n: result.hooksDisabled }) : t('workflowEditor.deleted'), 'success')
@@ -202,8 +203,8 @@ async function remove() {
 }
 
 // ── Modifications non enregistrées ──
-onBeforeRouteLeave(() => {
-  if (dirty.value && !confirm(t('workflowEditor.leaveConfirm'))) return false
+onBeforeRouteLeave(async () => {
+  if (dirty.value && !(await confirm({ title: t('confirms.leave.title'), text: t('workflowEditor.leaveConfirm'), label: t('confirms.leave.label'), danger: true }))) return false
 })
 const beforeUnload = (event: BeforeUnloadEvent) => {
   if (dirty.value) event.preventDefault()
@@ -340,4 +341,5 @@ watch(id, load)
       </template>
     </Modal>
   </div>
+  <PageSkeleton v-else />
 </template>

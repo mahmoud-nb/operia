@@ -27,8 +27,8 @@ export default {
       activity: 'Votre activité, en une ou deux phrases',
     },
     placeholders: {
-      name: 'Ex. : surgeMedia',
-      activity: "Ex. : Je développe une plateforme de gestion et d'optimisation des médias pour les applications web.",
+      name: 'Ex. : Atelier Nova',
+      activity: 'Ex. : Je crée des sites web pour les restaurants et je m’occupe de leurs photos et de leurs cartes.',
     },
     moreFields: 'Ajouter mission, vision, valeurs, pays et langue',
     lessFields: 'Masquer mission, vision, valeurs, pays et langue',
@@ -87,7 +87,10 @@ export default {
       regenerate: 'Regénérer',
       activate: 'Activer mon business',
     },
-    simulation: 'Mode simulation : aucun modèle IA configuré, les analyses sont des gabarits.',
+    simulation: 'Mode simulation : aucun modèle d’IA configuré. Les agents partent de ce que vous écrivez, sans le comprendre comme le ferait un vrai modèle.',
+    leave: 'Quitter l’initialisation',
+    stepOf: 'Étape {n} sur {total} — {label}',
+    demo: { title: 'Découvrir avec un business prêt à l’emploi', text: 'Un business d’exemple avec quatre semaines d’activité simulée : prospects, publications, premiers clients et décisions à prendre.', start: 'Ouvrir la démonstration', busy: 'Préparation du business de démonstration : quelques secondes…', ready: 'Le business de démonstration est prêt.' },
     addKey: "Ajouter une clé API pour un vrai travail d'analyse.",
   },
 } satisfies typeof en

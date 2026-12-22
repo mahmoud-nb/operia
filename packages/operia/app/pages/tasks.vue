@@ -5,6 +5,7 @@ import { Check, Play, Plus, Trash2 } from 'lucide-vue-next'
 // agent peut être lancée directement ; les autres sont pour l'utilisateur.
 const { api, currentId, toast } = useApp()
 const { t } = useI18n()
+const { confirm } = useConfirm()
 
 const tasks = ref<any[]>([])
 const agents = ref<any[]>([])
@@ -56,12 +57,26 @@ async function run(task: any) {
 }
 
 async function remove(task: any) {
+  if (!(await confirm({ title: t('confirms.task.title', { name: task.title }), text: t('confirms.task.text'), label: t('confirms.task.label'), danger: true }))) return
   await api(`/tasks/${task.id}`, { method: 'DELETE' })
   editing.value = null
   await load()
 }
 
-onMounted(load)
+// Tâche désignée par une autre page (?task=…) : ouverte dès que la liste est chargée.
+const route = useRoute()
+const router = useRouter()
+function openRequested() {
+  const task = tasks.value.find(item => item.id === route.query.task)
+  if (!task) return
+  edit(task)
+  router.replace({ query: {} })
+}
+watch(() => route.query.task, openRequested)
+onMounted(async () => {
+  await load()
+  openRequested()
+})
 watch(currentId, load)
 useLive(['task.', 'mission.', 'roadmap.', 'business.activated'], load, 400)
 </script>

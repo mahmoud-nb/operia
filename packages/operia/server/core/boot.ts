@@ -10,6 +10,7 @@ import { registerMcpExecutor } from './mcp/client'
 import { startCollector } from './collect'
 import { startOutcomes } from './outcomes'
 import { startIndexer } from './search'
+import { registerSimulation } from './simulation/world'
 import { BRAND, homeDir } from './paths'
 import { recordVersion, startUpdateChecks } from './updates'
 
@@ -64,6 +65,7 @@ export function boot(): Promise<void> {
     await recordVersion(backup)
     registerMcpExecutor()
     registerSystemExecutors()
+    registerSimulation()
     startHooks()
     startIndexer()
     startOutcomes()

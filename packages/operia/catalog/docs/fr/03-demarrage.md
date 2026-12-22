@@ -13,6 +13,16 @@ Le parcours d'initialisation compte six étapes. Il ne pose pas cinquante questi
 5. **Agents** — vous choisissez les départements et agents à activer.
 6. **Activation** — l'orchestrateur propose objectifs et roadmap ; vous ajustez et activez.
 
+## Essayer sans clé API
+
+Sans modèle IA configuré, Operia fonctionne en **mode simulation** : aucun texte n'est envoyé à un modèle et rien n'est facturé.
+
+- **Démonstration** : à la création d'un business, un commerce fictif avec un mois d'activité se crée en un clic.
+- **Votre propre business** : les agents préparent plans, emails et publications d'après votre description, vos réponses et vos objectifs. Les prospects sont inventés et signalés comme simulés.
+- **Marché simulé** : validez les éléments préparés, marquez-les comme réalisés, puis avancez d'un jour, d'une semaine ou d'un mois depuis le tableau de bord. Des prospects répondent, refusent, hésitent ou passent commande.
+
+Avant de travailler pour de bon, *Réglages › Business › Données simulées* supprime tout ce qui a été inventé. Le temps simulé s'arrête dès qu'un modèle est configuré.
+
 ## Ce que l'outil doit savoir
 
 Identité et positionnement · marché et concurrents · produits, services et tarifs · clients et prospects · objectifs commerciaux · processus internes · outils et ressources · résultats et décisions.

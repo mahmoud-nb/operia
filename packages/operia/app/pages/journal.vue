@@ -58,7 +58,7 @@ useLive(['run.finished', 'decision.'], load, 800)
       </select>
     </PageHeader>
 
-    <div class="mb-5 grid gap-3 sm:grid-cols-4">
+    <div class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
       <div class="card p-3"><p class="muted text-xs">{{ t('activity.tabs.runs') }}</p><p class="text-lg font-semibold">{{ data.totals.runs }}</p></div>
       <div class="card p-3"><p class="muted text-xs">{{ t('journal.inputTokens') }}</p><p class="text-lg font-semibold">{{ formatTokens(data.totals.inputTokens) }}</p></div>
       <div class="card p-3"><p class="muted text-xs">{{ t('journal.outputTokens') }}</p><p class="text-lg font-semibold">{{ formatTokens(data.totals.outputTokens) }}</p></div>
@@ -85,14 +85,14 @@ useLive(['run.finished', 'decision.'], load, 800)
             </tr>
           </thead>
           <tbody>
-            <tr v-for="run in data.runs" :key="run.id" class="row-sep cursor-pointer hover:bg-[var(--surface-2)]" @click="runId = run.id">
+            <tr v-for="run in data.runs" :key="run.id" class="row-sep cursor-pointer hover:bg-[var(--surface-2)]" tabindex="0" @click="runId = run.id" @keydown.enter="runId = run.id">
               <td class="muted px-4 py-2 whitespace-nowrap">{{ formatDate(run.startedAt) }}</td>
               <td class="px-4 py-2 font-medium whitespace-nowrap">{{ agentName(run.agentSlug) }}</td>
               <td class="max-w-xs px-4 py-2">
                 <span class="block truncate">{{ purposeLabel(run.purpose) }}</span>
                 <span class="muted block truncate text-xs">{{ missionTitle(run.missionId) || run.input }}</span>
               </td>
-              <td class="muted px-4 py-2 whitespace-nowrap">{{ run.skillSlug || '—' }}</td>
+              <td class="muted px-4 py-2 whitespace-nowrap">{{ run.skillSlug ? skillLabel(run.skillSlug) : '—' }}</td>
               <td class="muted px-4 py-2 whitespace-nowrap">{{ run.model }}</td>
               <td class="muted px-4 py-2 text-end whitespace-nowrap" dir="ltr">{{ formatTokens(run.inputTokens) }} / {{ formatTokens(run.outputTokens) }}</td>
               <td class="px-4 py-2 text-end whitespace-nowrap">{{ formatCost(run.cost) }}</td>
@@ -156,4 +156,5 @@ useLive(['run.finished', 'decision.'], load, 800)
       </template>
     </Modal>
   </div>
+  <PageSkeleton v-else />
 </template>

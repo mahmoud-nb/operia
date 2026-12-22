@@ -20,6 +20,13 @@ What changes from one version to the next. After an update, *Settings › Worksp
 - Sales pipeline: prospect stages, conversion, guided actions.
 - Goals and indicators measured automatically from facts.
 
+**Guided management.**
+- The dashboard always shows the next useful step and opens it in one click.
+- Week-by-week activity and the path from prospect to customer, based on recorded facts.
+- Approvals handled one after another; approved items marked as done one by one or all together.
+
+**Business simulation.** Without an API key, the agents work from your activity, offers and goals; you move time forward and the simulated market reacts. A ready-to-explore demo is created in one click.
+
 **Automation.** Visual workflow editor: create, edit, duplicate, hide; draft written by the orchestrator from a description; pause for your approval between two steps and conditional steps.
 
 **Installation.**

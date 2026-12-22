@@ -5,6 +5,7 @@ import { BarChart3, Copy, Plug, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 // un connecteur = un serveur MCP ajouté explicitement par l'utilisateur.
 const { api, toast } = useApp()
 const { t } = useI18n()
+const { confirm } = useConfirm()
 
 const connectors = ref<any[]>([])
 const selected = ref<any>(null)
@@ -84,6 +85,7 @@ async function create() {
 }
 
 async function remove() {
+  if (!(await confirm({ title: t('confirms.connector.title', { name: selected.value.name }), text: t('confirms.connector.text'), label: t('confirms.connector.label'), danger: true }))) return
   await api(`/connectors/${selected.value.slug}`, { method: 'DELETE' })
   selected.value = null
   await load()

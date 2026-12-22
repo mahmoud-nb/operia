@@ -83,6 +83,7 @@ export default {
       noneApproval: 'The orchestrator can review this item, check it against the memory and do a little research before you decide.',
       noneQuestion: 'The orchestrator can look for the answer in the memory and on the web, then suggest one.',
       ask: 'Ask for advice',
+      askAnswer: 'Suggest an answer',
       pending: 'Reviewing and researching…',
       pendingShort: 'Analysis in progress…',
       failed: 'The advice could not be prepared.',
@@ -199,9 +200,7 @@ export default {
     home: {
       greeting: 'Hello {name}',
       greetingAnonymous: 'Hello',
-      waiting: 'Everything is up to date: nothing is waiting for you. | One item is waiting for you. | {n} items are waiting for you.',
       busy: 'Agents are working right now.',
-      seeAll: 'See everything',
       talk: 'Talk to the orchestrator',
     },
   },

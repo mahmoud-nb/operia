@@ -84,6 +84,7 @@ export default {
       noneApproval: "L'orchestrateur peut relire cet élément, le vérifier dans la mémoire et faire quelques recherches avant votre décision.",
       noneQuestion: "L'orchestrateur peut chercher la réponse dans la mémoire et sur le web, puis vous en proposer une.",
       ask: 'Demander un avis',
+      askAnswer: 'Proposer une réponse',
       pending: 'Relecture et recherches en cours…',
       pendingShort: 'Analyse en cours…',
       failed: "L'avis n'a pas pu être préparé.",
@@ -200,9 +201,7 @@ export default {
     home: {
       greeting: 'Bonjour {name}',
       greetingAnonymous: 'Bonjour',
-      waiting: 'Tout est à jour : rien ne vous attend. | Un élément vous attend. | {n} éléments vous attendent.',
       busy: 'Des agents travaillent en ce moment.',
-      seeAll: 'Tout voir',
       talk: "Parler à l'orchestrateur",
     },
   },

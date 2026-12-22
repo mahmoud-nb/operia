@@ -127,6 +127,15 @@ export function trackAssist() {
     }
     catch { /* facultatif */ }
   }
+  async function loadAgentNames() {
+    if (!currentId.value) return
+    try {
+      const { agents, skills } = await api<{ agents: { slug: string, name: string }[], skills: { slug: string, name: string }[] }>('/agents', { silent: true })
+      for (const agent of agents) agentNames[agent.slug] = agent.name
+      for (const skill of skills) skillNames[skill.slug] = skill.name
+    }
+    catch { /* facultatif */ }
+  }
   const schedule = () => {
     if (timer) clearTimeout(timer)
     timer = setTimeout(loadActivity, 300)
@@ -135,13 +144,16 @@ export function trackAssist() {
   onMounted(() => {
     loadActivity()
     reloadInbox()
+    loadAgentNames()
   })
   watch(currentId, () => {
     runs.value = []
     missions.value = []
     loadActivity()
     reloadInbox()
+    loadAgentNames()
   })
+  useLive(['agent.', 'agents.'], loadAgentNames, 800)
   // Filet de sécurité si un événement a été manqué (reconnexion) : on revérifie tant que ça travaille.
   watch(busy, (value) => {
     if (safety) clearInterval(safety)
@@ -166,5 +178,5 @@ export function trackAssist() {
     }
     if (event.type.startsWith('mission.') || event.type.startsWith('task.') || event.type === 'run.finished') schedule()
   })
-  useLive(['approval.', 'question.', 'mission.', 'outcome.', 'advice.'], reloadInbox, 400)
+  useLive(['approval.', 'question.', 'mission.', 'outcome.', 'advice.', 'simulation.'], reloadInbox, 400)
 }

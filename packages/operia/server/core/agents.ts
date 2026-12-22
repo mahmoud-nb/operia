@@ -138,10 +138,14 @@ export async function modelRecommendations(businessId: string) {
   const agents = await db().agent.findMany({ where: { businessId } })
   const out: Record<string, { provider: string, model: string, label: string, tier: Tier, tierLabel: string, reason: string }> = {}
   const tierLabel = (tier: Tier) => t(`tiers.${tier}`)
+  // Le choix ne dépend que du niveau et du modèle imposé : il est calculé une fois pour tous les agents concernés.
+  const choices = new Map<string, ReturnType<typeof resolveModel>>()
   for (const agent of agents) {
     const tier = agent.modelTier as Tier
+    const key = `${tier}|${agent.model}`
+    if (!choices.has(key)) choices.set(key, resolveModel(tier, agent.model))
     try {
-      const resolved = await resolveModel(tier, agent.model)
+      const resolved = await choices.get(key)!
       out[agent.slug] = {
         provider: resolved.provider.id,
         model: resolved.model,

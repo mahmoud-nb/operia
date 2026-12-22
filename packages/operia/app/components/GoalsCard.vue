@@ -8,6 +8,7 @@ const emit = defineEmits<{ changed: [] }>()
 const { api, toast } = useApp()
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 
 const editing = ref<any>(null)
 const saving = ref(false)
@@ -86,13 +87,15 @@ const draftMeasure = computed(() => {
   return source && !source.startsWith('kpi:') ? source : ''
 })
 
-onMounted(() => {
-  // Conseil « objectifs non mesurés » : ouvre directement le réglage du premier.
-  if (route.query.goals) {
-    const first = props.goals.find(g => g.status === 'unmeasured' && g.manualProgress === null) ?? props.goals[0]
-    if (first) open(first)
-  }
-})
+// Lien depuis un conseil ou le guide (?goals=…) : ouvre l'objectif désigné, sinon le premier non mesuré.
+function openRequested() {
+  if (!route.query.goals) return
+  const goal = props.goals.find(g => g.id === route.query.goals) ?? props.goals.find(g => g.status === 'unmeasured' && g.manualProgress === null) ?? props.goals[0]
+  if (goal) open(goal)
+  router.replace({ query: {} })
+}
+watch(() => route.query.goals, openRequested)
+onMounted(openRequested)
 </script>
 
 <template>

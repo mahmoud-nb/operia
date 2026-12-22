@@ -119,6 +119,29 @@ function rolling(facts: Facts, measure: MeasureKey, period: Period, end = new Da
   return { value: series.at(-1) ?? null, previous: series.at(-2) ?? null, series }
 }
 
+// ───────────── Activité semaine par semaine ─────────────
+
+const WEEKS = 8
+export const TRENDS = ['prospects_found', 'emails_sent', 'posts_published', 'interactions', 'customers_won'] as const
+
+/** Huit dernières semaines, la plus récente en dernier : ce qui a été fait et ce que cela a donné. */
+export async function weeklyTrends(businessId: string) {
+  const facts = await loadFacts(businessId)
+  const now = Date.now()
+  const weeks = Array.from({ length: WEEKS }, (_, i) => {
+    const to = new Date(now - (WEEKS - 1 - i) * 7 * DAY)
+    return { from: new Date(to.getTime() - 7 * DAY), to }
+  })
+  const engagement = (from: Date, to: Date) => facts.outcomes
+    .filter(o => o.kind === 'publication' && o.status === 'measured' && inside(o.measuredAt, from, to))
+    .reduce((sum, o) => sum + interactions(o.metrics), 0)
+  return {
+    weeks: weeks.map(({ from, to }) => ({ from: from.toISOString(), to: to.toISOString() })),
+    series: TRENDS.map(id => ({ id, values: weeks.map(({ from, to }) => (id === 'interactions' ? engagement(from, to) : compute(facts, id, from, to) ?? 0)) })),
+    funnel: { total: facts.prospects.length, ...facts.pipeline.reached },
+  }
+}
+
 // ───────────── Indicateurs ─────────────
 
 type EntityRow = { id: string, businessId: string, name: string, summary: string, origin: string, createdAt: Date, data: unknown }
@@ -461,7 +484,7 @@ export async function recordValue(businessId: string, id: string, input: { value
   const at = input.at ? new Date(String(input.at)) : new Date()
   if (Number.isNaN(at.getTime())) fail('indicators.invalidDate')
   const row = await db().kpiValue.create({ data: { businessId, entityId: id, value, at, source: input.source ?? 'manual', note: String(input.note ?? '').slice(0, 500) } })
-  const actor = input.source === 'mcp' ? 'mcp' : input.source === 'agent' ? 'orchestrator' : input.source === 'connector' ? 'connector' : 'user'
+  const actor = input.source === 'mcp' ? 'mcp' : input.source === 'agent' ? 'orchestrator' : input.source === 'connector' ? 'connector' : input.source === 'simulation' ? 'simulation' : 'user'
   await emit('kpi.recorded', { id, name: entity.name, value, at: at.toISOString() }, { businessId, actor })
   return row
 }

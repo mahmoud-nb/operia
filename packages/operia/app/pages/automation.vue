@@ -5,6 +5,7 @@ import { intlLocale, keyOf } from '~/i18n'
 // Hooks (événement → action, sans LLM) et workflows (plans de mission types).
 const { api, currentId, toast } = useApp()
 const { t, locale } = useI18n()
+const { confirm } = useConfirm()
 
 const route = useRoute()
 const tab = ref(String(route.query.tab ?? 'hooks'))
@@ -79,6 +80,7 @@ async function setVisible(workflow: any, enabled: boolean) {
 }
 
 async function remove(hook: any) {
+  if (!(await confirm({ title: t('confirms.hook.title', { name: hook.name }), text: t('confirms.hook.text'), label: t('confirms.hook.label'), danger: true }))) return
   await api(`/hooks/${hook.id}`, { method: 'DELETE' })
   await load()
 }

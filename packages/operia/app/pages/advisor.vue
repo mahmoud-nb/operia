@@ -68,7 +68,7 @@ useLive(['insights.', 'insight.'], load)
   <div>
     <PageHeader :title="t('advisor.title')" :subtitle="t('advisor.subtitle')">
       <button class="btn" @click="scan"><RefreshCw class="size-4" /> {{ t('advisor.rescan') }}</button>
-      <button class="btn btn-primary" :disabled="reviewing" @click="strategic"><Sparkles class="size-4" /> {{ reviewing ? t('advisor.reviewing') : t('advisor.review') }}</button>
+      <button class="btn" :disabled="reviewing" @click="strategic"><Sparkles class="size-4" /> {{ reviewing ? t('advisor.reviewing') : t('advisor.review') }}</button>
     </PageHeader>
 
     <div v-if="review" class="card mb-5 p-4">
@@ -80,7 +80,7 @@ useLive(['insights.', 'insight.'], load)
     <EmptyState v-if="!list.length" :title="tab === 'new' ? t('advisor.emptyNew') : t('advisor.emptyArchive')" :text="t('advisor.emptyText')" />
 
     <div class="space-y-3">
-      <article v-for="insight in list" :key="insight.id" class="card p-4">
+      <article v-for="(insight, index) in list" :key="insight.id" class="card p-4">
         <div class="flex flex-wrap items-center gap-2">
           <span class="size-2 rounded-full" :class="insight.priority === 1 ? 'bg-red-500' : insight.priority === 2 ? 'bg-amber-500' : 'bg-slate-400'" :title="t('advisor.priority', { n: insight.priority })" />
           <StatusBadge :label="t(`insightKinds.${insight.kind}`)" :tone="KIND_TONES[insight.kind]" />
@@ -91,7 +91,7 @@ useLive(['insights.', 'insight.'], load)
         <p class="mt-1 text-sm">{{ insight.detail }}</p>
         <p v-if="insight.why" class="muted mt-2 text-xs"><strong>{{ t('advisor.why') }}</strong> {{ insight.why }}</p>
         <div v-if="insight.status === 'new'" class="mt-3 flex flex-wrap gap-2">
-          <button v-if="insight.action?.type" class="btn btn-primary" @click="apply(insight)">{{ actionLabel(insight.action.type) }}</button>
+          <button v-if="insight.action?.type" class="btn" :class="index === 0 ? 'btn-primary' : ''" @click="apply(insight)">{{ actionLabel(insight.action.type) }}</button>
           <button class="btn" @click="setStatus(insight, 'done')">{{ t('advisor.markDone') }}</button>
           <button class="btn btn-ghost" @click="setStatus(insight, 'dismissed')">{{ t('advisor.dismiss') }}</button>
         </div>

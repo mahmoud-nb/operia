@@ -32,7 +32,7 @@ Node.js 22.16 ou plus récent. Aucune autre dépendance : la base de données es
 
 Operia fonctionne avec Claude (Anthropic), OpenAI, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama et tout service compatible « Chat Completions ». Chaque agent demande un *niveau* (raisonnement, équilibré, rapide) ; une stratégie choisit le modèle de chaque niveau — *Qualité d'abord*, *Équilibrée* (le moins cher des modèles éprouvés) ou *Économie* — avec repli automatique si un fournisseur échoue et, en option, reprise des étapes jugées faibles par un modèle plus puissant.
 
-Sans clé API, le **mode simulation** permet de parcourir tout le circuit avec des gabarits, hors ligne et sans coût.
+Sans clé API, le **mode simulation** permet de parcourir tout le circuit hors ligne et sans coût : les agents partent de votre activité et de vos objectifs, et vous faites avancer le temps pour voir un marché simulé réagir. Une démonstration prête à explorer se crée en un clic.
 
 Chaque tarif indique sa source (catalogue Operia vérifié, catalogue public d'OpenRouter, saisie manuelle, modèle local) et se met à jour avec « Tester et découvrir les modèles ». L'onglet *Comparatif des modèles* met côte à côte tarifs, coût d'une exécution type et résultats observés.
 

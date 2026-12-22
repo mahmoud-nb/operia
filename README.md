@@ -16,7 +16,7 @@ pnpm install
 pnpm dev
 ```
 
-L'interface est servie sur http://localhost:4747. Sans clé API, l'application tourne en **mode simulation** : le circuit complet est jouable, avec des gabarits à la place des analyses.
+L'interface est servie sur http://localhost:4747. Sans clé API, l'application tourne en **mode simulation** : le circuit complet est jouable, avec des textes préparés d'après l'activité décrite et un marché qui réagit quand on fait avancer le temps.
 
 Version de production, telle que la lance `npx operia start` :
 
@@ -48,6 +48,8 @@ packages/
         transfer.ts        Changement de base depuis l'interface : test, copie, bascule
         updates.ts         Mises à jour : dernière version publiée, installation, redémarrage, nouveautés
         sqlite-adapter.ts  Adaptateur Prisma pour le SQLite intégré à Node
+        simulation/        Simulation d'un business : profil, textes (fr, en, ar), prospects, temps qui avance, démonstration
+        guide.ts           Prochaine étape utile, calculée d'après l'état du business
         governance.ts      Niveaux d'autorisation et validations
         tools.ts           Outils internes des agents
         hooks.ts           Événement → action, planificateur
@@ -122,6 +124,7 @@ Les scénarios peuvent aussi se lancer un par un depuis `packages/operia`, contr
 |---|---|
 | `node tests/e2e.mjs` | Création d'un business, lecture d'un dossier, extraction, questions, activation, conversation, plan, mission à 4 agents, validation d'une publication, conseils, journal |
 | `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du roadmap, hook personnalisé, graphe, client MCP, suppression, langues (contenu installé en français et en arabe, langue de l’interface, messages du serveur), index et recherche dans la mémoire |
+| `node tests/simulation.mjs` | Simulation d'un business : objectifs de l'utilisateur, mission, validations, temps qui avance, tendances, guide, suppression des données simulées, démonstration en trois langues |
 | `node tests/updates.mjs` | Mises à jour : faux registre npm, nouvelle version, Node trop ancien, version dépréciée, registre indisponible, installation d'un faux paquet dans un workspace |
 | `node tests/database.mjs` | Changement de base : erreurs de connexion, copie SQLite → base cible, bascule, écriture, retour à SQLite |
 | `node tests/fake-llm.mjs` puis `node tests/adapters.mjs` | Adaptateurs Claude et compatible OpenAI contre un faux fournisseur local : boucle d’outils, tokens, coût, erreurs, embeddings et recherche par le sens, tarifs automatiques et comparatif (serveur lancé avec `OPERIA_PRICES_URL=http://127.0.0.1:4799/api/v1/models`, script avec `FAKE_PRICES=1`) |

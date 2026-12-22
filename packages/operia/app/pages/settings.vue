@@ -13,6 +13,9 @@ const tab = ref(String(route.query.tab ?? 'preferences'))
 watch(() => route.query.tab, (value) => {
   if (value) tab.value = String(value)
 })
+// Données inventées par la simulation : visibles et supprimables ici.
+const { world, load: loadWorld, clear: clearWorld } = useWorld()
+onMounted(loadWorld)
 const data = ref<any>({ providers: [], routing: {}, tierOrder: [] })
 const selected = ref<any>(null)
 const form = ref<any>({})
@@ -426,6 +429,13 @@ watch(currentId, load)
         <div v-for="key in LONG" :key="key"><label class="label" :for="`identity-${key}`">{{ t(`settings.fields.${key}`) }}</label><textarea :id="`identity-${key}`" v-model="identity[key]" class="input" rows="2" dir="auto" /></div>
         <p class="muted text-xs">{{ t('settings.languageHint') }}</p>
         <div class="flex justify-end"><button class="btn btn-primary" @click="saveIdentity">{{ t('actions.save') }}</button></div>
+      </div>
+      <div v-if="world" class="card mt-5 flex max-w-3xl flex-wrap items-center gap-4 p-5">
+        <div class="min-w-0 flex-1 basis-64">
+          <h2 class="text-sm font-semibold">{{ t('world.panel.title') }}</h2>
+          <p class="muted mt-1 text-sm">{{ world.simulated ? t('world.panel.text', { n: world.simulated }) : t('world.panel.none') }}</p>
+        </div>
+        <button v-if="world.simulated" class="btn" @click="clearWorld"><Trash2 class="size-4" /> {{ t('world.clear.label') }}</button>
       </div>
       <div v-if="identity" class="card mt-5 max-w-3xl border-red-500/40 p-5">
         <h2 class="text-sm font-semibold text-red-600 dark:text-red-400">{{ t('settings.deleteTitle') }}</h2>

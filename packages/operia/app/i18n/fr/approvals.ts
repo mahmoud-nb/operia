@@ -7,6 +7,17 @@ export default {
     tabs: { pending: 'En attente', todo: 'Validé, à réaliser', results: 'Résultats', history: 'Historique' },
     reasonRequired: "Indiquez la raison du refus : elle sert à améliorer l'agent.",
     toast: { approve: 'Validé.', reject: 'Refusé : le retour est enregistré.', manual_done: 'Marqué comme réalisé.' },
+    position: '{n} sur {total}',
+    nextItem: 'Élément suivant',
+    seeTodo: 'Voir ce qu’il reste à réaliser ({n})',
+    sent: { title: 'Tout est réalisé', text: 'Actions en attente d’une réponse : {n}. Faites avancer le temps pour voir comment le marché réagit.' },
+    bulk: {
+      text: 'Publiez ou envoyez ces éléments vous-même, puis marquez-les comme réalisés : leurs résultats sont suivis quelques jours plus tard.',
+      simulated: 'En simulation, rien ne part vraiment. Marquez ces éléments comme réalisés, puis faites avancer le temps pour voir comment le marché réagit.',
+      all: 'Tout marquer comme réalisé',
+      title: 'Marquer {n} éléments comme réalisés ?',
+      confirm: 'Leurs résultats seront suivis à partir d’aujourd’hui. À faire seulement pour ce qui a bien été publié ou envoyé.',
+    },
     checkpoint: {
       continue: 'Continuer la mission',
       stop: 'Arrêter la mission',

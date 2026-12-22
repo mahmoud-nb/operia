@@ -5,6 +5,7 @@ import { ArrowLeft, History, Sparkles, Trash2 } from 'lucide-vue-next'
 // tâches, statistiques, historique d'exécution et versions.
 const { api, currentId, toast } = useApp()
 const { t } = useI18n()
+const { confirm } = useConfirm()
 const route = useRoute()
 const slug = computed(() => String(route.params.slug))
 
@@ -96,7 +97,7 @@ async function improve() {
 }
 
 async function remove() {
-  if (!confirm(t('agent.confirmDelete', { name: data.value.agent.name }))) return
+  if (!(await confirm({ title: t('agent.confirmDelete', { name: data.value.agent.name }), text: t('confirms.agent.text'), label: t('confirms.agent.label'), danger: true }))) return
   await api(`/agents/${slug.value}`, { method: 'DELETE' })
   navigateTo('/agents')
 }
@@ -115,7 +116,7 @@ watch([currentId, slug], load)
       <span class="badge">{{ t('agents.origin', { origin: originLabel(data.agent.origin) }) }}</span>
     </PageHeader>
 
-    <div class="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
       <div class="card p-3"><p class="muted text-xs">{{ t('agent.stats.runs') }}</p><p class="text-lg font-semibold">{{ data.stats?.runs ?? 0 }}</p></div>
       <div class="card p-3"><p class="muted text-xs">{{ t('agent.stats.success') }}</p><p class="text-lg font-semibold">{{ data.stats?.runs ? `${Math.round((1 - data.stats.failed / data.stats.runs) * 100)} %` : '—' }}</p></div>
       <div class="card p-3"><p class="muted text-xs">{{ t('agent.stats.rating') }}</p><p class="text-lg font-semibold">{{ rate(data.stats?.rating) }} · {{ rate(data.stats?.autoScore) }}</p></div>
@@ -216,7 +217,7 @@ watch([currentId, slug], load)
         </div>
       </div>
 
-      <div class="sticky bottom-0 mt-5 flex flex-wrap items-center gap-2 border-t py-3" style="background: var(--bg); border-color: var(--border)">
+      <div class="mt-5 flex sm:sticky sm:bottom-0 flex-wrap items-center gap-2 border-t py-3" style="background: var(--bg); border-color: var(--border)">
         <button v-if="slug !== 'orchestrator'" class="btn btn-ghost text-red-500" @click="remove"><Trash2 class="size-4" /> {{ t('actions.delete') }}</button>
         <button class="btn" :disabled="improving" :title="t('agent.improveHint')" @click="improve">
           <Sparkles class="size-4" /> {{ improving ? t('agent.improving') : t('agent.improve') }}
@@ -232,7 +233,7 @@ watch([currentId, slug], load)
       <div v-else class="card">
         <button v-for="run in data.runs" :key="run.id" class="flex w-full items-start gap-3 px-4 py-3 text-start not-first:row-sep hover:bg-[var(--surface-2)]" @click="runId = run.id">
           <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium">{{ purposeLabel(run.purpose) }}<span v-if="run.skillSlug" class="muted font-normal"> · {{ run.skillSlug }}</span></p>
+            <p class="text-sm font-medium">{{ purposeLabel(run.purpose) }}<span v-if="run.skillSlug" class="muted font-normal"> · {{ skillLabel(run.skillSlug) }}</span></p>
             <p class="muted truncate text-xs">{{ run.input }}</p>
             <p v-if="run.rationale" class="mt-1 line-clamp-2 text-xs"><span class="muted">{{ t('agent.why') }}</span> {{ run.rationale }}</p>
             <p v-if="run.error" class="text-xs text-red-500">{{ run.error }}</p>
@@ -276,4 +277,5 @@ watch([currentId, slug], load)
 
     <RunDetail :run-id="runId" @close="runId = null" @changed="load" />
   </div>
+  <PageSkeleton v-else />
 </template>

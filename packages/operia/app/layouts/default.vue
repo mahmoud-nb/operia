@@ -9,6 +9,9 @@ const { panel, palette, openPanel, closePanel } = useOrchestratorPanel()
 
 trackAssist()
 
+// Parcours d'initialisation : la navigation s'efface, seule l'étape en cours compte.
+const focused = computed(() => route.path === '/onboarding' || !state.value?.businesses.length)
+
 const insights = ref(0)
 const switcher = ref(false)
 const drawer = ref(false)
@@ -49,6 +52,14 @@ const groups = [
 const pages = groups.flatMap(group => group.items.map(item => ({ to: item.to, label: item.label, icon: item.icon })))
 
 const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to))
+/** Sortie du parcours : vers un business déjà actif, ou retour au parcours depuis les réglages. */
+const leaveTo = computed(() => {
+  if (route.path !== '/onboarding') return { to: '/onboarding', label: 'actions.back', business: '' }
+  // Le business en cours d'initialisation est enregistré : on peut revenir à un autre, puis le reprendre.
+  const active = state.value?.businesses.filter(b => b.status === 'active') ?? []
+  const target = active.find(b => b.id === currentId.value) ?? active[0]
+  return target ? { to: '/', label: 'onboarding.leave', business: target.id } : null
+})
 const counts = computed<Record<string, number>>(() => ({
   approvals: inbox.value?.items.filter(item => item.kind === 'approval').length ?? 0,
   insights: insights.value,
@@ -69,7 +80,9 @@ watch(requests, (value) => {
 async function loadInsights() {
   if (!currentId.value) return
   try {
-    insights.value = (await api<any[]>('/insights', { query: { status: 'new' }, silent: true })).length
+    // Seuls les conseils urgents sont signalés, et pas avant l'activation du business.
+    const list = business.value?.status === 'active' ? await api<any[]>('/insights', { query: { status: 'new' }, silent: true }) : []
+    insights.value = list.filter(insight => insight.priority === 1).length
   }
   catch { /* compteur facultatif */ }
 }
@@ -122,6 +135,8 @@ watch(() => route.fullPath, () => {
   switcher.value = false
   drawer.value = false
 })
+// Une nouvelle page s'ouvre en haut ; un simple changement de filtre ou d'onglet garde la position.
+watch(() => route.path, () => document.getElementById('main')?.scrollTo({ top: 0 }))
 
 onMounted(() => {
   let stored: string | null = null
@@ -138,7 +153,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousedown', closeOnOutside)
   document.removeEventListener('keydown', onKey)
 })
-watch(currentId, loadInsights)
+watch(() => [currentId.value, business.value?.status], loadInsights)
 useLive(['insights.', 'insight.'], loadInsights)
 useLive(['provider.', 'business.'], () => refresh())
 
@@ -156,6 +171,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
     <div v-if="drawer" class="lm-fade fixed inset-0 z-40 bg-black/40 lg:hidden" @click="drawer = false" />
 
     <aside
+      v-if="!focused"
       class="lm-glass fixed inset-y-0 start-0 z-50 flex w-64 shrink-0 flex-col border-e transition-transform duration-300 lg:static lg:z-auto lg:w-60"
       :class="drawer ? 'translate-x-0' : 'max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full'"
       style="border-color: var(--border)"
@@ -167,7 +183,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
           <p class="text-sm font-semibold">{{ state?.brand.name ?? 'Operia' }}</p>
           <p class="muted truncate text-[11px]">{{ t('app.tagline') }}</p>
         </div>
-        <button class="btn btn-ghost !p-1.5 lg:hidden" :aria-label="t('actions.close')" @click="drawer = false"><X class="size-4" /></button>
+        <button class="btn btn-ghost btn-icon lg:hidden" :aria-label="t('actions.close')" @click="drawer = false"><X class="size-4" /></button>
       </div>
 
       <div ref="switcherEl" class="relative px-3 pb-2">
@@ -195,7 +211,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
             v-for="item in group.items"
             :key="item.to"
             :to="item.to"
-            class="relative flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition"
+            class="relative flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition pointer-coarse:py-2.5"
             :class="isActive(item.to) ? 'bg-brand-500/10 font-medium text-brand-700 dark:text-brand-200' : 'hover:bg-[var(--surface-2)]'"
             :aria-current="isActive(item.to) ? 'page' : undefined"
           >
@@ -208,7 +224,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
       </nav>
 
       <div class="space-y-2 border-t p-3" style="border-color: var(--border)">
-        <NuxtLink v-if="state?.simulation" to="/settings" class="block rounded-lg bg-amber-500/15 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+        <NuxtLink v-if="state?.simulation" to="/settings?tab=models" class="block rounded-lg bg-amber-500/15 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
           <strong>{{ t('nav.simulation') }}</strong> — {{ t('nav.simulationHint') }}
         </NuxtLink>
         <div class="flex items-center justify-between">
@@ -223,36 +239,42 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- Barre du haut : recherche, activité, ce qui attend, orchestrateur -->
       <header class="lm-glass sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-5" style="border-color: var(--border)">
-        <button class="btn btn-ghost !p-2 lg:hidden" :aria-label="t('assist.menu')" :aria-expanded="drawer" @click="drawer = true"><Menu class="size-5" /></button>
+        <button v-if="!focused" class="btn btn-ghost btn-icon lg:hidden" :aria-label="t('assist.menu')" :aria-expanded="drawer" @click="drawer = true"><Menu class="size-5" /></button>
 
-        <button class="btn h-9 min-w-0 flex-1 justify-start gap-2 font-normal sm:max-w-sm" :aria-label="t('assist.palette.title')" @click="palette = true">
+        <template v-if="focused">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">O</span>
+          <span class="text-sm font-semibold">{{ state?.brand.name ?? 'Operia' }}</span>
+        </template>
+        <button v-else class="btn h-9 min-w-0 flex-1 justify-start gap-2 font-normal sm:max-w-sm" :aria-label="t('assist.palette.title')" @click="palette = true">
           <Search class="muted size-4 shrink-0" />
           <span class="muted hidden truncate sm:inline">{{ t('assist.searchPlaceholder') }}</span>
           <span class="ms-auto hidden items-center gap-1 sm:flex"><span class="kbd">{{ mod }}</span><span class="kbd">K</span></span>
         </button>
 
         <div class="ms-auto flex items-center gap-1.5 sm:gap-2">
-          <ActivityIndicator />
+          <NuxtLink v-if="focused && leaveTo" :to="leaveTo.to" class="btn h-9" @click="leaveTo.business && select(leaveTo.business)"><X class="size-4" /> {{ t(leaveTo.label) }}</NuxtLink>
+          <ActivityIndicator v-if="!focused" />
 
-          <button class="btn relative h-9 !px-2.5" :title="t('assist.waitingTitle')" :aria-label="t('assist.waiting', { n: waiting }, waiting)" @click="togglePanel('inbox')">
+          <button v-if="!focused" class="btn relative h-9 !px-2.5" :title="t('assist.waitingTitle')" :aria-label="t('assist.waiting', { n: waiting }, waiting)" @click="togglePanel('inbox')">
             <Inbox class="size-4" />
             <span class="hidden md:inline">{{ t('assist.waitingShort') }}</span>
             <span v-if="waiting" class="absolute -end-1.5 -top-1.5 min-w-5 rounded-full bg-brand-600 px-1 text-center font-mono text-[11px] leading-5 font-semibold text-white md:static md:ms-0.5 md:leading-4">{{ waiting }}</span>
           </button>
 
-          <button class="btn btn-primary h-9" :title="t('assist.orchestratorTitle', { mod })" @click="togglePanel(waiting ? 'inbox' : 'guide')">
-            <Sparkles class="size-4" />
+          <button v-if="!focused" class="btn h-9" :title="t('assist.orchestratorTitle', { mod })" @click="togglePanel(waiting ? 'inbox' : 'guide')">
+            <Sparkles class="size-4 text-brand-500" />
             <span class="hidden sm:inline">{{ t('assist.orchestrator') }}</span>
           </button>
 
-          <button class="btn btn-ghost !p-2" :aria-label="dark ? t('nav.lightTheme') : t('nav.darkTheme')" :title="dark ? t('nav.lightTheme') : t('nav.darkTheme')" @click="applyTheme(!dark)">
+          <button class="btn btn-ghost btn-icon" :aria-label="dark ? t('nav.lightTheme') : t('nav.darkTheme')" :title="dark ? t('nav.lightTheme') : t('nav.darkTheme')" @click="applyTheme(!dark)">
             <component :is="dark ? Sun : Moon" class="size-4" />
           </button>
         </div>
       </header>
 
-      <main id="main" class="min-w-0 flex-1 overflow-y-auto" tabindex="-1">
-        <div :key="route.path" class="lm-enter mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+      <main id="main" class="relative min-w-0 flex-1 overflow-y-auto" tabindex="-1">
+        <!-- Pas de « key » ici : elle monterait chaque page deux fois. L'entrée est animée par la page elle-même. -->
+        <div class="page-enter mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
           <!-- Operia vient d'être mis à jour : lien vers les nouveautés (jusqu'à ce qu'elles soient vues) -->
           <div v-if="state?.update?.updated" class="mb-5 flex flex-wrap items-center gap-2 rounded-lg bg-brand-500/10 px-4 py-2.5 text-sm" role="status">
             <span>{{ t('nav.updated', { from: state.update.updated.from, to: state.update.updated.to }) }}</span>
@@ -264,6 +286,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
     </div>
 
     <OrchestratorPanel />
+    <ConfirmDialog />
     <CommandPalette :pages="pages" @toggle-theme="applyTheme(!dark)" />
 
     <div class="pointer-events-none fixed bottom-4 left-1/2 z-[60] flex w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-stretch gap-2" aria-live="polite">

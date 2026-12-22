@@ -117,7 +117,7 @@ export default {
     notePlaceholder: 'Reply received, meeting on…, amount signed, reason for loss…',
     history: 'History',
     noHistory: 'No change yet.',
-    sources: { user: 'You', auto: 'Automatic', agent: 'Orchestrator', mcp: 'External assistant' },
+    sources: { user: 'You', auto: 'Automatic', agent: 'Orchestrator', mcp: 'External assistant', simulation: 'Simulation' },
     outcome: {
       pending: 'Result to record',
       meeting: 'Meeting obtained',
