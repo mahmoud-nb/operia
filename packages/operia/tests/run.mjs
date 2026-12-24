@@ -17,7 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SUITES = ['e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'database']
+const SUITES = ['e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'migration', 'database']
 
 const args = { suites: [], port: 4830, keep: false, db: '', target: '' }
 for (let i = 2; i < process.argv.length; i++) {
@@ -36,7 +36,7 @@ const shift = args.port - 4830
 const FAKE_REGISTRY_PORT = 4796 + shift
 const FAKE_MCP_PORT = 4797 + shift
 const FAKE_LLM_PORT = 4799 + shift
-if (!args.suites.length) args.suites = ['e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates']
+if (!args.suites.length) args.suites = ['e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'migration']
 if (args.suites.includes('database') && (!args.target || args.db)) {
   console.error('La suite « database » demande --target <adresse d’une base vide> et un serveur sur SQLite (sans --db).')
   process.exit(2)

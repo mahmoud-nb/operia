@@ -2,13 +2,15 @@
 import { Pencil, Play, Plus, Sparkles, Trash2, Zap } from 'lucide-vue-next'
 import { intlLocale, keyOf } from '~/i18n'
 
-// Règles (« hooks » : événement → action, sans LLM) et modèles de mission (« workflows »).
+// Routines (enchaînements qui reviennent), règles (« hooks » : événement → action, sans LLM)
+// et modèles de mission (« workflows »).
 const { api, currentId, toast } = useApp()
 const { t, locale } = useI18n()
 const { confirm } = useConfirm()
+const { openPanel } = useOrchestratorPanel()
 
 const route = useRoute()
-const tab = ref(String(route.query.tab ?? 'hooks'))
+const tab = ref(String(route.query.tab ?? 'routines'))
 watch(() => route.query.tab, (value) => {
   if (value) tab.value = String(value)
 })
@@ -22,6 +24,7 @@ const launching = ref<any>(null)
 const params = ref<Record<string, string>>({})
 
 const tabs = computed(() => [
+  { id: 'routines', label: t('automation.tabs.routines') },
   { id: 'hooks', label: t('automation.tabs.hooks'), count: data.value.hooks.length },
   { id: 'workflows', label: t('automation.tabs.workflows'), count: workflows.value.length },
   { id: 'log', label: t('automation.tabs.log') },
@@ -111,7 +114,11 @@ useLive(['hook.'], load, 800)
 <template>
   <div>
     <PageHeader :title="t('nav.automation')" :subtitle="t('automation.subtitle')">
-      <button v-if="tab === 'hooks'" class="btn btn-primary" @click="creating = { event: 'mission.completed', action: 'advisor.scan', workflow: workflows[0]?.id, autoApprove: false, title: '', detail: '' }"><Plus class="size-4" /> {{ t('automation.newHook') }}</button>
+      <template v-if="tab === 'routines'">
+        <button class="btn" @click="openPanel('chat', t('routines.askPrompt'))"><Sparkles class="size-4" /> {{ t('workflowEditor.describeAction') }}</button>
+        <NuxtLink to="/routines/new" class="btn btn-primary"><Plus class="size-4" /> {{ t('routines.create') }}</NuxtLink>
+      </template>
+      <button v-else-if="tab === 'hooks'" class="btn btn-primary" @click="creating = { event: 'mission.completed', action: 'advisor.scan', workflow: workflows[0]?.id, autoApprove: false, title: '', detail: '' }"><Plus class="size-4" /> {{ t('automation.newHook') }}</button>
       <template v-else-if="tab === 'workflows'">
         <button class="btn" @click="describing = { text: '', busy: false }"><Sparkles class="size-4" /> {{ t('workflowEditor.describeAction') }}</button>
         <NuxtLink to="/workflows/new" class="btn btn-primary"><Plus class="size-4" /> {{ t('workflowEditor.newWorkflow') }}</NuxtLink>
@@ -119,7 +126,9 @@ useLive(['hook.'], load, 800)
     </PageHeader>
     <Tabs v-model="tab" :tabs="tabs" />
 
-    <template v-if="tab === 'hooks'">
+    <RoutinesPanel v-if="tab === 'routines'" />
+
+    <template v-else-if="tab === 'hooks'">
       <div class="space-y-2">
         <div v-for="hook in data.hooks" :key="hook.id" class="card flex flex-wrap items-start gap-3 p-4" :class="hook.enabled ? '' : 'opacity-60'">
           <Zap class="mt-0.5 size-4 shrink-0" :class="hook.enabled ? 'text-brand-500' : 'muted'" />

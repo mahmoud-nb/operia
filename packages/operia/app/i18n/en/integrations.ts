@@ -1,8 +1,8 @@
 // Automations and connectors.
 export default {
   automation: {
-    subtitle: 'What runs without you. A rule triggers an action when something happens, or every week. A workflow is a mission plan ready to be launched again.',
-    tabs: { hooks: 'Rules', workflows: 'Workflows', log: 'Recent triggers' },
+    subtitle: 'What runs without you. A routine chains steps at a set rhythm. A rule reacts when something happens. A workflow is a mission plan ready to be launched again.',
+    tabs: { routines: 'Routines', hooks: 'Rules', workflows: 'Workflows', log: 'Recent triggers' },
     newHook: 'New rule',
     created: 'Rule created.',
     when: 'When: {event}',

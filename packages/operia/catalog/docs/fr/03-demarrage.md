@@ -19,7 +19,7 @@ Sans modèle IA configuré, Operia fonctionne en **mode simulation** : aucun tex
 
 - **Démonstration** : à la création d'un business, un commerce fictif avec un mois d'activité se crée en un clic.
 - **Votre propre business** : les agents préparent plans, emails et publications d'après votre description, vos réponses et vos objectifs. Les prospects sont inventés et signalés comme simulés.
-- **Marché simulé** : validez les éléments préparés, marquez-les comme réalisés, puis avancez d'un jour, d'une semaine ou d'un mois depuis la page *Accueil*. Des prospects répondent, refusent, hésitent ou passent commande.
+- **Marché simulé** : validez les éléments préparés, marquez-les comme réalisés, puis avancez d'un jour, d'une semaine ou d'un mois depuis le *Tableau de bord*. Des prospects répondent, refusent, hésitent ou passent commande.
 
 Avant de travailler pour de bon, *Réglages › Business › Données simulées* supprime tout ce qui a été inventé. Le temps simulé s'arrête dès qu'un modèle est configuré.
 

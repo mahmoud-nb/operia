@@ -13,7 +13,7 @@ import { fetchPage, webSearch } from './web'
 // s'affichent dans l'interface (langue de l'utilisateur).
 
 export interface Effect {
-  type: 'approval' | 'entity' | 'task' | 'mission' | 'decision' | 'insight' | 'memory' | 'question'
+  type: 'approval' | 'entity' | 'task' | 'mission' | 'decision' | 'insight' | 'memory' | 'question' | 'routine'
   id: string
   label: string
 }

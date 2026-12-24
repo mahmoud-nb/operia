@@ -1,4 +1,5 @@
 import { db } from './db'
+import { budgetBlock, checkBudget, trackCost, untrackCost } from './budget'
 import { emit } from './bus'
 import { chat, nativeWebSearch, resolveModel, resolveRef, type Resolved, type Tier } from './gateway'
 import type { Block, ChatMessage, ChatRequest, Effort, ToolDef } from './gateway/types'
@@ -63,6 +64,8 @@ export interface RunResult {
   effects: Effect[]
   toolsCalled: string[]
   cost: number
+  /** Rien n'a été lancé : le budget du mois est atteint. */
+  overBudget?: boolean
 }
 
 const RULES = `## Working rules
@@ -101,6 +104,10 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
   const agent = await db().agent.findUnique({ where: { businessId_slug: { businessId: opts.businessId, slug: opts.agentSlug } } })
   if (!agent) fail('errors.agentNotFound', { slug: opts.agentSlug })
   if (!agent.enabled) fail('errors.agentDisabled', { name: agent.name })
+
+  // Budget du mois atteint : aucun appel, et aucune ligne d'échec dans le journal.
+  const block = await budgetBlock(business.id)
+  if (block) return { runId: '', status: 'failed', output: '', error: block, effects: [], toolsCalled: [], cost: 0, overBudget: true }
 
   const purpose = opts.purpose ?? 'agent.step'
   let resolved: Resolved = (opts.modelRef ? await resolveRef(opts.modelRef, 'escalation', t('gateway.reasonEscalation')) : null)
@@ -166,6 +173,8 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
         finishedAt: new Date(),
       },
     })
+    untrackCost(run.id)
+    if (usage.cost > 0) await checkBudget(business.id)
     await emit('run.finished', { id: run.id, agent: agent.slug, agentName: agent.name, purpose, status, error, cost: usage.cost, tokens: usage.input + usage.output }, { businessId: business.id, actor: `agent:${agent.slug}` })
     return { runId: run.id, status, output, error: error || undefined, effects, toolsCalled, cost: usage.cost }
   }
@@ -289,14 +298,16 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
 
     let output = ''
     for (let iteration = 0; iteration <= maxIterations; iteration++) {
-      // Dernier tour : plus d'outils, l'agent doit conclure.
-      const closing = iteration === maxIterations
-      if (closing) messages.push({ role: 'user', content: [{ type: 'text', text: 'Iteration limit reached: conclude now with your final deliverable, without calling any tool.' }] })
+      // Dernier tour (ou budget atteint en cours de route) : plus d'outils, l'agent doit conclure.
+      const spent = usage.cost > 0 && iteration < maxIterations && Boolean(await budgetBlock(business.id))
+      const closing = iteration === maxIterations || spent
+      if (closing) messages.push({ role: 'user', content: [{ type: 'text', text: `${spent ? 'The budget is used up' : 'Iteration limit reached'}: conclude now with your final deliverable, without calling any tool.` }] })
 
       const response = await callModel({ system, messages, tools: closing ? [] : toolDefs, effort, webSearch: useNativeSearch && !closing, meta })
       usage.input += response.usage.input + response.usage.cacheRead + response.usage.cacheWrite
       usage.output += response.usage.output
       usage.cost += response.cost
+      trackCost(run.id, business.id, usage.cost)
 
       if (response.stop === 'refusal') return await finish('failed', textOf(response.content), response.note ?? t('errors.refused'))
 

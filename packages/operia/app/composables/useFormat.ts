@@ -107,6 +107,15 @@ export const STATUS_TONES: Record<string, Tone> = {
   answered: 'green',
   skipped: 'gray',
   waiting: 'amber',
+  queued: 'gray',
+}
+
+/** Couleurs d'un budget selon son état. */
+export const BUDGET_TONES: Record<string, { text: string, bar: string, badge: Tone }> = {
+  none: { text: '', bar: 'bg-brand-500', badge: 'gray' },
+  ok: { text: '', bar: 'bg-emerald-500', badge: 'green' },
+  alert: { text: 'text-amber-600 dark:text-amber-400', bar: 'bg-amber-500', badge: 'amber' },
+  reached: { text: 'text-red-600 dark:text-red-400', bar: 'bg-red-500', badge: 'red' },
 }
 
 export const statusLabel = (status: string) => trOr(`status.${keyOf(status)}`, status)

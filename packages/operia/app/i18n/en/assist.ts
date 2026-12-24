@@ -122,8 +122,12 @@ export default {
           prompts: ['Which approval is the most urgent?', 'How can I make my posts more effective?', 'Which results should I record first?'],
         },
         activity: {
-          text: 'What the agents did, what it cost, and the decisions made. Finished studies and reports can be read again in their missions.',
+          text: 'Everything the agents do, live: missions, steps, errors and events. Finished studies and reports can be read again in their missions.',
           prompts: ['What did the agents do today?', 'Has a mission failed recently?', 'Which agent works best?'],
+        },
+        journal: {
+          text: 'Each piece of work, the skill and model used, and its estimated cost: useful to understand and control spending. The decisions made are recorded here too.',
+          prompts: ['How much did the agents cost this week?', 'How can I reduce costs?', 'Which decisions have we made?'],
         },
         tasks: {
           text: 'Your work plan: what to do now, next and later, by you or by an agent.',
@@ -136,6 +140,10 @@ export default {
         advisor: {
           text: 'What I notice by analysing your business: gaps, opportunities, risks and improvements, ranked by priority.',
           prompts: ['Run a strategic review.', 'What is my biggest risk right now?', 'Which opportunity should I seize first?'],
+        },
+        reports: {
+          text: 'A clear document to hand to your client: what was done, the results and what comes next. The figures come from your activity, with nothing made up and at no cost.',
+          prompts: ['Which results should I highlight this month?', 'What have we achieved over the past month?', 'What should I suggest for next month?'],
         },
         architecture: {
           text: 'Who does what in your team: the agents by department, their skills and what connects them.',
@@ -150,7 +158,7 @@ export default {
           prompts: ['Which agent should be improved?', 'Do I need a new agent?', 'Which model suits each agent best?'],
         },
         automation: {
-          text: 'Rules that react to events and workflows that run on their own, always under your control.',
+          text: 'Routines that come back every week or month, rules that react to events, and workflows, always under your control.',
           prompts: ['What could I automate?', 'Suggest a weekly routine.', 'Which automation saves me the most time?'],
         },
         connectors: {

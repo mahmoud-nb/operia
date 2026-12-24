@@ -2,6 +2,8 @@ import type en from '../en/tracking'
 
 export default {
   journal: {
+    subtitle: 'من فعل ماذا، وبأي مهارة ونموذج، وبكم رمزاً وبأي تكلفة تقديرية. وسجل القرارات المتخذة.',
+    tabs: { runs: 'عمليات التنفيذ', costs: 'التكاليف والميزانية', decisions: 'القرارات' },
     period: 'الفترة',
     days: 'آخر {n} يوماً',
     sinceStart: 'منذ البداية',

@@ -123,8 +123,12 @@ export default {
           prompts: ['Quelle validation est la plus urgente ?', 'Comment rendre mes posts plus efficaces ?', 'Quels résultats saisir en priorité ?'],
         },
         activity: {
-          text: 'Ce que les agents ont fait, ce que cela a coûté, et les décisions prises. Les études et rapports terminés se relisent dans leurs missions.',
+          text: 'Tout ce que font les agents, en direct : missions, étapes, erreurs et événements. Les études et rapports terminés se relisent dans leurs missions.',
           prompts: ["Qu'ont fait les agents aujourd'hui ?", 'Une mission a-t-elle échoué récemment ?', 'Quel agent travaille le mieux ?'],
+        },
+        journal: {
+          text: 'Chaque travail, la compétence et le modèle utilisés, et son coût estimé : utile pour comprendre et maîtriser les dépenses. Les décisions prises y sont aussi consignées.',
+          prompts: ['Combien ont coûté les agents cette semaine ?', 'Comment réduire les coûts ?', 'Quelles décisions avons-nous prises ?'],
         },
         tasks: {
           text: 'Votre plan de travail : ce qui est à faire maintenant, ensuite et plus tard, par vous ou par un agent.',
@@ -137,6 +141,10 @@ export default {
         advisor: {
           text: "Ce que je remarque en analysant votre business : manques, opportunités, risques et améliorations, classés par priorité.",
           prompts: ['Fais une revue stratégique.', 'Quel est mon plus gros risque en ce moment ?', 'Quelle opportunité saisir en premier ?'],
+        },
+        reports: {
+          text: 'Un document clair à remettre à votre client : ce qui a été fait, les résultats et la suite. Les chiffres viennent de votre activité, sans rien inventer et sans coût.',
+          prompts: ['Quels résultats mettre en avant ce mois-ci ?', 'Qu’avons-nous accompli depuis un mois ?', 'Que proposer pour le mois prochain ?'],
         },
         architecture: {
           text: 'Qui fait quoi dans votre équipe : les agents par département, leurs compétences et ce qui les relie.',
@@ -151,7 +159,7 @@ export default {
           prompts: ['Quel agent faudrait-il améliorer ?', "Ai-je besoin d'un nouvel agent ?", 'Quel modèle convient le mieux à chaque agent ?'],
         },
         automation: {
-          text: 'Des règles qui réagissent aux événements et des modèles de mission qui se lancent seuls, toujours sous votre contrôle.',
+          text: 'Des routines qui reviennent chaque semaine ou chaque mois, des règles qui réagissent aux événements et des modèles de mission, toujours sous votre contrôle.',
           prompts: ['Que pourrais-je automatiser ?', 'Propose-moi une routine hebdomadaire.', 'Quelle automatisation me ferait gagner le plus de temps ?'],
         },
         connectors: {

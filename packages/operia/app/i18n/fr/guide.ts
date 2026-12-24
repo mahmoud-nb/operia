@@ -19,6 +19,7 @@ export default {
       },
     },
     steps: {
+      budget: { title: 'Budget du mois atteint', text: 'Les agents sont à l’arrêt pour ce business. Augmentez le budget pour reprendre, ou attendez le mois prochain.', action: 'Voir le budget' },
       onboarding: { title: 'Terminez l’initialisation de {name}', text: 'Encore quelques réponses, et vos objectifs, votre plan d’action et vos agents sont prêts.', action: 'Reprendre l’initialisation' },
       deal: { title: '{title}', text: 'Un client attend votre réponse. Acceptez, ou refusez en disant pourquoi.', action: 'Décider' },
       approval: { title: 'Relisez « {title} »', text: 'Rien ne sort sans votre accord. L’avis de l’orchestrateur vous aide à trancher.', action: 'Relire et décider' },

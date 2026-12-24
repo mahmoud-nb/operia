@@ -197,7 +197,7 @@ function openHit(hit: any) {
   }
   else if (hit.kind === 'source') tab.value = 'sources'
   else if (hit.kind === 'deliverable') navigateTo('/activity')
-  else if (hit.kind === 'decision') navigateTo('/activity?tab=decisions')
+  else if (hit.kind === 'decision') navigateTo('/journal?tab=decisions')
 }
 
 function selectNode(node: any) {

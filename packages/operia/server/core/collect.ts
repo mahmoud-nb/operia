@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { budgetBlock } from './budget'
 import { db, getSetting, setSetting } from './db'
 import { emit, onEvent } from './bus'
 import { hasRealProvider } from './gateway'
@@ -226,6 +227,9 @@ export async function collectResults(businessId: string, opts: { force?: boolean
   try {
     const { items, outcomes, indicators } = await itemsToCollect(businessId, Boolean(opts.force))
     if (!items.length) return { status: 'nothing', recorded: 0, missed: 0, sources: names }
+    // Budget atteint : ce n'est pas une tentative, la lecture se fera plus tard.
+    const block = await budgetBlock(businessId)
+    if (block) return { status: 'failed', recorded: 0, missed: items.length, sources: names, error: block }
 
     const business = await db().business.findUniqueOrThrow({ where: { id: businessId }, select: { language: true } })
     const reads = (await connectorTools(sources.map(s => s.slug))).filter(impl => impl.level === 'read')
@@ -315,7 +319,7 @@ export function scheduleCollect(businessId: string, delay = 30_000): void {
     if (maintenance()) return scheduleCollect(businessId, 60_000)
     try {
       const settings = await collectSettings()
-      if (!settings.enabled || !(await autoAllowed())) return
+      if (!settings.enabled || !(await autoAllowed()) || (await budgetBlock(businessId))) return
       await collectResults(businessId, { trigger: 'auto' })
     }
     catch (error) {

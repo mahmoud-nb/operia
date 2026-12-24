@@ -2,8 +2,8 @@ import type en from '../en/pilot'
 
 export default {
   activity: {
-    subtitle: 'ما أنجزه وكلاؤك، وكم كلّف، والقرارات المتخذة.',
-    tabs: { missions: 'المهام', runs: 'عمل الوكلاء', costs: 'التكاليف', errors: 'الأخطاء', decisions: 'القرارات', events: 'الأحداث' },
+    subtitle: 'تابع المهام الجارية، وعمل كل وكيل، والأخطاء، والسجل الكامل للأحداث.',
+    tabs: { missions: 'المهام', runs: 'عمليات التنفيذ', errors: 'الأخطاء', events: 'الأحداث' },
     all: 'الكل',
     noMission: 'لا توجد مهام',
     noMissionText: 'تبدأ المهمة بطلب إلى المنسّق أو من مسار عمل.',
@@ -11,7 +11,7 @@ export default {
     summary: 'خلاصة المنسّق',
     noError: 'لا توجد أخطاء',
     noRun: 'لا يوجد عمل بعد',
-    columns: { agent: 'الوكيل', model: 'النموذج', cost: 'التكلفة', status: 'الحالة' },
+    columns: { agent: 'الوكيل', work: 'العمل', model: 'النموذج', duration: 'المدة', cost: 'التكلفة', status: 'الحالة', when: 'متى' },
   },
   tasks: {
     subtitle: 'ما يجب فعله الآن ثم لاحقًا. أطلق بنقرة ما أُسند إلى وكيل، وعلّم ما أنجزته بنفسك.',

@@ -119,6 +119,22 @@ function rolling(facts: Facts, measure: MeasureKey, period: Period, end = new Da
   return { value: series.at(-1) ?? null, previous: series.at(-2) ?? null, series }
 }
 
+// ───────────── Chiffres d'une période (rapports) ─────────────
+
+const FIGURES = ['customers_won', 'meetings', 'prospects_found', 'prospects_contacted', 'emails_sent', 'reply_rate', 'posts_published', 'pages_published', 'interactions'] as const
+
+/** Interactions relevées sur les publications mesurées dans la fenêtre. */
+const engagement = (facts: Facts, from: Date, to: Date) => facts.outcomes
+  .filter(o => o.kind === 'publication' && o.status === 'measured' && inside(o.measuredAt, from, to))
+  .reduce((sum, o) => sum + (interactions(o.metrics) ?? 0), 0)
+
+/** Mesures sur une période, comparées à une période antérieure (null : pas de comparaison). */
+export async function periodFigures(businessId: string, period: { from: Date, to: Date }, before: { from: Date, to: Date } | null): Promise<{ id: string, format: Format, value: number | null, previous: number | null }[]> {
+  const facts = await loadFacts(businessId)
+  const measure = (id: (typeof FIGURES)[number], { from, to }: { from: Date, to: Date }) => (id === 'interactions' ? engagement(facts, from, to) : compute(facts, id, from, to))
+  return FIGURES.map(id => ({ id, format: id === 'interactions' ? 'count' : formatOf(id), value: measure(id, period), previous: before ? measure(id, before) : null }))
+}
+
 // ───────────── Activité semaine par semaine ─────────────
 
 const WEEKS = 8
@@ -132,12 +148,9 @@ export async function weeklyTrends(businessId: string) {
     const to = new Date(now - (WEEKS - 1 - i) * 7 * DAY)
     return { from: new Date(to.getTime() - 7 * DAY), to }
   })
-  const engagement = (from: Date, to: Date) => facts.outcomes
-    .filter(o => o.kind === 'publication' && o.status === 'measured' && inside(o.measuredAt, from, to))
-    .reduce((sum, o) => sum + (interactions(o.metrics) ?? 0), 0)
   return {
     weeks: weeks.map(({ from, to }) => ({ from: from.toISOString(), to: to.toISOString() })),
-    series: TRENDS.map(id => ({ id, values: weeks.map(({ from, to }) => (id === 'interactions' ? engagement(from, to) : compute(facts, id, from, to) ?? 0)) })),
+    series: TRENDS.map(id => ({ id, values: weeks.map(({ from, to }) => (id === 'interactions' ? engagement(facts, from, to) : compute(facts, id, from, to) ?? 0)) })),
     funnel: { total: facts.prospects.length, ...facts.pipeline.reached },
   }
 }

@@ -49,11 +49,19 @@ if (!/\b(CREATE|ALTER|DROP|INSERT|PRAGMA)\b/.test(sql)) {
   process.exit(0)
 }
 
+// SQLite : Prisma recrée souvent une table entière pour y ajouter une colonne. C'est lourd
+// et risqué (tout ce qui dépend de la table est en jeu) : un ajout s'écrit en ALTER TABLE.
+const recreated = [...sql.matchAll(/DROP TABLE "(\w+)"/g)].map(m => m[1])
+
 const number = Math.max(0, ...existing.map(d => Number.parseInt(d, 10)).filter(Number.isFinite)) + 1
 const folder = `${String(number).padStart(4, '0')}_${name}`
 fs.mkdirSync(path.join(dir, folder), { recursive: true })
 fs.writeFileSync(path.join(dir, folder, 'migration.sql'), sql)
 console.log(`Migration créée : prisma/migrations/${folder}/migration.sql`)
+if (recreated.length) {
+  console.warn(`\n⚠ Cette migration recrée ${recreated.join(', ')}. Pour de simples ajouts, remplacez ce bloc par des`)
+  console.warn('  ALTER TABLE … ADD COLUMN …, puis lancez « node tests/run.mjs migration » avant d’ouvrir une vraie base.\n')
+}
 
 // Autres bases : différence entre la copie du schéma et le schéma actuel.
 const current = fs.readFileSync(SOURCE, 'utf8')

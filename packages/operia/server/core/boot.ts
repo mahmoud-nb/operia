@@ -9,6 +9,7 @@ import { DEFAULT_LOCALE, setUiLocaleCache, t } from './i18n'
 import { registerMcpExecutor } from './mcp/client'
 import { startCollector } from './collect'
 import { startOutcomes } from './outcomes'
+import { startRoutines } from './routines'
 import { startIndexer } from './search'
 import { registerSimulation } from './simulation/world'
 import { BRAND, homeDir } from './paths'
@@ -79,6 +80,8 @@ export function boot(): Promise<void> {
     await db().mission.updateMany({ where: { status: { in: ['running', 'approved'] } }, data: { status: 'failed' } })
     // Correction interrompue : la version d'origine attend de nouveau l'utilisateur.
     await db().approval.updateMany({ where: { status: 'revising' }, data: { status: 'pending', result: interrupted } })
+    // Après le tri ci-dessus : les routines reprennent d'après l'état réel de leurs missions.
+    await startRoutines()
     console.log(`[${BRAND.slug}] workspace : ${homeDir()}`)
     if (databaseConfig().dialect !== 'sqlite') console.log(`[${BRAND.slug}] base : ${maskUrl(databaseConfig())}`)
   })().catch((error) => {

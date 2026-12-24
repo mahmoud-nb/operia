@@ -1,9 +1,11 @@
-import { BookOpen, Bot, Brain, Coins, FileText, HelpCircle, History, Home, KeyRound, Languages, Lightbulb, ListChecks, MessageSquare, Network, Plug, Settings, ShieldCheck, Target, TrendingUp, Trophy, Workflow, Zap } from 'lucide-vue-next'
+import { Activity, BookOpen, Bot, Brain, Coins, FileChartColumn, FileText, HelpCircle, KeyRound, Languages, LayoutDashboard, Lightbulb, ListChecks, MessageSquare, Network, Plug, ScrollText, Settings, ShieldCheck, Target, TrendingUp, Trophy, Workflow, Zap } from 'lucide-vue-next'
 import type { Component } from 'vue'
 
 // Menu, recherche et panneau d'aide partagent cette liste : un seul nom par rubrique.
-//  - en haut, ce qui sert tous les jours ;
-//  - dans « Configuration », ce que l'on règle de temps en temps.
+//  - « Pilotage » : ce qui sert tous les jours ;
+//  - « Business » : l'entreprise, ses agents et ce qui les relie au reste ;
+//  - les réglages, en bas du menu à côté de la version ;
+//  - la documentation, dans la barre du haut à côté de la recherche.
 
 export interface NavItem {
   /** Clé du nom (nav.<id>), des mots de recherche (nav.keywords.<id>) et du guide de la page. */
@@ -14,33 +16,37 @@ export interface NavItem {
   also?: string[]
 }
 
-export const DAILY_NAV: NavItem[] = [
-  { id: 'dashboard', to: '/', icon: Home },
+export const PILOT_NAV: NavItem[] = [
+  { id: 'dashboard', to: '/', icon: LayoutDashboard },
   { id: 'chat', to: '/chat', icon: MessageSquare },
   { id: 'approvals', to: '/approvals', icon: ShieldCheck },
   { id: 'tasks', to: '/tasks', icon: ListChecks },
-  { id: 'advisor', to: '/advisor', icon: Lightbulb },
   { id: 'pipeline', to: '/pipeline', icon: Target },
+  { id: 'advisor', to: '/advisor', icon: Lightbulb },
+  { id: 'reports', to: '/reports', icon: FileChartColumn },
+]
+
+export const BUSINESS_NAV: NavItem[] = [
   { id: 'memory', to: '/memory', icon: Brain },
-]
-
-export const SETUP_NAV: NavItem[] = [
   { id: 'agents', to: '/agents', icon: Bot, also: ['/architecture'] },
-  { id: 'automation', to: '/automation', icon: Zap, also: ['/workflows'] },
+  { id: 'activity', to: '/activity', icon: Activity },
+  { id: 'automation', to: '/automation', icon: Zap, also: ['/workflows', '/routines'] },
   { id: 'connectors', to: '/connectors', icon: Plug },
-  { id: 'activity', to: '/activity', icon: History },
-  { id: 'settings', to: '/settings', icon: Settings },
+  { id: 'journal', to: '/journal', icon: ScrollText },
 ]
 
-/** Ouverte depuis le bouton « Aide » et la recherche, pas depuis le menu. */
+export const SETTINGS_NAV: NavItem = { id: 'settings', to: '/settings', icon: Settings }
 export const DOCS_NAV: NavItem = { id: 'docs', to: '/docs', icon: BookOpen }
+
+/** Toutes les pages, pour la recherche et le panneau d'aide. */
+export const ALL_NAV: NavItem[] = [...PILOT_NAV, ...BUSINESS_NAV, SETTINGS_NAV, DOCS_NAV]
 
 /** Endroits précis d'une page, proposés seulement par la recherche (nav.shortcuts.<id>). */
 export const SHORTCUTS: NavItem[] = [
   { id: 'results', to: '/approvals?tab=results', icon: TrendingUp },
   { id: 'goals', to: '/?focus=goals', icon: Trophy },
   { id: 'deliverables', to: '/activity?tab=missions', icon: FileText },
-  { id: 'costs', to: '/activity?tab=costs', icon: Coins },
+  { id: 'costs', to: '/journal?tab=costs', icon: Coins },
   { id: 'questions', to: '/memory?tab=questions', icon: HelpCircle },
   { id: 'templates', to: '/automation?tab=workflows', icon: Workflow },
   { id: 'orgchart', to: '/architecture', icon: Network },

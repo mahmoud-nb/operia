@@ -3,6 +3,7 @@ import approvals from './approvals'
 import assist from './assist'
 import business from './business'
 import chat from './chat'
+import clients from './clients'
 import common from './common'
 import dashboard from './dashboard'
 import guide from './guide'
@@ -19,6 +20,7 @@ export default {
   ...dashboard,
   ...guide,
   ...chat,
+  ...clients,
   ...approvals,
   ...pilot,
   ...business,

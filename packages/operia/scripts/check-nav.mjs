@@ -9,21 +9,21 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const jiti = createJiti(import.meta.url)
 const load = file => jiti.import(pathToFileURL(path.join(root, 'app', file)).href)
 const { matchRank } = await load('utils/match.ts')
-const { DAILY_NAV, SETUP_NAV, DOCS_NAV, SHORTCUTS } = await load('composables/useNavigation.ts')
+const { ALL_NAV, SHORTCUTS } = await load('composables/useNavigation.ts')
 
 /** Mot tapé → rubrique ou raccourci attendu parmi les trois premiers résultats. */
 const EXPECTED = {
   fr: {
-    'client': 'pipeline', 'prospects': 'pipeline', 'relancer': 'pipeline', 'pipeline': 'pipeline', 'publier': 'approvals', 'post linkedin': 'approvals', 'validations': 'approvals', 'objectif': 'goals', 'résultats': 'results', 'coût': 'costs', 'budget': 'costs', 'dépenses': 'costs',
-    'prix': 'memory', 'tarifs': 'memory', 'mes concurrents': 'memory', 'mémoire': 'memory', 'tâches': 'tasks', 'roadmap': 'tasks', 'rapport': 'deliverables', 'étude': 'deliverables', 'opportunités': 'advisor', 'clé api': 'models', 'langue': 'language', 'automatiser': 'automation', 'workflow': 'templates',
-    'organigramme': 'orgchart', 'agent studio': 'agents', 'compétences': 'agents', 'gmail': 'connectors', 'journal': 'activity', 'erreurs': 'activity', 'aide': 'docs', 'poser une question': 'chat', 'sauvegarde': 'settings',
+    'historique': 'journal', 'journal d\'activités': 'journal', 'centre d\'activité': 'activity', 'missions': 'activity', 'décisions': 'journal', 'tableau de bord': 'dashboard', 'accueil': 'dashboard', 'orchestrateur': 'chat', 'demander': 'chat', 'documentation': 'docs', 'client': 'pipeline', 'prospects': 'pipeline', 'relancer': 'pipeline', 'pipeline': 'pipeline', 'publier': 'approvals', 'post linkedin': 'approvals', 'validations': 'approvals', 'objectif': 'goals', 'résultats': 'results', 'coût': 'costs', 'budget': 'costs', 'dépenses': 'costs',
+    'prix': 'memory', 'tarifs': 'memory', 'mes concurrents': 'memory', 'mémoire': 'memory', 'tâches': 'tasks', 'roadmap': 'tasks', 'rapport': 'reports', 'rapport client': 'reports', 'pdf': 'reports', 'bilan': 'reports', 'étude': 'deliverables', 'opportunités': 'advisor', 'clé api': 'models', 'langue': 'language', 'automatiser': 'automation', 'routine': 'automation', 'chaque semaine': 'automation', 'workflow': 'templates',
+    'organigramme': 'orgchart', 'agent studio': 'agents', 'compétences': 'agents', 'gmail': 'connectors', 'journal': 'journal', 'erreurs': 'activity', 'aide': 'docs', 'poser une question': 'chat', 'sauvegarde': 'settings',
   },
   en: {
-    'client': 'pipeline', 'leads': 'pipeline', 'follow up': 'pipeline', 'pipeline': 'pipeline', 'publish': 'approvals', 'approvals': 'approvals', 'goals': 'goals', 'results': 'results', 'cost': 'costs', 'budget': 'costs', 'spending': 'costs', 'price': 'memory', 'my competitors': 'memory', 'memory': 'memory',
-    'tasks': 'tasks', 'roadmap': 'tasks', 'report': 'deliverables', 'opportunities': 'advisor', 'api key': 'models', 'language': 'language', 'automate': 'automation', 'workflow': 'templates', 'agent studio': 'agents', 'skills': 'agents', 'gmail': 'connectors', 'activity log': 'activity', 'errors': 'activity', 'help': 'docs', 'backup': 'settings',
+    'history': 'journal', 'activity centre': 'activity', 'decisions': 'journal', 'dashboard': 'dashboard', 'home': 'dashboard', 'orchestrator': 'chat', 'ask': 'chat', 'customers': 'pipeline', 'client': 'pipeline', 'leads': 'pipeline', 'follow up': 'pipeline', 'pipeline': 'pipeline', 'publish': 'approvals', 'approvals': 'approvals', 'goals': 'goals', 'results': 'results', 'cost': 'costs', 'budget': 'costs', 'spending': 'costs', 'price': 'memory', 'my competitors': 'memory', 'memory': 'memory',
+    'tasks': 'tasks', 'roadmap': 'tasks', 'report': 'reports', 'pdf': 'reports', 'study': 'deliverables', 'opportunities': 'advisor', 'api key': 'models', 'language': 'language', 'automate': 'automation', 'routine': 'automation', 'every week': 'automation', 'workflow': 'templates', 'agent studio': 'agents', 'skills': 'agents', 'gmail': 'connectors', 'activity log': 'journal', 'errors': 'activity', 'help': 'docs', 'backup': 'settings',
   },
   ar: {
-    'عميل': 'pipeline', 'مبيعات': 'pipeline', 'نشر': 'approvals', 'منشور': 'approvals', 'هدف': 'goals', 'نتائج': 'results', 'تكلفة': 'costs', 'ميزانية': 'costs', 'سعر': 'memory', 'المنافسون': 'memory', 'الذاكرة': 'memory', 'مهام': 'tasks', 'خارطة الطريق': 'tasks', 'تقرير': 'deliverables', 'فرصة': 'advisor', 'مفتاح': 'models', 'لغة': 'language', 'قاعدة': 'automation', 'وكيل': 'agents', 'مساعدة': 'docs',
+    'سجل النشاط': 'journal', 'مركز النشاط': 'activity', 'لوحة القيادة': 'dashboard', 'الرئيسية': 'dashboard', 'المنسّق': 'chat', 'العملاء': 'pipeline', 'عميل': 'pipeline', 'مبيعات': 'pipeline', 'نشر': 'approvals', 'منشور': 'approvals', 'هدف': 'goals', 'نتائج': 'results', 'تكلفة': 'costs', 'ميزانية': 'costs', 'سعر': 'memory', 'المنافسون': 'memory', 'الذاكرة': 'memory', 'مهام': 'tasks', 'خارطة الطريق': 'tasks', 'تقرير': 'reports', 'دراسة': 'deliverables', 'فرصة': 'advisor', 'مفتاح': 'models', 'لغة': 'language', 'قاعدة': 'automation', 'إجراء دوري': 'automation', 'وكيل': 'agents', 'مساعدة': 'docs',
   },
 }
 /** Demandes complètes : elles vont à l'orchestrateur, pas à une page. */
@@ -38,7 +38,7 @@ for (const [locale, cases] of Object.entries(EXPECTED)) {
   const messages = await load(`i18n/${locale}/index.ts`)
   const { nav } = messages.default ?? messages
   const entries = [
-    ...[...DAILY_NAV, ...SETUP_NAV, DOCS_NAV].map(({ id }) => ({ id, label: nav[id], keywords: nav.keywords[id] })),
+    ...ALL_NAV.map(({ id }) => ({ id, label: nav[id], keywords: nav.keywords[id] })),
     ...SHORTCUTS.map(({ id }) => ({ id, ...nav.shortcuts[id] })),
   ]
   const missing = entries.filter(entry => !entry.label || !entry.keywords).map(entry => entry.id)

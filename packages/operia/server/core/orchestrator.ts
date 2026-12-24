@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { getWorkflow, listWorkflows, normalize, paramConditionMet, validate, type WorkflowView } from './workflows'
+import { budgetBlock } from './budget'
 import { db } from './db'
 import { emit } from './bus'
 import type { ChatMessage } from './gateway/types'
@@ -28,7 +29,12 @@ async function languageOf(businessId: string): Promise<string> {
 }
 
 const slugify = (value: string) => value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
-const tool = <T extends z.ZodType>(def: ToolImpl<T>) => def as unknown as ToolImpl
+export const tool = <T extends z.ZodType>(def: ToolImpl<T>) => def as unknown as ToolImpl
+
+// Points d'extension des routines (routines.ts dépend de ce module, pas l'inverse) :
+// ce que les agents d'une mission doivent savoir en plus, et les outils de la conversation.
+export const missionContexts: ((missionId: string) => Promise<string>)[] = []
+export const turnTools: (() => ToolImpl)[] = []
 
 // ───────────── Missions ─────────────
 
@@ -104,18 +110,13 @@ export async function createMission(
   return mission
 }
 
-function render(template: string, params: Record<string, string>): string {
+/** Remplace les {{paramètres}} d'un texte. */
+export function fillTemplate(template: string, params: Record<string, string>): string {
   return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, key) => params[key] ?? '').replace(/[ \t]+\n/g, '\n').trim()
 }
 
-/** Instancie un workflow du catalogue : plan type, sans appel LLM. */
-export async function proposeFromWorkflow(
-  businessId: string,
-  workflowId: string,
-  params: Record<string, string> = {},
-  opts: { conversationId?: string | null, autoApprove?: boolean } = {},
-) {
-  const language = await languageOf(businessId)
+/** Étapes d'un modèle de mission, avec ses paramètres et les agents actifs du business. */
+export async function workflowPlan(businessId: string, workflowId: string, params: Record<string, string>) {
   const workflow = await getWorkflow(businessId, workflowId)
   if (!workflow) fail('orchestrator.unknownWorkflow', { workflow: workflowId })
   if (!workflow.enabled) fail('workflows.hidden', { title: workflow.title })
@@ -129,24 +130,35 @@ export async function proposeFromWorkflow(
     .filter(step => agents.some(a => a.slug === step.agent))
     .filter((step) => {
       if (step.when?.type !== 'param' || paramConditionMet(step.when, params)) return true
-      skipped.push(render(step.title, params) || step.title)
+      skipped.push(fillTemplate(step.title, params) || step.title)
       return false
     })
     .map(step => ({
-      title: render(step.title, params),
+      title: fillTemplate(step.title, params),
       agent: step.agent,
       skill: step.skill,
-      task: render(step.task, params),
-      expected: step.expected ? render(step.expected, params) : '',
+      task: fillTemplate(step.task, params),
+      expected: step.expected ? fillTemplate(step.expected, params) : '',
       why: step.why,
       gate: step.gate,
-      condition: step.when?.type === 'result' ? render(step.when.text, params) : '',
+      condition: step.when?.type === 'result' ? fillTemplate(step.when.text, params) : '',
     }))
   if (!steps.length) fail(skipped.length ? 'workflows.allSkipped' : 'orchestrator.noWorkflowAgent')
+  return { workflow, steps, skipped }
+}
 
+/** Instancie un workflow du catalogue : plan type, sans appel LLM. */
+export async function proposeFromWorkflow(
+  businessId: string,
+  workflowId: string,
+  params: Record<string, string> = {},
+  opts: { conversationId?: string | null, autoApprove?: boolean } = {},
+) {
+  const language = await languageOf(businessId)
+  const { workflow, steps, skipped } = await workflowPlan(businessId, workflowId, params)
   const mission = await createMission(businessId, {
-    title: render(workflow.title, params) || workflow.title,
-    objective: render(workflow.objective, params),
+    title: fillTemplate(workflow.title, params) || workflow.title,
+    objective: fillTemplate(workflow.objective, params),
     rationale: [
       tl(language, 'orchestrator.workflowRationale', { title: workflow.title }),
       skipped.length ? tl(language, 'orchestrator.stepsLeftOut', { steps: skipped.join(', ') }) : '',
@@ -191,9 +203,15 @@ function enqueue(businessId: string, job: () => Promise<void>): void {
 
 export async function approveMission(missionId: string) {
   const mission = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
-  if (!['proposed', 'failed'].includes(mission.status)) fail('orchestrator.cannotStart')
+  // En pause à cause du budget : reprise là où elle s'était arrêtée.
+  const paused = mission.status === 'waiting' && !(await pendingCheckpoint(missionId))
+  if (!paused && !['proposed', 'failed'].includes(mission.status)) fail('orchestrator.cannotStart')
+  if (paused) {
+    const block = await budgetBlock(mission.businessId)
+    if (block) throw new Error(block)
+  }
   await db().mission.update({ where: { id: missionId }, data: { status: 'approved' } })
-  await emit('mission.approved', { id: missionId, title: mission.title }, { businessId: mission.businessId, actor: 'user' })
+  await emit(paused ? 'mission.resumed' : 'mission.approved', { id: missionId, title: mission.title }, { businessId: mission.businessId, actor: 'user' })
   enqueue(mission.businessId, () => executeMission(missionId))
   return mission
 }
@@ -394,7 +412,7 @@ async function checkpointNotes(missionId: string): Promise<string[]> {
 }
 
 /** Exécution d'une étape : consigne, contexte de la mission et livrables des étapes précédentes. */
-function stepOptions(businessId: string, mission: MissionRow, task: TaskRow, outputs: Output[], guidance: string[] = []): RunOptions {
+function stepOptions(businessId: string, mission: MissionRow, task: TaskRow, outputs: Output[], guidance: string[] = [], background = ''): RunOptions {
   const previous = previousResults(outputs)
   return {
     businessId,
@@ -408,7 +426,7 @@ function stepOptions(businessId: string, mission: MissionRow, task: TaskRow, out
       task.expected && `Expected result: ${task.expected}`,
       guidance.length && `## Instructions from the user\nGiven after reviewing the progress of the mission; follow them:\n${guidance.map(note => `- ${note}`).join('\n')}`,
     ].filter(Boolean).join('\n\n'),
-    context: [`Mission: ${mission.title}`, `Objective: ${mission.objective}`, previous && `Results of the previous steps:\n\n${previous}`].filter(Boolean).join('\n'),
+    context: [`Mission: ${mission.title}`, `Objective: ${mission.objective}`, background, previous && `Results of the previous steps:\n\n${previous}`].filter(Boolean).join('\n'),
     skillSlug: task.skillSlug || undefined,
     missionId: mission.id,
     taskId: task.id,
@@ -464,6 +482,14 @@ async function escalateWeakSteps(business: { id: string, code: string, language:
 
 type BusinessRow = { id: string, code: string, language: string }
 
+/** Budget du mois atteint : la mission attend, avec tout ce qui est déjà fait. */
+async function pauseForBudget(business: BusinessRow, mission: MissionRow, task: TaskRow, reason: string): Promise<void> {
+  await db().task.update({ where: { id: task.id }, data: { status: 'todo' } })
+  await db().mission.update({ where: { id: mission.id }, data: { status: 'waiting' } })
+  await announce(business.id, mission.conversationId, 'notice', tl(business.language, 'orchestrator.budgetPaused', { mission: mission.title, step: task.title }), { missionId: mission.id })
+  await emit('mission.paused', { id: mission.id, title: mission.title, step: task.title, reason }, { businessId: business.id, actor: 'orchestrator' })
+}
+
 /**
  * Pause avant une étape. Renvoie vrai si l'utilisateur a déjà validé la suite ; sinon
  * crée le point de validation (avec les livrables obtenus), met la mission en attente
@@ -472,6 +498,7 @@ type BusinessRow = { id: string, code: string, language: string }
 async function passGate(business: BusinessRow, mission: MissionRow, task: TaskRow, index: number, outputs: Output[]): Promise<boolean> {
   const checkpoint = await db().approval.findFirst({ where: { missionId: mission.id, taskId: task.id, type: 'checkpoint' }, orderBy: { createdAt: 'desc' } })
   if (checkpoint && ['approved', 'executed'].includes(checkpoint.status)) return true
+  let waiting = ''
   if (checkpoint?.status !== 'pending') {
     const lang = business.language
     // Le titre de l'étape sert d'en-tête, sauf si le livrable commence déjà par lui.
@@ -490,10 +517,12 @@ async function passGate(business: BusinessRow, mission: MissionRow, task: TaskRo
       taskId: task.id,
     })
     await announce(business.id, mission.conversationId, 'notice', tl(lang, 'orchestrator.waiting', { mission: mission.title, step: task.title }), { missionId: mission.id, approvalId: approval.id })
-    await emit('mission.waiting', { id: mission.id, title: mission.title, step: task.title, approvalId: approval.id }, { businessId: business.id, actor: 'orchestrator' })
+    waiting = approval.id
   }
   await db().task.update({ where: { id: task.id }, data: { status: 'waiting' } })
   await db().mission.update({ where: { id: mission.id }, data: { status: 'waiting' } })
+  // Une fois l'état écrit : ceux qui réagissent à la pause relisent la mission en base.
+  if (waiting) await emit('mission.waiting', { id: mission.id, title: mission.title, step: task.title, approvalId: waiting }, { businessId: business.id, actor: 'orchestrator' })
   await emit('mission.updated', { id: mission.id }, { businessId: business.id, actor: 'orchestrator' })
   return false
 }
@@ -546,6 +575,7 @@ async function executeMission(missionId: string): Promise<void> {
   await emit('mission.started', { id: missionId, title: mission.title }, { businessId: business.id, actor: 'orchestrator' })
 
   const tasks = await db().task.findMany({ where: { missionId }, orderBy: { order: 'asc' } })
+  const background = (await Promise.all(missionContexts.map(context => context(missionId)))).filter(Boolean).join('\n\n')
   const outputs: Output[] = tasks.filter(t => t.status === 'done').map(t => ({ title: t.title, agent: t.agentSlug, output: t.output }))
 
   for (const [index, task] of tasks.entries()) {
@@ -553,6 +583,9 @@ async function executeMission(missionId: string): Promise<void> {
     // L'utilisateur peut annuler pendant l'exécution.
     const current = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
     if (current.status === 'cancelled') return
+
+    const block = await budgetBlock(business.id)
+    if (block) return pauseForBudget(business, mission, task, block)
 
     // Pause avant l'étape : la mission attend la validation de l'utilisateur.
     if (task.gate && index > 0 && !(await passGate(business, mission, task, index, outputs))) return
@@ -573,8 +606,10 @@ async function executeMission(missionId: string): Promise<void> {
     await db().task.update({ where: { id: task.id }, data: { status: 'in_progress' } })
     await emit('task.started', { id: task.id, title: task.title, agent: task.agentSlug, missionId }, { businessId: business.id, actor: `agent:${task.agentSlug}` })
 
-    const result = await runAgent(stepOptions(business.id, mission, task, outputs, await checkpointNotes(missionId)))
+    const result = await runAgent(stepOptions(business.id, mission, task, outputs, await checkpointNotes(missionId), background))
       .catch((error: any) => ({ status: 'failed' as const, output: '', error: error?.message ?? String(error), effects: [], toolsCalled: [], runId: '', cost: 0 }))
+
+    if ('overBudget' in result && result.overBudget) return pauseForBudget(business, mission, task, result.error ?? '')
 
     if (result.status === 'failed') {
       await db().task.update({ where: { id: task.id }, data: { status: 'failed', output: tl(lang, 'orchestrator.stepFailed', { error: result.error ?? '' }) } })
@@ -709,7 +744,7 @@ async function orchestratorTurn(businessId: string, conversationId: string, mess
       history,
       conversationId,
       systemExtra: await situation(businessId, language),
-      extraTools: [missionProposeTool(conversationId), workflowProposeTool(conversationId), questionAskTool(), businessUpdateTool(), prospectStageTool(), indicatorRecordTool()],
+      extraTools: [missionProposeTool(conversationId), workflowProposeTool(conversationId), questionAskTool(), businessUpdateTool(), prospectStageTool(), indicatorRecordTool(), ...turnTools.map(build => build())],
       effort: 'medium',
       meta: { agents },
     })

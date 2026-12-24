@@ -12,6 +12,7 @@ Operia is the operating system for your business: an orchestrator that understan
 | **Agents** | Specialists by trade, grouped into six departments. |
 | **Skills** | Reusable know-how: procedure, quality criteria, expected format. |
 | **Connectors** | External services, in a central catalogue built on MCP. |
+| **Routines** | Chains of steps that come back every week or every month, for one business or for all of them. |
 | **Rules** | Automations without AI (“hooks”): an event triggers an action. |
 | **Memory** | Your company's knowledge: Markdown documents and an entity graph. |
 | **Governance** | Permissions by level and human approval of external actions. |
@@ -29,19 +30,24 @@ Operia is the operating system for your business: an orchestrator that understan
 
 | You want to… | Open |
 |---|---|
-| See where your business stands, follow your goals | **Home** |
-| Hand over some work, ask a question | **Ask** |
+| See where your business stands, follow your goals | **Dashboard** |
+| Hand over some work, ask a question | **Orchestrator** |
 | Review, approve, publish, note the results | **Approve and publish** |
 | Know what to do now and next | **Action plan** |
 | Discover an opportunity or something to fix | **Advice** |
-| Follow your prospects and get back to them | **Customers** |
+| Follow your prospects and get back to them | **Sales pipeline** |
 | Correct what Operia knows about you: offer, prices, competitors | **My business** |
-| Set up agents, automations and connectors, or see the history and costs | **Setup** |
+| Set up the agents and what links them to your tools | **Agent team**, **Automations**, **Connectors** |
+| Show a client what has been done, export a PDF | **Reports** |
+| Make work come back every week or month | **Automations** › Routines |
+| Follow the missions, find finished work, see an error | **Activity centre** |
+| Know who did what and at what cost, set a budget, record a decision | **Activity log** |
+| Choose the language, the AI models and their keys | **Settings**, at the bottom of the menu |
 
 - A **blue number** counts what is waiting for an answer from you. Together they add up to the number on the **To do** button.
 - A **grey number** counts what you can look at whenever you like: open tasks and advice.
 - **Search** (Ctrl K, or ⌘ K on Mac) understands everyday words: “price”, “publish”, “results”, “budget”…
-- The **Help** button explains the open page and leads to this documentation.
+- The **Help** button explains the open page and leads to this documentation, which the book icon next to the search also opens.
 
 ## Searching the memory
 
@@ -71,9 +77,9 @@ You can still pin a model to a tier, or set one on an agent. Two options make th
 
 ## Goals and indicators
 
-The home page follows the business goals and indicators **without manual updates** for everything Operia sees itself: customers won, prospects found, qualified or contacted, meetings, emails sent, posts published, email reply rate, engagement per post, closing rate. These measures come from the follow-up of prospects and from the results you record.
+The dashboard follows the business goals and indicators **without manual updates** for everything Operia sees itself: customers won, prospects found, qualified or contacted, meetings, emails sent, posts published, email reply rate, engagement per post, closing rate. These measures come from the follow-up of prospects and from the results you record.
 
-- An **indicator** is either measured automatically (over the last 7, 30 or 90 days, compared with the previous period) or **entered**: revenue, MRR, average order value… You enter it on the *Home* page, give it to the orchestrator in the conversation ("Revenue for November: 12,400"), or let an assistant connected through MCP record it.
+- An **indicator** is either measured automatically (over the last 7, 30 or 90 days, compared with the previous period) or **entered**: revenue, MRR, average order value… You enter it on the *Dashboard*, give it to the orchestrator in the conversation ("Revenue for November: 12,400"), or let an assistant connected through MCP record it.
 - A **goal** is linked to a measure or an indicator, with a numeric target and a due date. Operia proposes the link from the wording of the goal; you confirm or change it. Progress updates on its own, a mark shows the expected pace, and the advice warns you when a goal falls behind, with the action that feeds it (finding prospects, a content week, the pipeline).
 - When a goal is achieved, the `goal.achieved` event can trigger an automation.
 

@@ -459,6 +459,12 @@ export async function migrateSqlite(file: string): Promise<string[]> {
     const pending = migrations.filter(m => !done.has(m.name))
     // Base existante qui va changer de structure (nouvelle version d'Operia) : copie de sécurité.
     if (pending.length && done.size) lastBackup = backupSqlite(sqlite, file, pending[0]!.name)
+    // Recréer une table (seule façon de modifier certaines colonnes en SQLite) la supprime
+    // d'abord : clés étrangères actives, tout ce qui en dépend partirait en cascade. Ce réglage
+    // est sans effet dans une transaction : il se fait ici, avant, et se vérifie à la fin.
+    sqlite.exec('PRAGMA foreign_keys = OFF')
+    const orphans = () => sqlite.prepare('PRAGMA foreign_key_check').all().length
+    const before = pending.length ? orphans() : 0
     for (const { name, sql } of migrations) {
       if (done.has(name)) continue
       const checksum = crypto.createHash('sha256').update(sql).digest('hex')
@@ -466,6 +472,7 @@ export async function migrateSqlite(file: string): Promise<string[]> {
       sqlite.exec('BEGIN')
       try {
         sqlite.exec(sql)
+        if (orphans() > before) throw new Error('foreign key check failed')
         sqlite
           .prepare('INSERT INTO "_prisma_migrations" (id, checksum, finished_at, migration_name, applied_steps_count) VALUES (?, ?, ?, ?, 1)')
           .run(crypto.randomUUID(), checksum, Date.now(), name)

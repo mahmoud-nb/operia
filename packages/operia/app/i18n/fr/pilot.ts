@@ -2,8 +2,8 @@ import type en from '../en/pilot'
 
 export default {
   activity: {
-    subtitle: 'Ce que vos agents ont fait, ce que cela a coûté et les décisions prises.',
-    tabs: { missions: 'Missions', runs: 'Travail des agents', costs: 'Coûts', errors: 'Erreurs', decisions: 'Décisions', events: 'Événements' },
+    subtitle: "Suivez les missions en cours, le travail de chaque agent, les erreurs et l'historique complet des événements.",
+    tabs: { missions: 'Missions', runs: 'Exécutions', errors: 'Erreurs', events: 'Événements' },
     all: 'Toutes',
     noMission: 'Aucune mission',
     noMissionText: "Une mission commence par une demande à l'orchestrateur ou par un modèle de mission.",
@@ -11,7 +11,7 @@ export default {
     summary: "Synthèse de l'orchestrateur",
     noError: 'Aucune erreur',
     noRun: "Aucun travail pour l'instant",
-    columns: { agent: 'Agent', model: 'Modèle', cost: 'Coût', status: 'État' },
+    columns: { agent: 'Agent', work: 'Travail', model: 'Modèle', duration: 'Durée', cost: 'Coût', status: 'État', when: 'Quand' },
   },
   tasks: {
     subtitle: "Ce qui est à faire maintenant, ensuite et plus tard. Lancez d'un clic ce qui est confié à un agent ; cochez ce que vous avez fait vous-même.",

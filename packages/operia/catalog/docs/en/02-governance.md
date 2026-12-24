@@ -30,7 +30,7 @@ These facts close the loop: they appear in the context of every agent ("what wor
 
 ## Following customers and prospects
 
-The *Customers* page follows each prospect through five stages: **New → Contacted → In discussion → Customer**, or **Lost**. Facts move them forward on their own: a contact email marked as done moves the prospect to *Contacted*; a positive reply or a meeting entered in *Approve and publish › Results* moves it to *In discussion*. Signing a deal or giving up stays your decision: move the card, or tell the orchestrator ("Example Ltd signed"). Every change is kept with its source (you, automatic, orchestrator, external assistant).
+The *Sales pipeline* page follows each prospect through five stages: **New → Contacted → In discussion → Customer**, or **Lost**. Facts move them forward on their own: a contact email marked as done moves the prospect to *Contacted*; a positive reply or a meeting entered in *Approve and publish › Results* moves it to *In discussion*. Signing a deal or giving up stays your decision: move the card, or tell the orchestrator ("Example Ltd signed"). Every change is kept with its source (you, automatic, orchestrator, external assistant).
 
 The page shows the reply and closing rates, the conversion funnel and, for each prospect, the recommended next step (first contact, follow-up, meeting, onboarding). The advice reminds you of prospects to follow up after two weeks without news, and of qualified prospects never contacted.
 

@@ -30,7 +30,7 @@ Ces faits bouclent la boucle : ils figurent dans le contexte de chaque agent («
 
 ## Le suivi des clients et des prospects
 
-La page *Clients* suit chaque prospect en cinq étapes : **Nouveau → Contacté → En discussion → Client**, ou **Perdu**. Les faits les font avancer seuls : un email de prise de contact marqué comme réalisé fait passer le prospect à *Contacté* ; une réponse positive ou un rendez-vous saisis dans *Valider et publier › Résultats* le font passer *En discussion*. Signer une affaire ou abandonner reste votre décision : déplacez la carte, ou dites-le à l'orchestrateur (« Exemple SA a signé »). Chaque changement est conservé avec sa source (vous, automatique, orchestrateur, assistant externe).
+La page *Pipeline commercial* suit chaque prospect en cinq étapes : **Nouveau → Contacté → En discussion → Client**, ou **Perdu**. Les faits les font avancer seuls : un email de prise de contact marqué comme réalisé fait passer le prospect à *Contacté* ; une réponse positive ou un rendez-vous saisis dans *Valider et publier › Résultats* le font passer *En discussion*. Signer une affaire ou abandonner reste votre décision : déplacez la carte, ou dites-le à l'orchestrateur (« Exemple SA a signé »). Chaque changement est conservé avec sa source (vous, automatique, orchestrateur, assistant externe).
 
 La page affiche les taux de réponse et de signature, l'entonnoir de conversion et, pour chaque prospect, la prochaine étape conseillée (prise de contact, relance, rendez-vous, accueil). Les conseils rappellent les prospects à relancer après deux semaines sans nouvelles, et les prospects qualifiés jamais contactés.
 

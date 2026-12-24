@@ -61,7 +61,7 @@ const advice = computed(() => (plan.value?.hints ?? []).filter((h: any) => h.id 
 
 const HINT_ACTIONS: Record<string, { label: string, run: () => void }> = {
   missingPrices: { label: 'compare', run: () => emit('openTab', 'compare') },
-  rateToRefine: { label: 'activity', run: () => navigateTo('/activity?tab=runs') },
+  rateToRefine: { label: 'activity', run: () => navigateTo('/journal?tab=runs') },
   economyQuality: { label: 'compare', run: () => emit('openTab', 'compare') },
 }
 

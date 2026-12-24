@@ -14,6 +14,10 @@ export default {
     weekWork: 'Travaux réalisés sur 7 jours',
     activeAgents: 'Aucun agent actif | 1 agent actif | {n} agents actifs',
     weekCost: 'Coût estimé sur 7 jours',
+    monthBudget: 'Budget du mois',
+    budgetOf: 'sur {limit}',
+    budgetReached: 'Atteint : les agents sont à l’arrêt',
+    budgetOver: 'Dépassé : les agents continuent',
     weekRuns: 'Aucune exécution · {tokens} tokens | 1 exécution · {tokens} tokens | {n} exécutions · {tokens} tokens',
     plan: {
       title: 'Plan de travail',

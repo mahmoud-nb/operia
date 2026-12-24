@@ -79,6 +79,10 @@ function feedLink(event: any): string {
   if (type.startsWith('outcome.')) return '/approvals?tab=results'
   if (type.startsWith('prospect.')) return `/pipeline?prospect=${payload.id}`
   if (type === 'knowledge.extracted') return '/memory'
+  if (type.startsWith('decision.')) return '/journal?tab=decisions'
+  if (type.startsWith('budget.')) return '/journal?tab=costs'
+  if (type.startsWith('routine.')) return '/automation?tab=routines'
+  if (type === 'report.created') return `/reports/${payload.id}`
   return '/activity'
 }
 const feedText = (event: any) => {
@@ -106,7 +110,7 @@ onMounted(async () => {
   showFocus()
 })
 watch(currentId, load)
-useLive(['mission.', 'task.', 'approval.', 'insights.', 'memory.', 'entity.', 'business.', 'roadmap.', 'question.', 'kpi.', 'goal.', 'prospect.', 'outcome.', 'simulation.'], load, 600)
+useLive(['mission.', 'task.', 'approval.', 'insights.', 'memory.', 'entity.', 'business.', 'roadmap.', 'question.', 'kpi.', 'goal.', 'prospect.', 'outcome.', 'simulation.', 'budget.'], load, 600)
 
 const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 ? 'text-amber-500' : 'text-red-500')
 </script>
@@ -142,7 +146,15 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
         <p class="mt-1 text-2xl font-semibold">{{ data.week.runs }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.activeAgents', { n: data.counts.agents }, data.counts.agents) }}</p>
       </NuxtLink>
-      <NuxtLink v-else to="/activity?tab=costs" class="card lm-spotlight lm-lift p-4">
+      <NuxtLink v-else-if="data.budget.limit" to="/journal?tab=costs" class="card lm-spotlight lm-lift p-4">
+        <p class="muted text-xs">{{ t('dashboard.monthBudget') }}</p>
+        <p class="mt-1 text-2xl font-semibold" :class="BUDGET_TONES[data.budget.state]?.text">{{ formatCost(data.budget.spent) }} <span class="muted text-sm font-normal">{{ t('dashboard.budgetOf', { limit: formatCost(data.budget.limit) }) }}</span></p>
+        <p v-if="data.budget.state === 'reached'" class="mt-2 text-xs" :class="BUDGET_TONES.reached!.text">{{ t(data.budget.blocked ? 'dashboard.budgetReached' : 'dashboard.budgetOver') }}</p>
+        <div v-else class="mt-3 h-1.5 overflow-hidden rounded-full" style="background: var(--surface-2)">
+          <div class="h-full rounded-full" :class="BUDGET_TONES[data.budget.state]?.bar" :style="{ width: `${Math.min(100, data.budget.ratio * 100)}%` }" />
+        </div>
+      </NuxtLink>
+      <NuxtLink v-else to="/journal?tab=costs" class="card lm-spotlight lm-lift p-4">
         <p class="muted text-xs">{{ t('dashboard.weekCost') }}</p>
         <p class="mt-1 text-2xl font-semibold">{{ formatCost(data.week.cost) }}</p>
         <p class="muted mt-2 text-xs">{{ t('dashboard.weekRuns', { n: data.week.runs, tokens: formatTokens(data.week.tokens) }, data.week.runs) }}</p>

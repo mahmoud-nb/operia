@@ -36,6 +36,23 @@ A workflow is a standard mission plan, instantiated **without calling the model*
 
 A catalogue workflow you change becomes your own version, with the same identifier: the automations that launch it keep working, and you can go back to the catalogue version at any time. You can also duplicate a workflow, hide it (it is no longer proposed or launched) or delete the ones you created.
 
+## Routines
+
+A routine chains several steps at a set rhythm: on demand, every day, every week or every month. Start from a template (content of the week, prospecting, follow-ups, competitor watch, client report of the month), compose your own in *Automations › Routines*, or ask the orchestrator: “Every Monday, find a topical subject and write two posts”.
+
+| Step | What happens |
+|---|---|
+| Targeted research, prospects, other work | An agent does the work and passes its result to the next step. |
+| Emails, posts | An agent writes; each item waits for your go-ahead in *Approve and publish*. |
+| Workflow | All the steps of an existing workflow. |
+| Read the results | Operia reads the reactions and replies in your connectors. |
+| Client report | Operia prepares the report for the period, without calling the AI model. |
+
+- **For whom**: a single business, a selection, or every active business. A global routine makes a separate run in each one, with its own memory, agents and budget. At most two businesses move forward at the same time; the others wait their turn.
+- **Under your control**: a routine is always created switched off. Turning it on means accepting that it uses tokens on every run. Nothing is sent or published without your approval, and a step can wait for your go-ahead or depend on a condition.
+- **No pile-up**: while a run is not finished, the next one does not start. Operia must be open at the planned time; if the computer was off, the routine catches up only once at the next start.
+- **No repetition**: each run knows the previous ones, so that it does not suggest the same subject twice.
+
 ## Rules
 
 A rule (or “hook”) links an event to an action, without calling the AI model.
@@ -56,8 +73,23 @@ You can disable a rule, create others, and set the day and time of scheduled rul
 
 The *Advice* page flags what deserves your attention: missing information, opportunity, risk, agent to improve, unusual cost, repetitive task to automate. Routine detection is deterministic and free. Each piece of advice says **why** it exists, proposes an action, and closes itself when its cause disappears. The on-demand *strategic review* uses the model.
 
+## Budget per client
+
+Each business can have its own monthly budget, in *Activity log › Costs and budget*. It covers the estimated cost of AI models, in dollars as providers charge it, and starts again from zero on the first of the month.
+
+- A **warning** comes at 80% of the budget, or at the threshold you choose.
+- At the limit, **the agents of that business stop**; those of the other businesses carry on. A mission in progress pauses without losing anything and resumes when you raise the budget, or the following month. The agent at work when the limit is reached finishes its answer, so spending can go slightly over.
+- You can choose to be **warned only**.
+- A model without a known price counts as zero: the page points it out, with the link to enter its price.
+
+## Reports for your clients
+
+*Reports* sums up a period in a document you can send: key figures compared with the previous period, work done, posts and their results, emails, prospects, goals, next steps. Everything comes from what is recorded in Operia: no AI model is called and no figure is made up.
+
+Review the summary and the next steps, choose the sections, then export to PDF. Decisions and the cost of models are hidden at first, because they concern you more than your client. “Refresh the figures” keeps the texts you edited. The export uses Edge or Chrome, already installed on your computer: the document goes through no service. Without either, use the browser's print function.
+
 ## Costs
 
-*History and costs* details each piece of work: agent, skill, model, tokens, estimated cost. To reduce spending: put agents on the "Balanced" or "Fast" tier when quality holds, prefer workflows to tailored plans, and keep scheduled rules you do not use disabled.
+The *Activity log* details each piece of work: agent, skill, model, tokens, estimated cost. To reduce spending: put agents on the "Balanced" or "Fast" tier when quality holds, prefer workflows to tailored plans, and keep scheduled rules you do not use disabled.
 
 Each model has one price, whatever the tier it is used for: a higher tier costs more per run because it thinks longer, not because the price changes. Every price shows its source: the **Operia catalogue** (checked on the provider's official page), **OpenRouter** (public catalogue, applied only on an exact name match, to verify), **entered by you** (never overwritten) or **local model** (free). "Test and discover the models" also refreshes the prices; when a price you entered differs from the reference, Operia only points it out. The **Model comparison** tab puts side by side prices, the cost of a typical run in your workspace and what was observed in the activity log (cost, duration, failures, ratings).

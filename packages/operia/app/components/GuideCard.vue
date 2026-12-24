@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Check, FastForward, Handshake, HelpCircle, ListChecks, MessageSquare, Play, Rocket, Send, ShieldCheck, Sparkles, Target, UserPlus, BarChart3, KeyRound } from 'lucide-vue-next'
+import { ArrowRight, Check, FastForward, Handshake, HelpCircle, ListChecks, MessageSquare, Play, Rocket, Send, ShieldCheck, Sparkles, Target, UserPlus, BarChart3, KeyRound, Wallet } from 'lucide-vue-next'
 import type { GuideStep } from '~/composables/useGuide'
 
 // La prochaine action utile, toujours une seule en grand, puis les suivantes. À côté,
@@ -15,7 +15,7 @@ const { currentId } = useApp()
 const ICONS: Record<string, any> = {
   onboarding: Rocket, deal: Handshake, approval: ShieldCheck, approvals: ShieldCheck, mission: ListChecks, publish: Send, publishAll: Send, results: BarChart3,
   time: FastForward, firstMission: Rocket, task: Play, talking: MessageSquare, decision: FastForward, contact: UserPlus, ownTask: Check, question: HelpCircle,
-  goal: Target, measure: Target, model: KeyRound, newMission: Sparkles,
+  goal: Target, measure: Target, model: KeyRound, newMission: Sparkles, budget: Wallet,
 }
 const first = computed(() => guide.value?.next[0])
 const others = computed(() => guide.value?.next.slice(1, 4) ?? [])
@@ -30,7 +30,7 @@ const isBusy = (step: GuideStep) => running.value === step.id || (step.action?.k
 
 onMounted(load)
 watch(currentId, load)
-useLive(['mission.', 'task.', 'approval.', 'outcome.', 'question.', 'prospect.', 'entity.', 'goal.', 'business.', 'simulation.', 'provider.'], load, 500)
+useLive(['mission.', 'task.', 'approval.', 'outcome.', 'question.', 'prospect.', 'entity.', 'goal.', 'business.', 'simulation.', 'provider.', 'budget.'], load, 500)
 </script>
 
 <template>

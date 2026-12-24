@@ -138,6 +138,13 @@ const insights = await api('GET', '/insights?status=new')
 step('conseils', insights.map(i => `[P${i.priority}/${i.kind}] ${i.title}`))
 const journal = await api('GET', '/journal')
 step('journal', journal.totals)
+// Centre d'activité et journal montrent les mêmes travaux, avec un sujet lisible et jamais la consigne technique.
+const center = await api('GET', '/activity')
+const known = new Map(journal.runs.map(run => [run.id, run]))
+const listed = [...center.recent, ...center.failed]
+if (!center.recent.length || listed.some(run => 'input' in run || run.subject !== known.get(run.id)?.subject)) throw new Error('le centre d\'activité et le journal ne concordent pas')
+if (center.failed.some(run => run.status !== 'failed')) throw new Error('un travail réussi est classé dans les erreurs')
+step('centre d\'activité', { recent: center.recent.length, failed: center.failed.length, titled: center.recent.filter(run => run.subject).length })
 const dash = await api('GET', '/dashboard')
 step('dashboard', dash.counts)
 const hooks = await api('GET', '/hooks')

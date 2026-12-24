@@ -12,6 +12,7 @@ Operia est le système d'exploitation de votre activité : un orchestrateur qui 
 | **Agents** | Des spécialistes par métier, regroupés en six départements. |
 | **Compétences** | Des savoir-faire réutilisables (« skills ») : procédure, critères de qualité, format attendu. |
 | **Connecteurs** | Les services externes, dans un catalogue centralisé fondé sur MCP. |
+| **Routines** | Des enchaînements d'étapes qui reviennent, chaque semaine ou chaque mois, pour un business ou pour tous. |
 | **Règles** | Des automatisations sans IA (« hooks ») : un événement déclenche une action. |
 | **Mémoire** | La connaissance de l'entreprise : documents Markdown et graphe d'entités. |
 | **Gouvernance** | Permissions par niveau et validation humaine des actions externes. |
@@ -29,19 +30,24 @@ Operia est le système d'exploitation de votre activité : un orchestrateur qui 
 
 | Vous voulez… | Ouvrez |
 |---|---|
-| Voir où en est votre activité, suivre vos objectifs | **Accueil** |
-| Confier un travail, poser une question | **Demander** |
+| Voir où en est votre activité, suivre vos objectifs | **Tableau de bord** |
+| Confier un travail, poser une question | **Orchestrateur** |
 | Relire, valider, publier, noter les résultats | **Valider et publier** |
 | Savoir quoi faire maintenant et ensuite | **Plan d'action** |
 | Découvrir une opportunité ou un point à corriger | **Conseils** |
-| Suivre et relancer vos prospects | **Clients** |
+| Suivre et relancer vos prospects | **Pipeline commercial** |
 | Corriger ce qu'Operia sait de vous : offre, prix, concurrents | **Mon entreprise** |
-| Régler les agents, les automatisations, les connecteurs, ou voir l'historique et les coûts | **Configuration** |
+| Régler les agents et ce qui les relie à vos outils | **Équipe d'agents**, **Automatisations**, **Connecteurs** |
+| Montrer à un client ce qui a été fait, exporter un PDF | **Rapports** |
+| Faire revenir un travail chaque semaine ou chaque mois | **Automatisations** › Routines |
+| Suivre les missions, retrouver un travail terminé, voir une erreur | **Centre d'activité** |
+| Savoir qui a fait quoi et à quel coût, fixer un budget, consigner une décision | **Journal d'activités** |
+| Choisir la langue, les modèles d'IA et leurs clés | **Réglages**, en bas du menu |
 
 - Un **nombre bleu** compte ce qui attend une réponse de votre part. Leur somme est le nombre du bouton **À faire**.
 - Un **nombre gris** compte ce que vous pouvez regarder quand vous voulez : tâches ouvertes et conseils.
 - La **recherche** (Ctrl K, ou ⌘ K sur Mac) comprend les mots courants : « prix », « publier », « résultats », « budget »…
-- Le bouton **Aide** explique la page ouverte et mène à cette documentation.
+- Le bouton **Aide** explique la page ouverte et mène à cette documentation, aussi ouverte par l'icône de livre à côté de la recherche.
 
 ## Rechercher dans la mémoire
 
@@ -73,7 +79,7 @@ Vous pouvez toujours épingler un modèle sur un niveau, ou l'imposer à un agen
 
 L’accueil suit les objectifs et les indicateurs du business **sans mise à jour manuelle** pour tout ce qu'Operia voit lui-même : clients gagnés, prospects trouvés, qualifiés ou contactés, rendez-vous, emails envoyés, publications, taux de réponse aux emails, engagement par publication, taux de signature. Ces mesures viennent du suivi des prospects et des résultats que vous saisissez.
 
-- Un **indicateur** est soit mesuré automatiquement (sur les 7, 30 ou 90 derniers jours, comparé à la période précédente), soit **saisi** : chiffre d'affaires, MRR, panier moyen… Vous le saisissez sur la page *Accueil*, le donnez à l'orchestrateur dans la conversation (« CA de novembre : 12 400 € »), ou laissez un assistant connecté par MCP l'enregistrer.
+- Un **indicateur** est soit mesuré automatiquement (sur les 7, 30 ou 90 derniers jours, comparé à la période précédente), soit **saisi** : chiffre d'affaires, MRR, panier moyen… Vous le saisissez sur le *Tableau de bord*, le donnez à l'orchestrateur dans la conversation (« CA de novembre : 12 400 € »), ou laissez un assistant connecté par MCP l'enregistrer.
 - Un **objectif** est relié à une mesure ou à un indicateur, avec une cible chiffrée et une échéance. Operia propose le lien d'après le libellé de l'objectif ; vous le confirmez ou le changez. La progression se met à jour seule, un repère montre le rythme attendu, et les conseils vous préviennent quand un objectif prend du retard, avec l'action qui l'alimente (recherche de prospects, semaine de contenu, pipeline).
 - Quand un objectif est atteint, l'événement `goal.achieved` peut déclencher une automatisation.
 

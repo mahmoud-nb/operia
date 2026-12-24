@@ -17,6 +17,7 @@ export default {
       },
     },
     steps: {
+      budget: { title: 'Monthly budget reached', text: 'The agents have stopped for this business. Raise the budget to resume, or wait until next month.', action: 'See the budget' },
       onboarding: { title: 'Finish setting up {name}', text: 'A few more answers, and your goals, action plan and agents are ready.', action: 'Continue setup' },
       deal: { title: '{title}', text: 'A customer is waiting for your answer. Accept, or decline and say why.', action: 'Decide' },
       approval: { title: 'Review “{title}”', text: 'Nothing goes out without your approval. The orchestrator’s advice helps you decide.', action: 'Review and decide' },

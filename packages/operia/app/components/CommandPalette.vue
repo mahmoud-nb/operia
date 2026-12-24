@@ -18,7 +18,7 @@ interface Command { id: string, label: string, hint?: string, icon: Component, k
 
 const commands = computed<Command[]>(() => {
   const q = query.value.trim()
-  const pages: Command[] = [...DAILY_NAV, ...SETUP_NAV, DOCS_NAV].map(page => ({
+  const pages: Command[] = ALL_NAV.map(page => ({
     id: `page:${page.to}`, label: t(`nav.${page.id}`), hint: t('assist.palette.page'), icon: page.icon, keywords: t(`nav.keywords.${page.id}`), run: () => navigateTo(page.to),
   }))
   // Endroits précis (résultats, coûts, objectifs…) : seulement quand on les cherche.

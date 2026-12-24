@@ -1,3 +1,4 @@
+import { budgetView } from './budget'
 import { db } from './db'
 import { hasRealProvider } from './gateway'
 import { scoreboard } from './indicators'
@@ -20,7 +21,7 @@ export interface GuideStep {
 
 export async function guide(businessId: string): Promise<{ next: GuideStep[], checklist: { id: string, done: boolean, to: string }[] }> {
   const client = db()
-  const [business, state, board, approvals, todo, proposed, running, outcomes, missions, tasks, questions, entities, world, real] = await Promise.all([
+  const [business, state, board, approvals, todo, proposed, running, outcomes, missions, tasks, questions, entities, world, real, budget] = await Promise.all([
     client.business.findUniqueOrThrow({ where: { id: businessId } }),
     completeness(businessId),
     scoreboard(businessId),
@@ -35,6 +36,7 @@ export async function guide(businessId: string): Promise<{ next: GuideStep[], ch
     client.entity.findMany({ where: { businessId, status: { not: 'archived' }, OR: [{ type: 'prospect' }, { stage: { not: '' } }] }, select: { id: true, name: true, stage: true, stageAt: true, data: true } }),
     worldView(businessId),
     hasRealProvider(),
+    budgetView(businessId),
   ])
 
   if (business.status !== 'active') {
@@ -42,6 +44,8 @@ export async function guide(businessId: string): Promise<{ next: GuideStep[], ch
   }
 
   const next: GuideStep[] = []
+  // Plafond atteint : plus aucun agent ne travaille, le reste passe après.
+  if (budget.blocked) next.push({ id: 'budget', params: { n: budget.paused.length }, to: '/journal?tab=costs' })
   const deals = approvals.filter(a => (a.payload as any)?.execution?.kind === 'simulated_deal')
   const contents = approvals.filter(a => !deals.includes(a))
   if (deals[0]) next.push({ id: 'deal', params: { title: deals[0].title }, to: `/approvals?open=${deals[0].id}` })

@@ -8,9 +8,16 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 
 ## 0.2.0
 
+**Suivre chaque client.**
+- *Budget par client* : un plafond mensuel par business, un avertissement avant de l'atteindre, puis l'arrêt des agents de ce business. Les missions en cours se mettent en pause et reprennent sans rien perdre.
+- *Rapports* : l'activité d'une période dans un document à relire, à adapter et à exporter en PDF.
+- *Routines* : des étapes qui s'enchaînent chaque jour, chaque semaine ou chaque mois (recherche, emails, publications, lecture des résultats, rapport), pour un business, une sélection ou tous. Cinq modèles prêts à l'emploi.
+- Une mise à jour de la base ne peut plus effacer les données liées à une table modifiée.
+
 **Un menu plus simple.**
-- Sept rubriques pour le quotidien, avec des noms courants : *Accueil*, *Demander*, *Valider et publier*, *Plan d'action*, *Conseils*, *Clients*, *Mon entreprise*. Le reste est rangé dans *Configuration*.
-- Le centre d'activité et le journal ne font plus qu'une page, *Historique et coûts* ; l'organigramme rejoint *Équipe d'agents*.
+- Deux groupes : *Pilotage* pour le quotidien, *Business* pour l'entreprise, ses agents et ses outils. Les *Réglages* sont en bas du menu, à côté de la version, et la documentation s'ouvre par une icône à côté de la recherche.
+- Le *Centre d'activité* suit les missions, les exécutions, les erreurs et les événements ; le *Journal d'activités* garde les coûts et les décisions. L'organigramme rejoint *Équipe d'agents*.
+- Le menu se réduit à ses icônes pour laisser plus de place à la page, et chaque connecteur a la sienne.
 - Les nombres du menu correspondent au bouton *À faire* : en bleu ce qui attend votre réponse, en gris ce que vous pouvez regarder quand vous voulez.
 - La recherche comprend les mots courants : « prix », « publier », « résultats », « budget »…
 - Le prix d'une offre, d'un produit ou d'un service se lit et se change dans une simple case, dans *Mon entreprise*.

@@ -127,13 +127,14 @@ onMounted(load)
     <section v-for="[category, list] in groups" :key="category" class="mb-5">
       <h2 class="mb-2 text-sm font-semibold">{{ connectorCategoryLabel(category) }}</h2>
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <button v-for="connector in list" :key="connector.slug" class="card p-4 text-start transition hover:border-brand-400" @click="open(connector)">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-sm font-semibold">{{ connector.name }}</p>
+        <button v-for="connector in list" :key="connector.slug" class="card flex flex-col p-4 text-start transition hover:border-brand-400" @click="open(connector)">
+          <div class="flex items-center gap-3">
+            <ConnectorIcon :slug="connector.slug" :name="connector.name" />
+            <p class="min-w-0 flex-1 text-sm font-semibold" dir="auto">{{ connector.name }}</p>
             <StatusBadge v-if="connector.enabled" :label="connector.status === 'error' ? t('status.error') : t('status.enabled')" :tone="connector.status === 'error' ? 'red' : 'green'" />
             <StatusBadge v-else :label="t('status.inactive')" tone="gray" />
           </div>
-          <p class="muted mt-1 line-clamp-2 text-sm">{{ connector.description }}</p>
+          <p class="muted mt-2 line-clamp-2 text-sm">{{ connector.description }}</p>
           <p class="muted mt-2 text-xs">{{ t(`connectorKinds.${connector.kind}`) }}<template v-if="connector.tools?.length"> · {{ t('agent.toolCount', { n: connector.tools.length }) }}</template></p>
           <p v-if="connector.enabled && connector.collect && readTools(connector)" class="mt-1 flex items-center gap-1 text-xs text-brand-600 dark:text-brand-300"><BarChart3 class="size-3" /> {{ t('collect.readsResults') }}</p>
         </button>
@@ -141,6 +142,9 @@ onMounted(load)
     </section>
 
     <Modal :open="Boolean(selected)" size="lg" :title="selected?.name" @close="selected = null">
+      <template v-if="selected" #title>
+        <span class="flex items-center gap-2.5"><ConnectorIcon :slug="selected.slug" :name="selected.name" size="sm" /> <span class="truncate">{{ selected.name }}</span></span>
+      </template>
       <div v-if="selected" class="space-y-4">
         <p class="text-sm">{{ selected.description }}</p>
         <p v-if="selected.error" class="rounded-lg bg-red-500/10 p-3 text-sm text-red-600">{{ selected.error }}</p>

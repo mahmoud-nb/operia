@@ -67,7 +67,7 @@ function go(to: string) {
 const guideKey = computed(() => {
   if (route.path.startsWith('/workflows')) return 'workflows'
   if (route.path.startsWith('/architecture')) return 'architecture'
-  return [...DAILY_NAV, ...SETUP_NAV, DOCS_NAV].find(item => isInSection(item, route.path))?.id ?? 'dashboard'
+  return ALL_NAV.find(item => isInSection(item, route.path))?.id ?? 'dashboard'
 })
 // Même nom que dans le menu ; seules les pages sans entrée de menu ont leur propre titre.
 const guideTitle = computed(() => (te(`nav.${guideKey.value}`) ? t(`nav.${guideKey.value}`) : t(`assist.guide.titles.${guideKey.value}`)))

@@ -2,6 +2,8 @@ import type en from '../en/tracking'
 
 export default {
   journal: {
+    subtitle: 'Qui a fait quoi, avec quel skill et quel modèle, pour combien de tokens et à quel coût estimé. Et le registre des décisions prises.',
+    tabs: { runs: 'Exécutions', costs: 'Coûts et budget', decisions: 'Décisions' },
     period: 'Période',
     days: '{n} derniers jours',
     sinceStart: 'Depuis le début',

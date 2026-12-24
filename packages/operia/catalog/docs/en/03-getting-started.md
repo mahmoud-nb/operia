@@ -19,7 +19,7 @@ With no AI model configured, Operia runs in **simulation mode**: no text is sent
 
 - **Demo**: when creating a business, a fictional shop with a month of activity is created in one click.
 - **Your own business**: the agents prepare plans, emails and posts from your description, answers and goals. Prospects are made up and labelled as simulated.
-- **Simulated market**: approve the prepared items, mark them as done, then move forward one day, one week or one month from the *Home* page. Prospects reply, decline, hesitate or order.
+- **Simulated market**: approve the prepared items, mark them as done, then move forward one day, one week or one month from the *Dashboard*. Prospects reply, decline, hesitate or order.
 
 Before working for real, *Settings › Business › Simulated data* removes everything that was made up. Simulated time stops as soon as a model is configured.
 

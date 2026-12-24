@@ -29,6 +29,11 @@ model Business {
   // draft → discovery → validation → configuration → active
   status    String   @default("draft")
   summary   String   @default("")
+  // Budget du mois en $US (vide = sans plafond), seuil d'alerte en %, et arrêt des
+  // agents une fois le plafond atteint (sinon, simple avertissement).
+  budget      Float?
+  budgetAlert Int      @default(80)
+  budgetStop  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -50,6 +55,9 @@ model Business {
   outcomes      Outcome[]
   workflows     Workflow[]
   advices       Advice[]
+  reports       Report[]
+  routines      Routine[]
+  routineRuns   RoutineRun[]
 }
 
 // Source de connaissance autorisée par l'utilisateur (site, dossier, dépôt…).
@@ -615,4 +623,93 @@ model Setting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+// Rapport d'activité d'un business sur une période, à remettre au client (page et PDF).
+// Les chiffres sont figés dans `data` : un rapport envoyé ne change plus tout seul.
+model Report {
+  id         String   @id @default(cuid())
+  businessId String
+  title      String
+  // Langue du document (langue de travail du business à sa création).
+  language   String   @default("fr")
+  periodFrom DateTime
+  periodTo   DateTime
+  // Textes modifiables : introduction et suite prévue.
+  intro      String   @default("")
+  next       String   @default("")
+  // « Préparé par » (nom de l'utilisateur ou de son agence).
+  author     String   @default("")
+  // Sections affichées : string[]
+  sections   Json     @default("[]")
+  data       Json     @default("{}")
+  // user | routine
+  origin     String   @default("user")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+}
+
+// Routine : un enchaînement d'étapes qui revient à un rythme donné, pour un business ou
+// pour plusieurs à la fois. Le travail d'agents passe par une mission ; ce qui sort du
+// système attend toujours la validation de l'utilisateur.
+model Routine {
+  id          String    @id @default(cuid())
+  // Vide : routine globale, appliquée aux business de `targets` (vide = tous les actifs).
+  businessId  String?
+  name        String
+  description String    @default("")
+  // [{ type: agent | workflow | collect | report, title, … }]
+  steps       Json      @default("[]")
+  targets     Json      @default("[]")
+  // manual | day | week | month
+  every       String    @default("manual")
+  // Semaine : 1 (lundi) à 7 ; mois : 1 à 28, ou 31 pour le dernier jour.
+  day         Int       @default(1)
+  hour        Int       @default(8)
+  enabled     Boolean   @default(false)
+  // Une occurrence antérieure à l'activation n'est jamais rattrapée.
+  enabledAt   DateTime?
+  lastRunAt   DateTime?
+  // user | template | orchestrator
+  origin      String    @default("user")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  business Business?    @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  runs     RoutineRun[]
+
+  @@index([businessId])
+  @@index([enabled])
+}
+
+// Exécution d'une routine pour un business : l'avancement de chaque étape, avec la
+// mission ou le rapport produit.
+model RoutineRun {
+  id         String    @id @default(cuid())
+  routineId  String
+  businessId String
+  // schedule | manual
+  trigger    String    @default("manual")
+  // queued → running ⇄ waiting → done | failed | cancelled
+  status     String    @default("queued")
+  // Copie des étapes au lancement, avec leur état et ce qu'elles ont produit.
+  steps      Json      @default("[]")
+  // Mission en cours : sa fin fait passer à l'étape suivante.
+  missionId  String?
+  error      String    @default("")
+  createdAt  DateTime  @default(now())
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  routine  Routine  @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@index([routineId])
+  @@index([status])
+  @@index([missionId])
 }

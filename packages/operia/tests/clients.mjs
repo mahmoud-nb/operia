@@ -1,0 +1,179 @@
+// Suivi d'un business comme client : budget mensuel (alerte, arrêt, pause et reprise d'une
+// mission) et rapport d'activité (chiffres, textes, sections, échappement, PDF).
+// Usage : serveur démarré et `node tests/fake-llm.mjs` lancé, puis `node tests/clients.mjs`.
+const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
+const FAKE = `http://127.0.0.1:${process.env.FAKE_LLM_PORT ?? 4799}`
+let business = ''
+
+async function call(method, path, body) {
+  return fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(business ? { 'x-business': business } : {}) }, body: body ? JSON.stringify(body) : undefined })
+}
+async function api(method, path, body) {
+  const res = await call(method, path, body)
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${json.message}`)
+  return json
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+const ok = (label, value) => console.log(`✔ ${label}${value !== undefined ? ` → ${typeof value === 'string' ? value : JSON.stringify(value)}` : ''}`)
+function check(condition, message, value) {
+  if (!condition) throw new Error(`${message}${value !== undefined ? ` : ${JSON.stringify(value).slice(0, 700)}` : ''}`)
+}
+async function refused(label, promise) {
+  const message = await promise.then(() => '', e => e.message)
+  check(/→ 4\d\d/.test(message), `${label} : refus attendu`, message)
+}
+async function until(label, probe) {
+  for (let i = 0; i < 80; i++) {
+    const found = await probe()
+    if (found) return found
+    await sleep(250)
+  }
+  throw new Error(`trop long : ${label}`)
+}
+async function newBusiness(name, activity) {
+  business = ''
+  business = (await api('POST', '/businesses', { name, activity, language: 'fr' })).id
+  await api('POST', '/discovery/extract')
+  const config = await api('GET', '/onboarding/config')
+  await api('POST', '/onboarding/configure', { agents: config.agents.map(a => a.slug) })
+  await api('POST', '/onboarding/activate', await api('POST', '/onboarding/propose'))
+  return business
+}
+
+await api('PUT', '/settings/locale', { locale: 'fr' })
+
+// ───────────── Rapports (en simulation) ─────────────
+const demo = await api('POST', '/simulation/demo', { language: 'fr' })
+business = demo.id
+const report = await api('POST', '/reports', { period: 'quarter' })
+const shown = Object.fromEntries(report.sections.map(s => [s.id, s]))
+check(report.simulated, 'un rapport sur des données simulées doit le dire', report)
+check(shown.figures.count > 0 && shown.work.count > 0 && shown.emails.count > 0, 'rapport vide malgré l’activité', report.sections)
+check(!shown.cost.shown && !shown.decisions.shown, 'coût et décisions internes ne doivent pas être montrés d’office au client', report.sections)
+check(report.intro.length > 20 && report.partial, 'résumé absent ou période mal décrite', report)
+const page = async id => (await call('GET', `/reports/${id}/view`)).text()
+let html = await page(report.id)
+check(html.includes('données simulées') && html.includes(report.title), 'le document n’annonce pas les données simulées')
+check(!html.includes('<script'), 'le document contient un script')
+check(!/Valider et publier|attend votre/i.test(html), 'le document du client contient une consigne interne')
+ok('rapport créé', { titre: report.title, sections: report.sections.filter(s => s.shown && s.count).map(s => s.id) })
+
+// Textes libres : échappés, mis en forme, conservés quand les chiffres sont actualisés.
+await api('PATCH', `/reports/${report.id}`, { title: 'Bilan <b>client</b>', intro: 'Bonjour <script>alert(1)</script>\n\n- **Point** & suite', author: 'Agence "Test"', sections: ['figures', 'cost', 'inconnue'] })
+html = await page(report.id)
+check(!html.includes('<script') && !html.includes('<b>client') && html.includes('&lt;script&gt;'), 'texte libre non échappé')
+check(html.includes('<strong>Point</strong> &amp; suite') && html.includes('Agence &quot;Test&quot;'), 'mise en forme ou auteur absents')
+const refreshed = await api('POST', `/reports/${report.id}/refresh`)
+check(refreshed.intro.startsWith('Bonjour <script>'), 'texte de l’utilisateur remplacé par l’actualisation', refreshed.intro)
+check(refreshed.sections.filter(s => s.shown).map(s => s.id).join() === 'figures,cost', 'sections mal enregistrées', refreshed.sections)
+const second = await api('POST', '/reports', { period: 'last_month' })
+check(second.author === 'Agence "Test"' && !second.partial, 'auteur non repris ou mois passé noté en cours', second)
+await refused('titre vide', api('PATCH', `/reports/${second.id}`, { title: '  ' }))
+await refused('dates inversées', api('POST', '/reports', { period: 'custom', from: '2026-05-10', to: '2026-05-01' }))
+await refused('période à venir', api('POST', '/reports', { period: 'custom', from: '2999-01-01', to: '2999-02-01' }))
+ok('textes échappés et conservés')
+
+const { pdf } = await api('GET', '/reports')
+if (!pdf) {
+  await refused('PDF sans navigateur', api('GET', `/reports/${report.id}/pdf`))
+  console.log('  (aucun navigateur Edge ou Chrome sur cette machine : export PDF non vérifié)')
+}
+else {
+  const response = await call('GET', `/reports/${report.id}/pdf`)
+  const file = Buffer.from(await response.arrayBuffer())
+  check(response.ok && response.headers.get('content-type') === 'application/pdf' && file.subarray(0, 5).toString() === '%PDF-', 'PDF invalide', response.status)
+  check(!/[<>"]/.test(decodeURIComponent(response.headers.get('content-disposition').split("''")[1])), 'nom de fichier invalide', response.headers.get('content-disposition'))
+  ok('PDF exporté', `${Math.round(file.length / 1024)} Ko`)
+}
+// Retirer les données simulées retire aussi les rapports qui en contiennent.
+await api('DELETE', '/simulation')
+check(!(await api('GET', '/reports')).items.length, 'rapports simulés restants')
+ok('rapports simulés supprimés avec la simulation')
+
+// ───────────── Budget ─────────────
+// Les deux clients sont configurés en simulation : le faux modèle ne sait pas mener la découverte.
+const other = await newBusiness('Client Sans Plafond', 'Je vends du thé en ligne.')
+const client = await newBusiness('Client Budget', 'Je conseille des restaurants sur leur carte et leurs prix.')
+let budget = await api('GET', '/budget')
+check(budget.limit === null && budget.state === 'none' && !budget.blocked, 'un business ne devrait pas avoir de plafond d’office', budget)
+await refused('plafond négatif', api('PUT', '/budget', { limit: -3 }))
+await refused('plafond en lettres', api('PUT', '/budget', { limit: 'dix' }))
+await refused('alerte à 100 %', api('PUT', '/budget', { alert: 100 }))
+budget = await api('PUT', '/budget', { limit: '1,5', alert: 40, stop: true })
+check(budget.limit === 1.5 && budget.alert === 40 && budget.state === 'ok', 'plafond mal enregistré', budget)
+
+// Un modèle au prix volontairement élevé : chaque appel compte.
+const models = (price) => [{ id: 'fake-large', label: 'fake-large', tier: 'reasoning', in: price, out: price * 3 }, { id: 'fake-mini', label: 'fake-mini', tier: 'balanced', in: price, out: price * 3 }]
+await api('PATCH', '/providers/custom', { apiKey: 'sk-openai-fake', baseUrl: FAKE, enabled: true, models: models(300) })
+await api('PUT', '/routing', { reasoning: 'custom:fake-large', balanced: 'custom:fake-mini', fast: 'custom:fake-mini' })
+await api('PUT', '/routing/policy', { strategy: 'balanced', fallback: true, escalation: false })
+async function ask(text, conversationId) {
+  const sent = await api('POST', '/chat', { text, conversationId })
+  return until('réponse de l’orchestrateur', async () => {
+    const last = (await api('GET', `/conversations/${sent.conversationId}`)).messages.at(-1)
+    return last.role === 'orchestrator' && !last.pending ? last : null
+  })
+}
+const events = async type => (await api('GET', '/activity')).events.filter(e => e.type === type)
+const spentRuns = async () => (await api('GET', '/journal?days=2')).runs.length
+
+const first = await ask('Où en est-on ?')
+check(first.kind !== 'error', 'première réponse en erreur', first)
+budget = await until('alerte', async () => { const b = await api('GET', '/budget'); return b.state === 'alert' ? b : null })
+check(budget.spent > 0.6 && budget.spent < 1.5 && !budget.blocked, 'dépense mal comptée', budget)
+check((await events('budget.alert')).length === 1, 'l’alerte devrait être signalée une seule fois', await events('budget.alert'))
+ok('alerte à 40 %', { dépensé: Math.round(budget.spent * 100) / 100, plafond: budget.limit })
+
+// Le plafond est dépassé pendant un travail : le suivant est refusé, sans appel au modèle.
+for (let i = 0; i < 4 && (await api('GET', '/budget')).state !== 'reached'; i++) await ask(`Encore une question (${i}) ?`)
+budget = await api('GET', '/budget')
+check(budget.blocked, 'le plafond devrait bloquer', budget)
+const before = await spentRuns()
+const stopped = await ask('Et maintenant ?')
+check(/budget/i.test(stopped.content) && await spentRuns() === before, 'un agent a travaillé malgré le plafond', stopped.content)
+check((await events('budget.reached')).length === 1, 'plafond atteint : un seul signalement attendu')
+check((await api('GET', '/guide')).next[0]?.id === 'budget', 'le guide devrait d’abord parler du budget', (await api('GET', '/guide')).next)
+check((await api('GET', '/dashboard')).budget.blocked, 'tableau de bord sans le budget')
+ok('arrêt au plafond', stopped.content.slice(0, 110))
+
+// Une mission approuvée se met en pause, puis reprend là où elle en était.
+const routine = await api('POST', '/routines', { name: 'Trois études', every: 'manual', steps: [1, 2, 3].map(n => ({ type: 'agent', kind: 'research', title: `Étude ${n}`, task: `Étudie le sujet ${n}.` })) })
+await api('PUT', '/budget', { limit: budget.spent + 1 })
+await api('POST', `/routines/${routine.id}/run`)
+const run = await until('pause pour budget', async () => { const r = (await api('GET', `/routines/${routine.id}`)).runs[0]; return ['waiting', 'done', 'failed'].includes(r.status) ? r : null })
+check(run.status === 'waiting', 'la routine devrait attendre le budget', run)
+budget = await api('GET', '/budget')
+check(budget.paused.length === 1, 'mission en pause non signalée', budget.paused)
+let mission = await api('GET', `/missions/${budget.paused[0].id}`)
+const kept = mission.tasks.filter(t => t.status === 'done').length
+check(kept >= 1 && mission.tasks.some(t => t.status === 'todo') && !mission.tasks.some(t => t.status === 'failed'), 'le travail fait devrait être gardé et le reste attendre', mission.tasks.map(t => t.status))
+await refused('reprise au plafond', api('POST', `/missions/${mission.id}/approve`))
+check((await api('GET', `/missions/${mission.id}`)).status === 'waiting', 'une mission ne doit pas reprendre tant que le budget est atteint')
+await api('PUT', '/budget', { limit: budget.spent + 20 })
+await api('POST', `/missions/${mission.id}/approve`)
+await until('fin de la routine reprise', async () => (await api('GET', `/routines/${routine.id}`)).runs[0].status === 'done')
+mission = await api('GET', `/missions/${mission.id}`)
+check(mission.status === 'done' && mission.tasks.every(t => t.status === 'done'), 'mission non terminée après reprise', mission.tasks.map(t => t.status))
+ok('mission en pause puis reprise', { étapes_avant_la_pause: kept, statut: mission.status })
+
+// « Seulement prévenir » : le plafond n'arrête personne. Chaque business a le sien.
+budget = await api('PUT', '/budget', { limit: 0.5, stop: false })
+check(budget.state === 'reached' && !budget.blocked, 'le mode « prévenir » ne doit pas bloquer', budget)
+check((await ask('On continue ?')).kind !== 'error', 'réponse attendue malgré le plafond')
+await api('PUT', '/budget', { stop: true })
+business = other
+check((await ask('Bonjour, par quoi commencer ?')).kind !== 'error', 'le plafond d’un client a bloqué un autre client')
+business = client
+const overview = await api('GET', '/budgets')
+const rows = [client, other].map(id => overview.items.find(item => item.id === id))
+check(rows[0].state === 'reached' && rows[1].limit === null && rows[1].spent > 0, 'vue d’ensemble fausse', rows)
+ok('plafond propre à chaque client', rows.map(r => [r.name, r.state]))
+
+// Un modèle sans tarif : sa dépense n'est pas comptée, il faut le dire.
+await api('PATCH', '/providers/custom', { models: models(300).map(({ in: _in, out: _out, ...model }) => model) })
+check((await api('GET', '/budget')).unpriced.length >= 1, 'modèles sans tarif non signalés')
+ok('modèles sans tarif signalés')
+await api('PATCH', '/providers/custom', { apiKey: '', baseUrl: '', enabled: false, models: [] })
+await api('PUT', '/routing', { reasoning: '', balanced: '', fast: '' })
+console.log('\nBudget et rapports : tout est conforme.')

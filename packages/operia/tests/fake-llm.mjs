@@ -94,6 +94,15 @@ const server = http.createServer((req, res) => {
           }))
         }
       }
+      // Demande d'un travail qui revient : l'orchestrateur propose une routine.
+      if (!hasToolResult(body.messages) && (body.tools ?? []).some(t => t.function.name === 'routine_propose') && JSON.stringify(body.messages.at(-1)).includes('ROUTINE-TEST')) {
+        const routine = { name: 'Publication du lundi', description: 'Une publication par semaine', every: 'week', day: 1, hour: 8, steps: [{ type: 'collect_results', title: 'Lire les résultats' }, { type: 'research', title: 'Trouver un sujet', task: 'Cherche un sujet.' }, { type: 'post', title: 'Écrire', task: 'Écris la publication.' }] }
+        return res.end(JSON.stringify({
+          model: body.model,
+          choices: [{ finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: [{ id: 'call_routine', type: 'function', function: { name: 'routine_propose', arguments: JSON.stringify(routine) } }] } }],
+          usage: { prompt_tokens: 900, completion_tokens: 120 },
+        }))
+      }
       const canSearch = (body.tools ?? []).some(t => t.function.name === 'memory_search')
       if (!hasToolResult(body.messages) && canSearch) {
         return res.end(JSON.stringify({

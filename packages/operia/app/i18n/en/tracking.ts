@@ -1,6 +1,8 @@
 // Journal, documentation, settings.
 export default {
   journal: {
+    subtitle: 'Who did what, with which skill and model, for how many tokens and at what estimated cost. And the register of decisions made.',
+    tabs: { runs: 'Runs', costs: 'Costs and budget', decisions: 'Decisions' },
     period: 'Period',
     days: 'Last {n} days',
     sinceStart: 'Since the beginning',

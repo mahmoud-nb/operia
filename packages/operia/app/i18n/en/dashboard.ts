@@ -12,6 +12,10 @@ export default {
     weekWork: 'Work done over 7 days',
     activeAgents: 'No active agent | 1 active agent | {n} active agents',
     weekCost: 'Estimated cost over 7 days',
+    monthBudget: 'Monthly budget',
+    budgetOf: 'of {limit}',
+    budgetReached: 'Reached: the agents have stopped',
+    budgetOver: 'Exceeded: the agents keep working',
     weekRuns: 'No run · {tokens} tokens | 1 run · {tokens} tokens | {n} runs · {tokens} tokens',
     plan: {
       title: 'Work plan',

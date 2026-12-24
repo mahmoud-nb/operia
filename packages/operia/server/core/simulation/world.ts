@@ -93,6 +93,9 @@ async function age(businessId: string, ms: number): Promise<void> {
   await shift(client.insight, own, ['createdAt'])
   await shift(client.question, own, ['createdAt', 'answeredAt'])
   await shift(client.hook, own, ['createdAt', 'lastRunAt'])
+  // Les routines globales aussi : en simulation, le temps passe pour tout le monde.
+  await shift(client.routine, { OR: [own, { businessId: null }] }, ['enabledAt', 'lastRunAt'])
+  await shift(client.routineRun, own, ['createdAt', 'startedAt', 'finishedAt'])
   await shift(client.eventLog, own, ['createdAt'], { take: 600 })
   await shift(client.message, { conversationId: { in: conversations.map(c => c.id) } }, ['createdAt'])
   for (const conversation of conversations) updates.push(client.conversation.update({ where: { id: conversation.id }, data: { createdAt: back(conversation.createdAt, ms)! } }))
@@ -314,7 +317,9 @@ export async function clearSimulation(businessId: string): Promise<{ removed: nu
   const entities = await db().entity.findMany({ where: { businessId, type: { in: ['prospect', 'competitor'] } }, select: { id: true, data: true } })
   const ids = entities.filter(e => (e.data as any)?.simulated).map(e => e.id)
   const approvals = (await db().approval.findMany({ where: { businessId, type: 'decision' }, select: { id: true, payload: true } })).filter(a => (a.payload as any)?.simulated).map(a => a.id)
+  const reports = (await db().report.findMany({ where: { businessId }, select: { id: true, data: true } })).filter(r => (r.data as any)?.simulated).map(r => r.id)
   const removed = [
+    await db().report.deleteMany({ where: { id: { in: reports } } }),
     await db().outcome.deleteMany({ where: { businessId, OR: [{ source: 'simulation' }, { entityId: { in: ids } }] } }),
     await db().kpiValue.deleteMany({ where: { businessId, source: 'simulation' } }),
     await db().approval.deleteMany({ where: { id: { in: approvals } } }),

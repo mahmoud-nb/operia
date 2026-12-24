@@ -1,4 +1,5 @@
 import { parse as parseYaml } from 'yaml'
+import type { CatalogRoutine } from './routines'
 import { DEFAULT_LOCALE, LOCALES, contentLocale, type Locale } from './i18n'
 
 // Catalogue embarqué : définitions d'agents et de skills (Markdown + frontmatter,
@@ -137,6 +138,7 @@ export interface Catalog {
   workflows: CatalogWorkflow[]
   templates: CatalogTemplate[]
   hooks: CatalogHook[]
+  routines: CatalogRoutine[]
   connectors: CatalogConnector[]
   providers: CatalogProvider[]
   docs: CatalogDoc[]
@@ -274,6 +276,7 @@ async function loadCatalog(locale: Locale): Promise<Catalog> {
     docs,
     workflows: localize(await readJson<CatalogWorkflow[]>('workflows.json', []), locale),
     hooks: localize(await readJson<CatalogHook[]>('hooks.json', []), locale),
+    routines: localize(await readJson<CatalogRoutine[]>('routines.json', []), locale),
     connectors: localize(await readJson<CatalogConnector[]>('connectors.json', []), locale),
     providers: localize(await readJson<CatalogProvider[]>('providers.json', []), locale),
   }

@@ -2,8 +2,8 @@ import type en from '../en/integrations'
 
 export default {
   automation: {
-    subtitle: 'Ce qui se lance sans vous. Une règle déclenche une action quand quelque chose se produit, ou chaque semaine. Un modèle de mission est un plan prêt à relancer.',
-    tabs: { hooks: 'Règles', workflows: 'Modèles de mission', log: 'Déclenchements récents' },
+    subtitle: 'Ce qui se lance sans vous. Une routine enchaîne des étapes à un rythme donné. Une règle réagit quand quelque chose se produit. Un modèle de mission est un plan prêt à relancer.',
+    tabs: { routines: 'Routines', hooks: 'Règles', workflows: 'Modèles de mission', log: 'Déclenchements récents' },
     newHook: 'Nouvelle règle',
     created: 'Règle créée.',
     when: 'Quand : {event}',

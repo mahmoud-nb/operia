@@ -41,6 +41,10 @@ export function uiLocale(): Locale {
   return current
 }
 
+/** Chiffres et dates : l'arabe garde les chiffres latins, comme dans l'interface. */
+export const intlOf = (locale: string): string => (contentLocale(locale) === 'ar' ? 'ar-u-nu-latn' : contentLocale(locale) === 'fr' ? 'fr-FR' : 'en-US')
+export const moneyLocale = (): string => intlOf(current)
+
 export function setUiLocaleCache(locale: string): void {
   current = contentLocale(locale)
 }

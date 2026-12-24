@@ -1,8 +1,8 @@
-// History and costs, action plan, advice, customers.
+// Activity log, action plan, advice, customers.
 export default {
   activity: {
-    subtitle: 'What your agents did, what it cost and the decisions made.',
-    tabs: { missions: 'Missions', runs: 'Agents’ work', costs: 'Costs', errors: 'Errors', decisions: 'Decisions', events: 'Events' },
+    subtitle: 'Follow running missions, each agent’s work, errors and the full event history.',
+    tabs: { missions: 'Missions', runs: 'Runs', errors: 'Errors', events: 'Events' },
     all: 'All',
     noMission: 'No mission',
     noMissionText: 'A mission starts from a request to the orchestrator or from a workflow.',
@@ -10,7 +10,7 @@ export default {
     summary: 'Orchestrator summary',
     noError: 'No error',
     noRun: 'No work yet',
-    columns: { agent: 'Agent', model: 'Model', cost: 'Cost', status: 'Status' },
+    columns: { agent: 'Agent', work: 'Work', model: 'Model', duration: 'Duration', cost: 'Cost', status: 'Status', when: 'When' },
   },
   tasks: {
     subtitle: 'What to do now, next and later. Start with one click what is assigned to an agent; tick off what you did yourself.',

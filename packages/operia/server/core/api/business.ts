@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import { adviceFor } from '../advice'
 import { scan } from '../advisor'
 import { departmentsView } from '../agents'
+import { budgetOverview, budgetView, setBudget } from '../budget'
 import { catalog } from '../catalog'
 import { db, getSetting } from '../db'
 import { fail, uiLocale } from '../i18n'
@@ -71,7 +72,7 @@ export function registerBusiness(r: Router): void {
   r.get('/dashboard', h(async ({ business }) => {
     const b = await business()
     const week = new Date(Date.now() - 7 * 86_400_000)
-    const [full, state, { goals, indicators }, insights, pendingApprovals, tasks, missions, runs, questions, events, trends] = await Promise.all([
+    const [full, state, { goals, indicators }, insights, pendingApprovals, tasks, missions, runs, questions, events, trends, budget] = await Promise.all([
       db().business.findUniqueOrThrow({ where: { id: b.id } }),
       completeness(b.id),
       scoreboard(b.id),
@@ -88,6 +89,7 @@ export function registerBusiness(r: Router): void {
       db().question.count({ where: { businessId: b.id, status: 'open' } }),
       db().eventLog.findMany({ where: { businessId: b.id, type: { in: ['mission.completed', 'mission.started', 'approval.requested', 'approval.approved', 'approval.completed', 'task.completed', 'business.activated', 'knowledge.extracted', 'agent.updated', 'outcome.recorded', 'prospect.stage', 'goal.achieved'] } }, orderBy: { createdAt: 'desc' }, take: 8 }),
       weeklyTrends(b.id),
+      budgetView(b.id),
     ])
     const counts = await Promise.all([
       db().approval.count({ where: { businessId: b.id, status: 'pending' } }),
@@ -121,6 +123,7 @@ export function registerBusiness(r: Router): void {
       missions,
       events,
       trends,
+      budget,
       counts: { approvals: counts[0], tasks: counts[1], agents: counts[2], insights: counts[3], questions },
       week: {
         runs: runs.length,
@@ -130,6 +133,15 @@ export function registerBusiness(r: Router): void {
       },
     }
   }))
+
+  // ───────────── Budget du mois ─────────────
+
+  r.get('/budget', h(async ({ business }) => budgetView((await business()).id)))
+
+  r.put('/budget', h(async ({ business, body }) => setBudget((await business()).id, body ?? {})))
+
+  /** Tous les business actifs : dépense et plafond du mois. */
+  r.get('/budgets', h(() => budgetOverview()))
 
   // ───────────── Objectifs et indicateurs ─────────────
 

@@ -1,0 +1,103 @@
+[
+  {
+    "id": "content_week",
+    "name": { "en": "Content of the week", "fr": "Contenus de la semaine", "ar": "محتوى الأسبوع" },
+    "description": {
+      "en": "Look at what worked, find a topical subject, then write two posts ready to approve.",
+      "fr": "Regarder ce qui a marché, trouver un sujet d’actualité, puis écrire deux publications prêtes à valider.",
+      "ar": "مراجعة ما نجح، وإيجاد موضوع راهن، ثم كتابة منشورين جاهزين للموافقة."
+    },
+    "scope": "business", "every": "week", "day": 1, "hour": 8,
+    "steps": [
+      { "type": "collect", "title": { "en": "Read the results of past posts", "fr": "Lire les résultats des publications passées", "ar": "قراءة نتائج المنشورات السابقة" } },
+      { "type": "agent", "kind": "research", "title": { "en": "Find the subjects of the week", "fr": "Trouver les sujets de la semaine", "ar": "إيجاد مواضيع الأسبوع" },
+        "task": {
+          "en": "Look for what is new this week in the market of {{business}}: news, questions customers ask, what competitors publish. Take into account the results of past posts. Propose two subjects, each with its angle, its audience and the source.",
+          "fr": "Cherche ce qui est nouveau cette semaine sur le marché de {{business}} : actualités, questions que se posent les clients, ce que publient les concurrents. Tiens compte des résultats des publications passées. Propose deux sujets, chacun avec son angle, son public et la source.",
+          "ar": "ابحث عن الجديد هذا الأسبوع في سوق {{business}}: الأخبار، وأسئلة العملاء، وما ينشره المنافسون. خذ في الحسبان نتائج المنشورات السابقة. اقترح موضوعين، لكل منهما زاويته وجمهوره ومصدره."
+        } },
+      { "type": "agent", "kind": "post", "title": { "en": "Write two posts", "fr": "Écrire deux publications", "ar": "كتابة منشورين" },
+        "task": {
+          "en": "Write one LinkedIn post for each of the two subjects found in the previous step. Submit each post for approval separately, with a suggested day of publication.",
+          "fr": "Écris une publication LinkedIn pour chacun des deux sujets trouvés à l’étape précédente. Soumets chaque publication séparément à validation, avec un jour de publication conseillé.",
+          "ar": "اكتب منشور LinkedIn لكل من الموضوعين اللذين حُدّدا في الخطوة السابقة. اعرض كل منشور للموافقة على حدة، مع يوم نشر مقترح."
+        } }
+    ]
+  },
+  {
+    "id": "prospecting_week",
+    "name": { "en": "Prospecting of the week", "fr": "Prospection de la semaine", "ar": "البحث الأسبوعي عن العملاء" },
+    "description": {
+      "en": "Find new prospects, let you choose, then write a first email to each one.",
+      "fr": "Trouver de nouveaux prospects, vous laisser choisir, puis écrire un premier email à chacun.",
+      "ar": "إيجاد عملاء محتملين جدد، وترك الاختيار لك، ثم كتابة أول رسالة لكل منهم."
+    },
+    "scope": "business", "every": "week", "day": 2, "hour": 9,
+    "steps": [
+      { "type": "agent", "kind": "prospects", "title": { "en": "Find five prospects", "fr": "Trouver cinq prospects", "ar": "إيجاد خمسة عملاء محتملين" },
+        "task": {
+          "en": "Find five organisations that match the target customers of {{business}} and are not yet in the memory. For each one: the need observed, a verifiable signal, the right contact and a qualification score. Save them as prospects.",
+          "fr": "Trouve cinq organisations qui correspondent aux clients visés par {{business}} et qui ne sont pas encore dans la mémoire. Pour chacune : le besoin observé, un signal vérifiable, le bon interlocuteur et un score de qualification. Enregistre-les comme prospects.",
+          "ar": "ابحث عن خمس جهات تناسب العملاء المستهدفين لـ {{business}} وليست بعد في الذاكرة. لكل منها: الحاجة الملاحظة، وإشارة يمكن التحقق منها، والشخص المناسب، ودرجة التأهيل. احفظها كعملاء محتملين."
+        } },
+      { "type": "agent", "kind": "email", "gate": true, "title": { "en": "Write the first emails", "fr": "Écrire les premiers emails", "ar": "كتابة الرسائل الأولى" },
+        "condition": { "en": "At least one qualified prospect was found", "fr": "Au moins un prospect qualifié a été trouvé", "ar": "وُجد عميل محتمل مؤهل واحد على الأقل" },
+        "task": {
+          "en": "Write a short, personal first email to each prospect kept, based on the need observed. One question at the end, no attachment. Submit each email for approval separately.",
+          "fr": "Écris un premier email court et personnel à chaque prospect retenu, à partir du besoin observé. Une seule question à la fin, sans pièce jointe. Soumets chaque email séparément à validation.",
+          "ar": "اكتب رسالة أولى قصيرة وشخصية لكل عميل محتمل تم اختياره، انطلاقًا من الحاجة الملاحظة. سؤال واحد في النهاية، دون مرفقات. اعرض كل رسالة للموافقة على حدة."
+        } }
+    ]
+  },
+  {
+    "id": "follow_up",
+    "name": { "en": "Follow-ups", "fr": "Relances", "ar": "رسائل المتابعة" },
+    "description": {
+      "en": "Read the replies received, then follow up the prospects who have not answered.",
+      "fr": "Lire les réponses reçues, puis relancer les prospects qui n’ont pas répondu.",
+      "ar": "قراءة الردود المستلمة، ثم متابعة العملاء المحتملين الذين لم يردوا."
+    },
+    "scope": "business", "every": "week", "day": 4, "hour": 9,
+    "steps": [
+      { "type": "collect", "title": { "en": "Read the replies received", "fr": "Lire les réponses reçues", "ar": "قراءة الردود المستلمة" } },
+      { "type": "agent", "kind": "email", "title": { "en": "Follow up the silent prospects", "fr": "Relancer les prospects sans réponse", "ar": "متابعة العملاء المحتملين دون رد" },
+        "task": {
+          "en": "Identify the prospects contacted more than five days ago who have not replied and have been followed up at most once. For the three most promising, write a short follow-up that brings something new (an example, a figure, an answer to a likely objection). Submit each email for approval separately. If there is nobody to follow up, say so and stop.",
+          "fr": "Repère les prospects contactés il y a plus de cinq jours, sans réponse, et relancés au plus une fois. Pour les trois plus prometteurs, écris une relance courte qui apporte quelque chose de nouveau (un exemple, un chiffre, la réponse à une objection probable). Soumets chaque email séparément à validation. S’il n’y a personne à relancer, dis-le et arrête-toi.",
+          "ar": "حدّد العملاء المحتملين الذين تم التواصل معهم قبل أكثر من خمسة أيام ولم يردوا، ولم تتم متابعتهم أكثر من مرة. للثلاثة الأكثر وعدًا، اكتب متابعة قصيرة تضيف جديدًا (مثال، رقم، أو رد على اعتراض محتمل). اعرض كل رسالة للموافقة على حدة. إن لم يكن هناك من تتابعه، فقل ذلك وتوقف."
+        } }
+    ]
+  },
+  {
+    "id": "market_watch",
+    "name": { "en": "Competitor watch", "fr": "Veille concurrentielle", "ar": "مراقبة المنافسين" },
+    "description": {
+      "en": "What competitors changed this month, and what to do about it.",
+      "fr": "Ce que les concurrents ont changé ce mois-ci, et ce qu’il faut en faire.",
+      "ar": "ما غيّره المنافسون هذا الشهر، وما ينبغي فعله."
+    },
+    "scope": "business", "every": "month", "day": 15, "hour": 8,
+    "steps": [
+      { "type": "agent", "kind": "research", "title": { "en": "See what competitors changed", "fr": "Repérer ce que les concurrents ont changé", "ar": "رصد ما غيّره المنافسون" },
+        "task": {
+          "en": "For each competitor in the memory of {{business}}, look for what changed over the past month: offer, prices, messages, publications, customer reviews. Give only changes you can source, with the link. Finish with the three changes that matter most and one recommended reaction for each.",
+          "fr": "Pour chaque concurrent présent dans la mémoire de {{business}}, cherche ce qui a changé depuis un mois : offre, prix, discours, publications, avis clients. Ne donne que des changements sourcés, avec le lien. Termine par les trois changements les plus importants et une réaction conseillée pour chacun.",
+          "ar": "لكل منافس في ذاكرة {{business}}، ابحث عمّا تغيّر خلال الشهر الماضي: العرض، والأسعار، والخطاب، والمنشورات، وآراء العملاء. اذكر فقط التغييرات الموثقة مع الرابط. اختم بأهم ثلاثة تغييرات ورد فعل مقترح لكل منها."
+        } }
+    ]
+  },
+  {
+    "id": "client_report",
+    "name": { "en": "Client report of the month", "fr": "Rapport client du mois", "ar": "تقرير العميل الشهري" },
+    "description": {
+      "en": "On the first of the month, read the latest results and prepare the report of the month that has just ended, for each business. No agent works: the report itself costs nothing.",
+      "fr": "Le premier du mois, lire les derniers résultats et préparer le rapport du mois écoulé, pour chaque business. Aucun agent ne rédige : le rapport lui-même ne coûte rien.",
+      "ar": "في أول الشهر، قراءة آخر النتائج وإعداد تقرير الشهر المنقضي لكل نشاط. لا يعمل أي وكيل على الصياغة: التقرير نفسه لا يكلّف شيئًا."
+    },
+    "scope": "all", "every": "month", "day": 1, "hour": 8,
+    "steps": [
+      { "type": "collect", "title": { "en": "Read the latest results", "fr": "Lire les derniers résultats", "ar": "قراءة آخر النتائج" } },
+      { "type": "report", "period": "last_month", "title": { "en": "Prepare the report of the past month", "fr": "Préparer le rapport du mois écoulé", "ar": "إعداد تقرير الشهر المنقضي" } }
+    ]
+  }
+]

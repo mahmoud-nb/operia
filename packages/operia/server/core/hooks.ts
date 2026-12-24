@@ -31,6 +31,8 @@ export const HOOK_EVENTS: string[] = [
   'outcome.recorded',
   'prospect.converted',
   'goal.achieved',
+  'budget.alert',
+  'budget.reached',
 ]
 
 /** Clé de traduction d'un identifiant d'événement ou d'action (« . », « : » et « - » deviennent « _ »). */
@@ -140,7 +142,7 @@ function scheduleContextCheck(businessId: string): void {
 }
 
 const CONTEXT_TRIGGERS = new Set(['memory.updated', 'entity.created', 'entity.updated', 'entity.deleted', 'business.updated', 'knowledge.extracted'])
-const ADVISOR_TRIGGERS = new Set(['context.complete', 'approval.completed', 'approval.rejected', 'mission.failed', 'provider.updated', 'connector.updated', 'run.rated', 'mission.cancelled', 'outcome.scheduled', 'outcome.due', 'outcome.recorded', 'outcome.skipped', 'prospect.stage', 'kpi.recorded', 'goal.achieved', 'results.collected'])
+const ADVISOR_TRIGGERS = new Set(['context.complete', 'approval.completed', 'approval.rejected', 'mission.failed', 'provider.updated', 'connector.updated', 'run.rated', 'mission.cancelled', 'outcome.scheduled', 'outcome.due', 'outcome.recorded', 'outcome.skipped', 'prospect.stage', 'kpi.recorded', 'goal.achieved', 'results.collected', 'budget.updated', 'budget.alert', 'budget.reached'])
 /** Faits qui changent la progression des objectifs et la valeur des indicateurs. */
 const SCOREBOARD_TRIGGERS = new Set(['prospect.stage', 'outcome.scheduled', 'outcome.recorded', 'kpi.recorded', 'entity.created', 'entity.updated', 'entity.deleted', 'business.activated'])
 

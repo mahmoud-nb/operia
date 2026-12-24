@@ -12,6 +12,18 @@ function parseDate(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+/**
+ * La consigne envoyée à l'agent est technique et en anglais : on montre le titre annoncé
+ * au lancement, ou les mots de l'utilisateur pour une conversation.
+ */
+async function withSubjects<T extends { id: string, purpose: string, input: string }>(businessId: string, runs: T[]) {
+  const started = runs.length
+    ? await db().eventLog.findMany({ where: { businessId, type: 'run.started' }, orderBy: { createdAt: 'desc' }, take: 400, select: { payload: true } })
+    : []
+  const titles = new Map(started.map(event => event.payload as Record<string, any>).map(p => [p.id, String(p.title ?? '')]))
+  return runs.map(({ input, ...run }) => ({ ...run, subject: run.purpose === 'orchestrator.turn' ? input.slice(0, 200) : titles.get(run.id) ?? '' }))
+}
+
 /** Points de validation de chaque mission (pause avant une étape) : état et consigne donnée. */
 async function withCheckpoints<T extends { id: string }>(missions: T[]) {
   const rows = missions.length
@@ -144,7 +156,7 @@ export function registerWork(r: Router): void {
     const b = await business()
     const days = Number(query.days || 30)
     const since = new Date(Date.now() - days * 86_400_000)
-    const [runs, decisions, agents, missions, started] = await Promise.all([
+    const [runs, decisions, agents, missions] = await Promise.all([
       db().run.findMany({
         where: { businessId: b.id, startedAt: { gt: since } },
         orderBy: { startedAt: 'desc' },
@@ -154,12 +166,7 @@ export function registerWork(r: Router): void {
       db().decision.findMany({ where: { businessId: b.id }, orderBy: { createdAt: 'desc' }, take: 60 }),
       db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true } }),
       db().mission.findMany({ where: { businessId: b.id }, select: { id: true, title: true } }),
-      db().eventLog.findMany({ where: { businessId: b.id, type: 'run.started', createdAt: { gt: since } }, orderBy: { createdAt: 'desc' }, take: 400, select: { payload: true } }),
     ])
-    // La consigne envoyée à l'agent est technique et en anglais : on montre le titre annoncé
-    // au lancement, ou les mots de l'utilisateur pour une conversation.
-    const titles = new Map(started.map(event => event.payload as Record<string, any>).map(p => [p.id, String(p.title ?? '')]))
-    const subject = (run: { id: string, purpose: string, input: string }) => (run.purpose === 'orchestrator.turn' ? run.input.slice(0, 200) : titles.get(run.id) ?? '')
     const by = (key: 'agentSlug' | 'model') => {
       const map = new Map<string, { key: string, runs: number, tokens: number, cost: number }>()
       for (const run of runs) {
@@ -172,7 +179,7 @@ export function registerWork(r: Router): void {
       return [...map.values()].sort((a, b) => b.cost - a.cost || b.tokens - a.tokens)
     }
     return {
-      runs: runs.map(({ input, ...run }) => ({ ...run, subject: subject({ ...run, input }) })),
+      runs: await withSubjects(b.id, runs),
       decisions,
       agents,
       missions,
@@ -197,18 +204,16 @@ export function registerWork(r: Router): void {
 
   r.get('/activity', h(async ({ business }) => {
     const b = await business()
-    const [missions, running, recent, events] = await Promise.all([
+    const select = { id: true, agentSlug: true, skillSlug: true, purpose: true, model: true, status: true, cost: true, inputTokens: true, outputTokens: true, durationMs: true, error: true, startedAt: true, missionId: true, taskId: true, input: true, rating: true, autoScore: true } as const
+    const [missions, running, recent, failed, events] = await Promise.all([
       db().mission.findMany({ where: { businessId: b.id }, orderBy: { createdAt: 'desc' }, take: 25, include: { tasks: { orderBy: { order: 'asc' } } } }),
       db().run.findMany({ where: { businessId: b.id, status: 'running' }, orderBy: { startedAt: 'desc' } }),
-      db().run.findMany({
-        where: { businessId: b.id, status: { not: 'running' } },
-        orderBy: { startedAt: 'desc' },
-        take: 40,
-        select: { id: true, agentSlug: true, skillSlug: true, purpose: true, model: true, status: true, cost: true, inputTokens: true, outputTokens: true, durationMs: true, error: true, startedAt: true, missionId: true, taskId: true, input: true, rating: true, autoScore: true },
-      }),
+      db().run.findMany({ where: { businessId: b.id, status: { not: 'running' } }, orderBy: { startedAt: 'desc' }, take: 40, select }),
+      // Les échecs à part : un échec ancien ne disparaît pas derrière les 40 derniers travaux.
+      db().run.findMany({ where: { businessId: b.id, status: 'failed' }, orderBy: { startedAt: 'desc' }, take: 40, select }),
       db().eventLog.findMany({ where: { businessId: b.id }, orderBy: { createdAt: 'desc' }, take: 80 }),
     ])
     const agents = await db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true, department: true } })
-    return { missions: await withCheckpoints(missions), running, recent, events, agents }
+    return { missions: await withCheckpoints(missions), running, recent: await withSubjects(b.id, recent), failed: await withSubjects(b.id, failed), events, agents }
   }))
 }

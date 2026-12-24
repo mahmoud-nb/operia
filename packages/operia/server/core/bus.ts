@@ -21,7 +21,7 @@ const listeners = new Set<Listener>()
 const handlers = new Set<Handler>()
 
 // Événements de progression : diffusés en direct mais non conservés.
-const TRANSIENT = new Set(['run.progress', 'run.tool', 'chat.typing', 'memory.indexed'])
+const TRANSIENT = new Set(['run.progress', 'run.tool', 'chat.typing', 'memory.indexed', 'routine.progress'])
 
 let counter = 0
 

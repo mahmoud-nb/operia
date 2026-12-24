@@ -8,9 +8,16 @@ What changes from one version to the next. After an update, *Settings › Worksp
 
 ## 0.2.0
 
+**Following each client.**
+- *Budget per client*: a monthly limit for each business, a warning before it is reached, then the agents of that business stop. Missions in progress pause and resume without losing anything.
+- *Reports*: the activity of a period in a document to review, adapt and export to PDF.
+- *Routines*: steps that follow one another every day, week or month (research, emails, posts, reading the results, report), for one business, a selection or all of them. Five templates ready to use.
+- A database update can no longer erase the data linked to a table it changes.
+
 **A simpler menu.**
-- Seven sections for everyday use, with plain names: *Home*, *Ask*, *Approve and publish*, *Action plan*, *Advice*, *Customers*, *My business*. The rest is grouped under *Setup*.
-- The activity centre and the activity log are now one page, *History and costs*; the organisation chart joins *Agent team*.
+- Two groups: *Steering* for everyday use, *Business* for the company, its agents and its tools. *Settings* is at the bottom of the menu, next to the version, and an icon next to the search opens the documentation.
+- The *Activity centre* follows missions, runs, errors and events; the *Activity log* keeps costs and decisions. The organisation chart joins *Agent team*.
+- The menu collapses to its icons to leave more room for the page, and each connector has its own icon.
 - The numbers in the menu match the *To do* button: blue for what is waiting for your answer, grey for what you can look at whenever you like.
 - Search understands everyday words: “price”, “publish”, “results”, “budget”…
 - The price of an offer, a product or a service is read and changed in a simple box, in *My business*.

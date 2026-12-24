@@ -1,3 +1,4 @@
+import { budgetView, formatDollars, unpricedModels } from './budget'
 import { db } from './db'
 import { emit } from './bus'
 import { resolveEmbedding } from './embeddings'
@@ -366,26 +367,28 @@ async function detect(businessId: string): Promise<Finding[]> {
   }
 
   // ── Coûts invisibles : modèles utilisés sans tarif ──
-  const used = await db().run.findMany({
-    where: { businessId, startedAt: { gt: new Date(now - 30 * DAY) }, provider: { not: 'simulation' } },
-    select: { provider: true, model: true },
-  })
-  if (used.length) {
-    const rows = await db().provider.findMany({ select: { id: true, name: true, models: true } })
-    const unpriced = [...new Set(used.map(r => `${r.provider}:${r.model}`))].filter((key) => {
-      const [provider, ...rest] = key.split(':')
-      const model = ((rows.find(p => p.id === provider)?.models ?? []) as any[]).find(m => m.id === rest.join(':'))
-      return !model || model.in == null || model.out == null
+  const unpriced = await unpricedModels(businessId, new Date(now - 30 * DAY))
+  if (unpriced.length) {
+    findings.push({
+      fingerprint: `cost:missing-prices:${unpriced.join(',').slice(0, 80)}`,
+      kind: 'cost',
+      priority: 2,
+      ...texts('missingPrices', { title: { n: unpriced.length }, detail: { models: unpriced.map(k => k.split(':').slice(1).join(':')).join(', ') } }),
+      action: { type: 'open', to: '/settings?tab=models' },
     })
-    if (unpriced.length) {
-      findings.push({
-        fingerprint: `cost:missing-prices:${unpriced.sort().join(',').slice(0, 80)}`,
-        kind: 'cost',
-        priority: 2,
-        ...texts('missingPrices', { title: { n: unpriced.length }, detail: { models: unpriced.map(k => k.split(':').slice(1).join(':')).join(', ') } }),
-        action: { type: 'open', to: '/settings?tab=models' },
-      })
-    }
+  }
+
+  // ── Budget du mois ──
+  const budget = await budgetView(businessId)
+  if (budget.state === 'alert' || budget.state === 'reached') {
+    const figures = { spent: formatDollars(budget.spent), limit: formatDollars(budget.limit!), percent: Math.round(budget.ratio! * 100) }
+    findings.push({
+      fingerprint: `cost:budget-${budget.state}:${budget.from.toISOString().slice(0, 7)}`,
+      kind: 'cost',
+      priority: budget.state === 'reached' ? 1 : 2,
+      ...texts(budget.state === 'alert' ? 'budgetAlert' : budget.stop ? 'budgetReached' : 'budgetExceeded', { title: figures, detail: figures, why: figures }),
+      action: { type: 'open', to: '/journal?tab=costs' },
+    })
   }
 
   // ── Gouvernance : validations qui stagnent ──
