@@ -98,6 +98,7 @@ async function setCollect(allowed: boolean) {
 
 const readTools = (connector: any) => (connector.tools ?? []).filter((tool: any) => tool.level === 'read').length
 
+onMounted(load)
 </script>
 
 <template>
