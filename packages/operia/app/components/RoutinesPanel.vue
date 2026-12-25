@@ -63,9 +63,9 @@ useLive(['routine.', 'approval.', 'mission.', 'task.'], load, 600)
               <p v-if="routine.description" class="muted text-sm"><bdi>{{ routine.description }}</bdi></p>
             </div>
             <div class="flex items-center gap-2">
-              <label v-if="routine.every !== 'manual'" class="flex cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" :checked="routine.enabled" @change="toggle(routine)"> {{ t('status.enabled') }}</label>
+              <label v-if="routine.every !== 'manual'" class="flex cursor-pointer items-center gap-1.5 text-sm"><input :disabled="!can('manager')" type="checkbox" :checked="routine.enabled" @change="toggle(routine)"> {{ t('status.enabled') }}</label>
               <NuxtLink :to="`/routines/${routine.id}`" class="btn btn-ghost btn-icon" :aria-label="t('actions.edit')" :title="t('actions.edit')"><Pencil class="size-4" /></NuxtLink>
-              <button class="btn" :disabled="Boolean(busy) || routine.active > 0" @click="run(routine)"><Play class="size-4 rtl:rotate-180" /> {{ t('routines.runNow') }}</button>
+              <button v-if="can('contributor')" class="btn" :disabled="Boolean(busy) || routine.active > 0" @click="run(routine)"><Play class="size-4 rtl:rotate-180" /> {{ t('routines.runNow') }}</button>
             </div>
           </div>
           <ol class="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-xs">

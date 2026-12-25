@@ -4,6 +4,7 @@ export default {
   guide: {
     title: 'Que faire maintenant',
     subtitle: 'Voici ce qu’il est le plus utile de faire maintenant.',
+    nothing: 'Vous suivez ce business : aucune action n’est attendue de vous.',
     now: 'Votre prochaine étape',
     then: 'Ensuite',
     working: 'Un instant…',

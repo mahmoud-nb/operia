@@ -115,13 +115,13 @@ useLive(['hook.'], load, 800)
   <div>
     <PageHeader :title="t('nav.automation')" :subtitle="t('automation.subtitle')">
       <template v-if="tab === 'routines'">
-        <button class="btn" @click="openPanel('chat', t('routines.askPrompt'))"><Sparkles class="size-4" /> {{ t('workflowEditor.describeAction') }}</button>
-        <NuxtLink to="/routines/new" class="btn btn-primary"><Plus class="size-4" /> {{ t('routines.create') }}</NuxtLink>
+        <button v-if="can('contributor')" class="btn" @click="openPanel('chat', t('routines.askPrompt'))"><Sparkles class="size-4" /> {{ t('workflowEditor.describeAction') }}</button>
+        <NuxtLink v-if="can('manager')" to="/routines/new" class="btn btn-primary"><Plus class="size-4" /> {{ t('routines.create') }}</NuxtLink>
       </template>
-      <button v-else-if="tab === 'hooks'" class="btn btn-primary" @click="creating = { event: 'mission.completed', action: 'advisor.scan', workflow: workflows[0]?.id, autoApprove: false, title: '', detail: '' }"><Plus class="size-4" /> {{ t('automation.newHook') }}</button>
+      <button v-else-if="tab === 'hooks'" v-show="can('manager')" class="btn btn-primary" @click="creating = { event: 'mission.completed', action: 'advisor.scan', workflow: workflows[0]?.id, autoApprove: false, title: '', detail: '' }"><Plus class="size-4" /> {{ t('automation.newHook') }}</button>
       <template v-else-if="tab === 'workflows'">
-        <button class="btn" @click="describing = { text: '', busy: false }"><Sparkles class="size-4" /> {{ t('workflowEditor.describeAction') }}</button>
-        <NuxtLink to="/workflows/new" class="btn btn-primary"><Plus class="size-4" /> {{ t('workflowEditor.newWorkflow') }}</NuxtLink>
+        <button v-if="can('manager')" class="btn" @click="describing = { text: '', busy: false }"><Sparkles class="size-4" /> {{ t('workflowEditor.describeAction') }}</button>
+        <NuxtLink v-if="can('manager')" to="/workflows/new" class="btn btn-primary"><Plus class="size-4" /> {{ t('workflowEditor.newWorkflow') }}</NuxtLink>
       </template>
     </PageHeader>
     <Tabs v-model="tab" :tabs="tabs" />
@@ -143,12 +143,12 @@ useLive(['hook.'], load, 800)
               <span v-if="hook.params?.autoApprove" class="badge !bg-amber-500/15 !text-amber-700">{{ t('automation.autoLaunch') }}</span>
               <template v-if="hook.event.startsWith('schedule.')">
                 <label v-if="hook.event === 'schedule.weekly'" class="muted flex items-center gap-1">{{ t('automation.day') }}
-                  <select class="input !w-auto !py-0.5 text-xs" :value="hook.params.day ?? 1" @change="schedule(hook, 'day', ($event.target as HTMLSelectElement).value)">
+                  <select :disabled="!can('manager')" class="input !w-auto !py-0.5 text-xs" :value="hook.params.day ?? 1" @change="schedule(hook, 'day', ($event.target as HTMLSelectElement).value)">
                     <option v-for="n in 7" :key="n" :value="n">{{ DAYS[n - 1] }}</option>
                   </select>
                 </label>
                 <label class="muted flex items-center gap-1">{{ t('automation.hour') }}
-                  <select class="input !w-auto !py-0.5 text-xs" :value="hook.params.hour ?? 8" @change="schedule(hook, 'hour', ($event.target as HTMLSelectElement).value)">
+                  <select :disabled="!can('manager')" class="input !w-auto !py-0.5 text-xs" :value="hook.params.hour ?? 8" @change="schedule(hook, 'hour', ($event.target as HTMLSelectElement).value)">
                     <option v-for="n in 24" :key="n" :value="n - 1">{{ String(n - 1).padStart(2, '0') }}:00</option>
                   </select>
                 </label>
@@ -156,8 +156,8 @@ useLive(['hook.'], load, 800)
               <span class="muted ms-1">{{ t('automation.triggers', { n: hook.runs }) }}<template v-if="hook.lastRunAt"> · {{ t('automation.lastRun', { time: timeAgo(hook.lastRunAt) }) }}</template></span>
             </div>
           </div>
-          <label class="flex shrink-0 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" :checked="hook.enabled" @change="toggle(hook)"> {{ t('status.enabled') }}</label>
-          <button v-if="hook.origin === 'custom'" class="btn btn-ghost !p-1.5" :aria-label="t('actions.delete')" @click="remove(hook)"><Trash2 class="size-4" /></button>
+          <label class="flex shrink-0 cursor-pointer items-center gap-1.5 text-sm"><input :disabled="!can('manager')" type="checkbox" :checked="hook.enabled" @change="toggle(hook)"> {{ t('status.enabled') }}</label>
+          <button v-if="hook.origin === 'custom'" v-show="can('manager')" class="btn btn-ghost !p-1.5" :aria-label="t('actions.delete')" @click="remove(hook)"><Trash2 class="size-4" /></button>
         </div>
       </div>
     </template>
@@ -180,9 +180,9 @@ useLive(['hook.'], load, 800)
           <p v-if="workflow.hooks" class="muted mt-2 flex items-center gap-1 text-xs"><Zap class="size-3" /> {{ t('workflowEditor.hookCount', { n: workflow.hooks }, workflow.hooks) }}</p>
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
             <span class="muted min-w-0 flex-1 text-xs">{{ workflow.deliverables.join(' · ') }}</span>
-            <button v-if="!workflow.enabled" class="btn !py-1 text-xs" @click="setVisible(workflow, true)">{{ t('workflowEditor.show') }}</button>
-            <NuxtLink :to="`/workflows/${workflow.id}`" class="btn shrink-0"><Pencil class="size-4" /> {{ t('workflowEditor.edit') }}</NuxtLink>
-            <button class="btn shrink-0" :disabled="!workflow.available || !workflow.enabled" :title="workflow.available ? '' : t('automation.agentsMissing')" @click="prepare(workflow)"><Play class="size-4 rtl:rotate-180" /> {{ t('automation.prepare') }}</button>
+            <button v-if="!workflow.enabled" v-show="can('manager')" class="btn !py-1 text-xs" @click="setVisible(workflow, true)">{{ t('workflowEditor.show') }}</button>
+            <NuxtLink :to="`/workflows/${workflow.id}`" class="btn shrink-0"><Pencil v-if="can('manager')" class="size-4" /> {{ can('manager') ? t('workflowEditor.edit') : t('actions.open') }}</NuxtLink>
+            <button v-if="can('contributor')" class="btn shrink-0" :disabled="!workflow.available || !workflow.enabled" :title="workflow.available ? '' : t('automation.agentsMissing')" @click="prepare(workflow)"><Play class="size-4 rtl:rotate-180" /> {{ t('automation.prepare') }}</button>
           </div>
         </div>
       </div>

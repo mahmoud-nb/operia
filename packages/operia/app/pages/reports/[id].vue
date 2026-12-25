@@ -91,7 +91,7 @@ onBeforeUnmount(() => { void flush() })
     <PageSkeleton v-if="!report" />
     <template v-else>
       <PageHeader :title="report.title" :subtitle="t('reports.measured', { date: formatDate(report.measuredAt) })">
-        <button class="btn" :disabled="refreshing" @click="refresh"><RefreshCw class="size-4" :class="refreshing ? 'animate-spin' : ''" /> {{ t('reports.refresh') }}</button>
+        <button v-if="can('contributor')" class="btn" :disabled="refreshing" @click="refresh"><RefreshCw class="size-4" :class="refreshing ? 'animate-spin' : ''" /> {{ t('reports.refresh') }}</button>
         <button class="btn" :class="report.pdf ? '' : 'btn-primary'" @click="print"><Printer class="size-4" /> {{ t('reports.print') }}</button>
         <button v-if="report.pdf" class="btn btn-primary" :disabled="Boolean(making)" @click="pdf"><component :is="making ? LoaderCircle : Download" class="size-4" :class="making ? 'animate-spin' : ''" /> {{ making ? t('reports.making') : t('reports.download') }}</button>
       </PageHeader>

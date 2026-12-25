@@ -41,9 +41,9 @@ useLive(['mission.', 'task.', 'approval.', 'outcome.', 'question.', 'prospect.',
           <span class="lm-orb size-10" :class="busy ? 'is-busy' : ''"><Sparkles class="size-5" /></span>
           <div class="min-w-0">
             <p class="text-sm font-semibold">{{ name ? t('assist.home.greeting', { name }) : t('assist.home.greetingAnonymous') }}</p>
-            <p class="muted text-xs" role="status">{{ busy ? t('assist.home.busy') : t('guide.subtitle') }}</p>
+            <p class="muted text-xs" role="status">{{ busy ? t('assist.home.busy') : guide && !first ? t('guide.nothing') : t('guide.subtitle') }}</p>
           </div>
-          <button class="btn ms-auto" @click="openPanel('chat')"><MessageSquare class="size-4" /> <span class="max-sm:sr-only">{{ t('assist.home.talk') }}</span></button>
+          <button v-if="can('contributor')" class="btn ms-auto" @click="openPanel('chat')"><MessageSquare class="size-4" /> <span class="max-sm:sr-only">{{ t('assist.home.talk') }}</span></button>
         </div>
 
         <div v-if="!guide" class="mt-5 space-y-2" aria-busy="true"><div class="lm-skeleton h-6 w-2/3" /><div class="lm-skeleton h-4 w-1/2" /></div>

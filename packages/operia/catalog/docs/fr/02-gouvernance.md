@@ -40,6 +40,7 @@ La validation humaine est obligatoire pour toute action externe : publications, 
 
 - Le serveur n'écoute que sur votre machine et refuse les requêtes venues d'ailleurs.
 - Seul un navigateur que vous avez ouvert depuis cet ordinateur peut utiliser l'interface et valider une action. `operia start` l'ouvre déjà reconnu ; `operia open` en ajoute un autre. Il n'y a aucun mot de passe.
+- En équipe, chacun a son compte, son rôle et ses business : seuls un responsable ou un administrateur valident, et chaque décision porte un nom. Voir *Travailler en équipe*.
 - Un assistant externe utilise son propre jeton : il lit et prépare, il ne peut pas valider.
 - *Réglages › Espace de travail* permet de déconnecter les autres navigateurs.
 - Les clés API sont chiffrées au repos et ne sont jamais renvoyées à l'interface.

@@ -261,7 +261,7 @@ const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', r
                   <p class="muted flex items-center gap-1.5 text-xs"><span class="lm-pulse is-sm" /> {{ t('assist.advice.pendingShort') }}</p>
                   <div class="lm-skeleton h-2.5 w-10/12" />
                 </div>
-                <button v-else class="flex items-center gap-1.5 text-xs font-medium text-brand-600 hover:underline disabled:opacity-50 dark:text-brand-300" :disabled="asking === item.id" @click="askAdvice(item)">
+                <button v-else v-show="can('contributor')" class="flex items-center gap-1.5 text-xs font-medium text-brand-600 hover:underline disabled:opacity-50 dark:text-brand-300" :disabled="asking === item.id" @click="askAdvice(item)">
                   <Sparkles class="size-3.5" /> {{ item.advice?.status === 'failed' ? t('assist.advice.retry') : t('assist.advice.ask') }}
                 </button>
               </div>
@@ -311,7 +311,7 @@ const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', r
         <div class="flex items-center justify-between gap-2 border-b px-3 py-2" style="border-color: var(--border)">
           <p class="muted min-w-0 truncate text-xs" dir="auto">{{ conversation?.title ?? t('assist.chat.new') }}</p>
           <div class="flex shrink-0 gap-1">
-            <button class="btn btn-ghost !p-1.5" :title="t('assist.chat.newTitle')" :aria-label="t('assist.chat.newTitle')" @click="newConversation"><MessageSquarePlus class="size-4" /></button>
+            <button v-if="can('contributor')" class="btn btn-ghost !p-1.5" :title="t('assist.chat.newTitle')" :aria-label="t('assist.chat.newTitle')" @click="newConversation"><MessageSquarePlus class="size-4" /></button>
             <button class="btn btn-ghost !p-1.5" :title="t('assist.chat.expand')" :aria-label="t('assist.chat.expand')" @click="go(conversation ? `/chat?c=${conversation.id}` : '/chat')"><Maximize2 class="size-4" /></button>
           </div>
         </div>
@@ -321,14 +321,14 @@ const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', r
             <p class="mt-3 text-sm font-medium">{{ t('assist.chat.emptyTitle') }}</p>
             <p class="muted mt-1 text-xs">{{ t('assist.chat.emptyText') }}</p>
             <div class="mt-4 space-y-1.5">
-              <button v-for="prompt in prompts.slice(0, 3)" :key="prompt" class="btn h-auto w-full justify-start py-2 text-start text-xs font-normal" @click="send(prompt)">
+              <button v-if="can('contributor')" v-for="prompt in prompts.slice(0, 3)" :key="prompt" class="btn h-auto w-full justify-start py-2 text-start text-xs font-normal" @click="send(prompt)">
                 <span dir="auto">{{ prompt }}</span>
               </button>
             </div>
           </div>
           <template v-for="message in recent" :key="message.id">
             <div v-if="message.role === 'user'" class="flex justify-end">
-              <div class="max-w-[85%] rounded-2xl rounded-ee-sm bg-brand-600 px-3 py-2 text-sm whitespace-pre-wrap text-white" dir="auto">{{ message.content }}</div>
+              <div class="max-w-[85%] rounded-2xl rounded-ee-sm bg-brand-600 px-3 py-2 text-sm whitespace-pre-wrap text-white" dir="auto"><span v-if="message.meta?.by && authorName(message.meta.by)" class="block text-[11px] font-semibold text-white/80"><bdi>{{ authorName(message.meta.by) }}</bdi></span>{{ message.content }}</div>
             </div>
             <div v-else class="flex gap-2">
               <span class="lm-orb mt-0.5 size-6"><Sparkles class="size-3" /></span>
@@ -350,7 +350,8 @@ const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', r
             <span class="lm-pulse is-sm" /> {{ working[0]?.tool || t('chat.thinking') }}
           </div>
         </div>
-        <form class="flex items-end gap-2 border-t p-3" style="border-color: var(--border)" @submit.prevent="send()">
+        <ReadOnlyNotice role="contributor" class="m-3" />
+        <form v-if="can('contributor')" class="flex items-end gap-2 border-t p-3" style="border-color: var(--border)" @submit.prevent="send()">
           <textarea
             ref="inputEl"
             v-model="text"
@@ -373,7 +374,7 @@ const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', r
             <span class="block font-medium">{{ t('assist.inbox.auto') }}</span>
             <span class="muted block">{{ t('assist.inbox.autoHint') }}</span>
           </span>
-          <input type="checkbox" class="mt-0.5 size-4 accent-[rgb(var(--accent-rgb))]" :checked="inbox.auto" @change="setAuto(($event.target as HTMLInputElement).checked)">
+          <input :disabled="!can('admin')" type="checkbox" class="mt-0.5 size-4 accent-[rgb(var(--accent-rgb))]" :checked="inbox.auto" @change="setAuto(($event.target as HTMLInputElement).checked)">
         </label>
       </footer>
     </aside>

@@ -18,17 +18,17 @@ interface Command { id: string, label: string, hint?: string, icon: Component, k
 
 const commands = computed<Command[]>(() => {
   const q = query.value.trim()
-  const pages: Command[] = ALL_NAV.map(page => ({
+  const pages: Command[] = allowed(ALL_NAV).map(page => ({
     id: `page:${page.to}`, label: t(`nav.${page.id}`), hint: t('assist.palette.page'), icon: page.icon, keywords: t(`nav.keywords.${page.id}`), run: () => navigateTo(page.to),
   }))
   // Endroits précis (résultats, coûts, objectifs…) : seulement quand on les cherche.
-  const shortcuts: Command[] = SHORTCUTS.map(item => ({
+  const shortcuts: Command[] = allowed(SHORTCUTS).map(item => ({
     id: `shortcut:${item.id}`, label: t(`nav.shortcuts.${item.id}.label`), hint: t('assist.palette.page'), icon: item.icon, keywords: t(`nav.shortcuts.${item.id}.keywords`), run: () => navigateTo(item.to),
   }))
   const actions: Command[] = [
     { id: 'inbox', label: t('assist.palette.inbox'), hint: t('assist.palette.action'), icon: Inbox, run: () => openPanel('inbox') },
-    { id: 'chat', label: t('assist.palette.newChat'), hint: t('assist.palette.action'), icon: MessageSquarePlus, run: () => navigateTo('/chat?new=1') },
-    { id: 'business', label: t('nav.newBusiness'), hint: t('assist.palette.action'), icon: Plus, run: () => navigateTo('/onboarding?new=1') },
+    ...(can('contributor') ? [{ id: 'chat', label: t('assist.palette.newChat'), hint: t('assist.palette.action'), icon: MessageSquarePlus, run: () => navigateTo('/chat?new=1') }] : []),
+    ...(can('admin') ? [{ id: 'business', label: t('nav.newBusiness'), hint: t('assist.palette.action'), icon: Plus, run: () => navigateTo('/onboarding?new=1') }] : []),
     { id: 'theme', label: t('assist.palette.theme'), hint: t('assist.palette.action'), icon: Moon, run: () => emit('toggleTheme') },
   ]
   const matches = q

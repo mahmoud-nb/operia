@@ -15,6 +15,13 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 - *Routines* : des étapes qui s'enchaînent chaque jour, chaque semaine ou chaque mois (recherche, emails, publications, lecture des résultats, rapport), pour un business, une sélection ou tous. Cinq modèles prêts à l'emploi.
 - Une mise à jour de la base ne peut plus effacer les données liées à une table modifiée.
 
+**Travailler en équipe, si vous en avez besoin.**
+- Seul, rien ne change : aucun compte, aucun mot de passe. Le mode équipe s'active dans *Réglages › Équipe*.
+- Quatre rôles (lecteur, contributeur, responsable, administrateur) et un accès business par business : un membre ne voit que ceux que vous lui confiez.
+- Chaque validation, refus et action porte le nom de la personne.
+- Chacun a son propre jeton pour brancher son assistant.
+- Une adresse HTTPS interne permet d'ouvrir Operia depuis les autres postes de l'entreprise.
+
 **Un accès protégé, sans mot de passe.**
 - Operia ne répond plus qu'aux navigateurs ouverts depuis votre ordinateur. `operia start` ouvre le vôtre déjà reconnu ; `operia open` en ajoute un autre.
 - Les assistants branchés par MCP ont besoin d'un jeton : recopiez la commande de la page *Connecteurs*. Ils préparent, vous seul validez.

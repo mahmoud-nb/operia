@@ -2,6 +2,7 @@ export default {
   guide: {
     title: 'What to do next',
     subtitle: 'Here is the most useful thing to do now.',
+    nothing: 'You are following this business: nothing is expected from you.',
     now: 'Your next step',
     then: 'After that',
     working: 'One moment…',

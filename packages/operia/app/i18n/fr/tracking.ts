@@ -101,7 +101,8 @@ export default {
   },
   settings: {
     subtitle: "Choisissez la langue de l'interface, activez vos fournisseurs de modèles, gérez les clés API et décidez quel modèle sert chaque niveau d'agent.",
-    tabs: { preferences: 'Préférences', models: 'Modèles & clés API', compare: 'Comparatif des modèles', business: 'Business', workspace: 'Espace de travail' },
+    memberSubtitle: 'Choisissez la langue de l’interface et gérez votre compte.',
+    tabs: { preferences: 'Préférences', models: 'Modèles & clés API', compare: 'Comparatif des modèles', business: 'Business', account: 'Mon compte', team: 'Équipe', workspace: 'Espace de travail' },
     language: {
       title: "Langue de l'interface",
       hint: "La langue des menus, des écrans et des messages de l'application.",
@@ -204,6 +205,7 @@ export default {
       memory: 'la mémoire métier, en Markdown : lisible, modifiable, versionnable avec git.',
       outputs: 'les livrables produits par les agents.',
       secret: 'clé de chiffrement des clés API. À sauvegarder avec la base, à ne jamais partager.',
+      team: 'comptes de l’équipe (mots de passe non lisibles)',
       local: "Le serveur n'écoute que sur cette machine et ne répond qu'aux navigateurs reconnus et aux assistants munis de votre jeton.",
     },
     updates: {

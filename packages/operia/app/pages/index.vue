@@ -9,14 +9,16 @@ const busyTask = ref('')
 // ── Ce qui attend l'utilisateur, avec l'avis déjà préparé ──
 const { inbox } = useInbox()
 const { openPanel } = useOrchestratorPanel()
-const userName = ref('')
+const { me } = usePerson()
+const soloName = ref('')
+const userName = computed(() => me.value.name || soloName.value)
 const waiting = computed(() => inbox.value?.total ?? 0)
 const topItems = computed(() => (inbox.value?.items ?? []).slice(0, 4))
 const ITEM_ICONS: Record<string, any> = { approval: ShieldCheck, mission: ListChecks, question: HelpCircle, outcome: BarChart3, todo: CheckCheck }
 const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', reject: 'red', answer: 'green', unknown: 'gray' }
 onMounted(async () => {
   try {
-    userName.value = (await api('/settings', { silent: true })).preferences?.userName ?? ''
+    soloName.value = (await api('/settings', { silent: true })).preferences?.userName ?? ''
   }
   catch { /* facultatif */ }
 })
@@ -219,7 +221,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
               class="grid grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-2.5 @2xl:grid-cols-[1.5rem_minmax(0,1fr)_9.5rem_6rem_8.5rem]"
             >
               <button
-                v-if="task.status === 'done'"
+                v-if="task.status === 'done'" v-show="can('contributor')"
                 class="hit flex size-5 items-center justify-center rounded-full bg-emerald-500 text-white"
                 :disabled="Boolean(task.agentSlug)"
                 :title="task.agentSlug ? t('status.done') : t('dashboard.plan.reopen')"
@@ -232,7 +234,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
                 <span class="size-2.5 animate-pulse rounded-full bg-blue-500" />
               </span>
               <button
-                v-else-if="task.agentSlug"
+                v-else-if="task.agentSlug" v-show="can('contributor')"
                 class="hit flex size-5 items-center justify-center rounded-full border text-brand-600 transition hover:bg-brand-500/10 dark:text-brand-300"
                 style="border-color: var(--border)"
                 :title="t('dashboard.plan.launchTitle', { agent: agentName(task.agentSlug) })"
@@ -243,7 +245,7 @@ const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 
                 <Play class="size-3 rtl:rotate-180" />
               </button>
               <button
-                v-else
+                v-else v-show="can('contributor')"
                 class="hit size-5 rounded-full border-2 transition hover:border-emerald-500"
                 style="border-color: var(--border)"
                 :title="t('dashboard.plan.markDone')"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BarChart3, Copy, KeyRound, Plug, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { BarChart3, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 
 // Catalogue centralisé de connecteurs. MCP est le standard d'intégration :
 // un connecteur = un serveur MCP ajouté explicitement par l'utilisateur.
@@ -18,18 +18,8 @@ const groups = computed(() => {
   for (const connector of connectors.value) map.set(connector.category, [...(map.get(connector.category) ?? []), connector])
   return [...map.entries()]
 })
-const token = ref('')
-/** Commande à coller dans un terminal ; à l'écran, le jeton reste masqué. */
-const mcpCommand = (value: string) => `claude mcp add --transport http operia ${window.location.origin}/mcp --header "Authorization: Bearer ${value}"`
-
-async function renewToken() {
-  if (!await confirm({ title: t('connectors.newTokenTitle'), text: t('connectors.newTokenText'), label: t('connectors.newToken'), danger: true })) return
-  token.value = (await api('/access/mcp-token', { method: 'POST' })).mcpToken
-  toast(t('connectors.newTokenDone'), 'success')
-}
-
 async function load() {
-  ;[connectors.value, { mcpToken: token.value }] = await Promise.all([api('/connectors'), api('/access')])
+  connectors.value = await api('/connectors')
   if (selected.value) open(connectors.value.find(c => c.slug === selected.value.slug))
 }
 
@@ -108,12 +98,6 @@ async function setCollect(allowed: boolean) {
 
 const readTools = (connector: any) => (connector.tools ?? []).filter((tool: any) => tool.level === 'read').length
 
-async function copy(text: string) {
-  await navigator.clipboard.writeText(text)
-  toast(t('actions.copied'), 'success')
-}
-
-onMounted(load)
 </script>
 
 <template>
@@ -122,17 +106,7 @@ onMounted(load)
       <button class="btn btn-primary" @click="creating = { name: '', category: 'Custom', transport: 'http', url: '', command: '', args: '' }"><Plus class="size-4" /> {{ t('connectors.addMcp') }}</button>
     </PageHeader>
 
-    <div class="card mb-6 p-4">
-      <h2 class="flex items-center gap-2 text-sm font-semibold"><Plug class="size-4 text-brand-500" /> {{ t('connectors.claudeTitle') }}</h2>
-      <p class="muted mt-1 text-sm">{{ t('connectors.claudeText') }}</p>
-      <div class="mt-3 flex flex-wrap items-center gap-2">
-        <code class="min-w-0 break-all rounded-lg px-3 py-1.5 text-xs" dir="ltr" style="background: var(--surface-2)">{{ mcpCommand(`${token.slice(0, 11)}…`) }}</code>
-        <button class="btn !py-1 text-xs" @click="copy(mcpCommand(token))"><Copy class="size-3.5" /> {{ t('actions.copy') }}</button>
-        <button class="btn !py-1 text-xs" @click="renewToken"><KeyRound class="size-3.5" /> {{ t('connectors.newToken') }}</button>
-      </div>
-      <p class="muted mt-2 text-xs">{{ t('connectors.claudeToken') }}</p>
-      <p class="muted mt-1 text-xs">{{ t('connectors.claudeTools') }}</p>
-    </div>
+    <McpCommand class="mb-6" />
 
     <section v-for="[category, list] in groups" :key="category" class="mb-5">
       <h2 class="mb-2 text-sm font-semibold">{{ connectorCategoryLabel(category) }}</h2>

@@ -15,6 +15,13 @@ What changes from one version to the next. After an update, *Settings › Worksp
 - *Routines*: steps that follow one another every day, week or month (research, emails, posts, reading the results, report), for one business, a selection or all of them. Five templates ready to use.
 - A database update can no longer erase the data linked to a table it changes.
 
+**Working as a team, if you need to.**
+- On your own, nothing changes: no account, no password. Team mode is turned on in *Settings › Team*.
+- Four roles (viewer, contributor, manager, administrator) and access business by business: a member only sees the ones you give them.
+- Every approval, rejection and action carries the person's name.
+- Each person has their own token to connect their assistant.
+- An internal HTTPS address opens Operia from the other computers of the company.
+
 **Protected access, without a password.**
 - Operia now only answers browsers opened from your computer. `operia start` opens yours already recognised; `operia open` adds another one.
 - Assistants connected through MCP need a token: copy the command from the *Connectors* page again. They prepare, only you approve.

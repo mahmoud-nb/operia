@@ -60,9 +60,9 @@ useLive(['simulation.', 'outcome.', 'provider.', 'approval.completed'], load, 40
         </p>
         <p class="muted text-xs" role="status">{{ headline }}</p>
       </div>
-      <div class="flex items-center gap-1.5" role="group" :aria-label="t('world.advance')">
+      <div v-if="can('contributor')" class="flex items-center gap-1.5" role="group" :aria-label="t('world.advance')">
         <span class="muted hidden items-center gap-1 text-xs md:flex"><FastForward class="size-3.5 rtl:rotate-180" /> {{ t('world.advance') }}</span>
-        <button v-for="step in STEPS" :key="step.days" class="btn min-h-10 sm:min-h-9" :disabled="advancing" :aria-busy="pending === step.days" @click="go(step.days)">
+        <button v-if="can('contributor')" v-for="step in STEPS" :key="step.days" class="btn min-h-10 sm:min-h-9" :disabled="advancing" :aria-busy="pending === step.days" @click="go(step.days)">
           <span v-if="pending === step.days && advancing" class="lm-pulse is-sm" /> {{ t(`world.steps.${step.key}`) }}
         </button>
       </div>

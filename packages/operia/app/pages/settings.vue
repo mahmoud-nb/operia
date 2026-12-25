@@ -6,9 +6,26 @@ import { LOCALES, type LocaleCode } from '~/i18n'
 // modèles par niveau, identité du business, espace de travail.
 const { api, currentId, business, refresh, toast, state, setLocale } = useApp()
 const { t, locale } = useI18n()
+const { me } = usePerson()
 const route = useRoute()
 
-const tab = ref(String(route.query.tab ?? 'preferences'))
+const tabs = computed(() => [
+  { id: 'preferences', role: 'viewer' as Role },
+  // Un compte n'existe qu'en équipe.
+  ...(me.value.id ? [{ id: 'account', role: 'viewer' as Role }] : []),
+  { id: 'models', role: 'admin' as Role },
+  { id: 'compare', role: 'admin' as Role },
+  { id: 'business', role: 'manager' as Role },
+  { id: 'team', role: 'admin' as Role },
+  { id: 'workspace', role: 'admin' as Role },
+].filter(item => can(item.role)).map(({ id }) => ({ id, label: t(`settings.tabs.${id}`) })))
+
+const wanted = ref(String(route.query.tab ?? 'preferences'))
+/** Onglet affiché : celui demandé, s'il est accessible à cette personne. */
+const tab = computed({
+  get: () => (tabs.value.some(item => item.id === wanted.value) ? wanted.value : 'preferences'),
+  set: (value) => { wanted.value = value },
+})
 // Lien vers un onglet depuis une autre partie de l'interface (ex. la version dans la barre latérale).
 watch(() => route.query.tab, (value) => {
   if (value) tab.value = String(value)
@@ -33,13 +50,6 @@ let indexPoll: ReturnType<typeof setTimeout> | undefined
 const comparison = ref<any>(null)
 const TIER_ORDER = ['reasoning', 'balanced', 'fast']
 
-const tabs = computed(() => [
-  { id: 'preferences', label: t('settings.tabs.preferences') },
-  { id: 'models', label: t('settings.tabs.models') },
-  { id: 'compare', label: t('settings.tabs.compare') },
-  { id: 'business', label: t('settings.tabs.business') },
-  { id: 'workspace', label: t('settings.tabs.workspace') },
-])
 const ready = (p: any) => p.enabled && (p.hasKey || p.keyless)
 // Choix des modèles (stratégie, repli, escalade) : composant dédié, rechargé quand un fournisseur change.
 const routingPanel = ref<{ load: () => Promise<void> } | null>(null)
@@ -59,6 +69,7 @@ async function load() {
   data.value = await api('/providers')
   settings.value = await api('/settings')
   if (currentId.value) identity.value = await api('/business')
+  if (!can('admin')) return
   if (selected.value) open(data.value.providers.find((p: any) => p.id === selected.value.id))
   await Promise.all([loadEmbeddings(), routingPanel.value?.load()])
 }
@@ -258,7 +269,8 @@ watch(currentId, load)
 
 <template>
   <div>
-    <PageHeader :title="t('nav.settings')" :subtitle="t('settings.subtitle')" />
+    <PageHeader :title="t('nav.settings')" :subtitle="t(can('admin') ? 'settings.subtitle' : 'settings.memberSubtitle')" />
+    <EmptyState v-if="!state?.businesses.length && !can('admin')" class="mb-5" :title="t('team.noBusiness')" :text="t('team.noBusinessText')" />
     <Tabs v-model="tab" :tabs="tabs" />
 
     <template v-if="tab === 'preferences'">
@@ -287,6 +299,9 @@ watch(currentId, load)
         <p class="muted mt-4 text-xs">{{ t('settings.language.contentHint') }}</p>
       </section>
     </template>
+
+    <AccountPanel v-else-if="tab === 'account'" />
+    <TeamPanel v-else-if="tab === 'team'" />
 
     <template v-else-if="tab === 'models'">
       <RoutingPanel ref="routingPanel" class="mb-6" @open-provider="openProviderById" @open-tab="tab = $event" />
@@ -439,7 +454,7 @@ watch(currentId, load)
         </div>
         <button v-if="world.simulated" class="btn" @click="clearWorld"><Trash2 class="size-4" /> {{ t('world.clear.label') }}</button>
       </div>
-      <div v-if="identity" class="card mt-5 max-w-3xl border-red-500/40 p-5">
+      <div v-if="identity && can('admin')" class="card mt-5 max-w-3xl border-red-500/40 p-5">
         <h2 class="text-sm font-semibold text-red-600 dark:text-red-400">{{ t('settings.deleteTitle') }}</h2>
         <p class="muted mt-1 text-sm">{{ t('settings.deleteText', { code: identity.code }) }}</p>
         <label class="label mt-3" for="confirm-delete">{{ t('settings.deleteLabel') }}</label>
@@ -460,10 +475,11 @@ watch(currentId, load)
           <li><code dir="ltr">businesses/&lt;code&gt;/memory/*.md</code> — {{ t('settings.workspace.memory') }}</li>
           <li><code dir="ltr">businesses/&lt;code&gt;/outputs/</code> — {{ t('settings.workspace.outputs') }}</li>
           <li><code dir="ltr">data/.secret</code> — {{ t('settings.workspace.secret') }}</li>
+          <li><code dir="ltr">data/team.json</code> — {{ t('settings.workspace.team') }}</li>
         </ul>
         <p class="muted">{{ t('settings.workspace.local') }}</p>
       </div>
-      <AccessPanel class="mt-5" />
+      <AccessPanel v-if="!me.id" class="mt-5" />
       <UpdatesPanel class="mt-5" />
       <DatabasePanel class="mt-5" />
     </template>

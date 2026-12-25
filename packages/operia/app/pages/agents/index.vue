@@ -86,8 +86,8 @@ useLive(['agent.', 'agents.', 'run.finished', 'provider.'], load, 800)
 <template>
   <div v-if="data">
     <PageHeader :title="t('nav.agents')" :subtitle="t('agents.subtitle')">
-      <button v-if="tab === 'agents'" class="btn btn-primary" @click="creating = { name: '', department: 'productivity', mission: '', instructions: '', modelTier: 'balanced' }"><Plus class="size-4" /> {{ t('agents.newAgent') }}</button>
-      <button v-else class="btn btn-primary" @click="newSkill = { name: '', description: '', content: t('agents.skillTemplate') }"><Plus class="size-4" /> {{ t('agents.newSkill') }}</button>
+      <button v-if="tab === 'agents'" v-show="can('manager')" class="btn btn-primary" @click="creating = { name: '', department: 'productivity', mission: '', instructions: '', modelTier: 'balanced' }"><Plus class="size-4" /> {{ t('agents.newAgent') }}</button>
+      <button v-else v-show="can('manager')" class="btn btn-primary" @click="newSkill = { name: '', description: '', content: t('agents.skillTemplate') }"><Plus class="size-4" /> {{ t('agents.newSkill') }}</button>
     </PageHeader>
     <Tabs :model-value="tab" :tabs="tabs" @update:model-value="openTab" />
 
@@ -102,7 +102,7 @@ useLive(['agent.', 'agents.', 'run.finished', 'provider.'], load, 800)
                 <p class="muted text-xs">{{ agent.role }} · v{{ agent.version }}</p>
               </NuxtLink>
               <label v-if="agent.slug !== 'orchestrator'" class="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs">
-                <input type="checkbox" :checked="agent.enabled" @change="toggle(agent)"> {{ t('status.enabled') }}
+                <input :disabled="!can('manager')" type="checkbox" :checked="agent.enabled" @change="toggle(agent)"> {{ t('status.enabled') }}
               </label>
             </div>
             <p class="mt-2 line-clamp-3 flex-1 text-sm">{{ agent.mission }}</p>
@@ -125,7 +125,7 @@ useLive(['agent.', 'agents.', 'run.finished', 'provider.'], load, 800)
             <p class="text-sm font-medium">{{ agent.name }} <span class="badge">{{ departmentLabel(agent.department) }}</span></p>
             <p class="muted truncate text-xs">{{ agent.mission }}</p>
           </div>
-          <button class="btn" @click="install(agent.slug)"><Plus class="size-4" /> {{ t('agents.install') }}</button>
+          <button v-if="can('manager')" class="btn" @click="install(agent.slug)"><Plus class="size-4" /> {{ t('agents.install') }}</button>
         </div>
       </section>
     </template>
@@ -161,9 +161,9 @@ useLive(['agent.', 'agents.', 'run.finished', 'provider.'], load, 800)
         </div>
       </div>
       <template #footer>
-        <button class="btn btn-ghost me-auto" @click="toggleSkill">{{ skill?.skill.enabled ? t('actions.disable') : t('actions.enable') }}</button>
+        <button v-if="can('manager')" class="btn btn-ghost me-auto" @click="toggleSkill">{{ skill?.skill.enabled ? t('actions.disable') : t('actions.enable') }}</button>
         <button class="btn" @click="skill = null">{{ t('actions.cancel') }}</button>
-        <button class="btn btn-primary" @click="saveSkill">{{ t('actions.save') }}</button>
+        <button v-if="can('manager')" class="btn btn-primary" @click="saveSkill">{{ t('actions.save') }}</button>
       </template>
     </Modal>
 

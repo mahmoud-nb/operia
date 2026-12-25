@@ -3,6 +3,7 @@ import { db } from './db'
 import { hasRealProvider } from './gateway'
 import { scoreboard } from './indicators'
 import { completeness } from './memory'
+import { can, type Role } from './person'
 import { stageOf } from './pipeline'
 import { worldView } from './simulation/world'
 
@@ -18,6 +19,13 @@ export interface GuideStep {
   /** Action directe : lancer une tâche, demander une mission, faire avancer le temps. */
   action?: { kind: 'task' | 'ask' | 'advance', id?: string, days?: number }
 }
+
+/** Rôle qu'il faut pour faire une étape ; « contributeur » pour toutes les autres. */
+const NEEDS: Record<string, Role> = {
+  onboarding: 'manager', budget: 'manager', deal: 'manager', approval: 'manager', approvals: 'manager', publish: 'manager', publishAll: 'manager', model: 'admin',
+}
+/** En équipe, une étape n'est proposée qu'à qui peut la faire. */
+const mine = (steps: GuideStep[]) => steps.filter(step => can(NEEDS[step.id] ?? 'contributor'))
 
 export async function guide(businessId: string): Promise<{ next: GuideStep[], checklist: { id: string, done: boolean, to: string }[] }> {
   const client = db()
@@ -40,7 +48,7 @@ export async function guide(businessId: string): Promise<{ next: GuideStep[], ch
   ])
 
   if (business.status !== 'active') {
-    return { next: [{ id: 'onboarding', params: { name: business.name }, to: '/onboarding' }], checklist: [] }
+    return { next: mine([{ id: 'onboarding', params: { name: business.name }, to: '/onboarding' }]), checklist: [] }
   }
 
   const next: GuideStep[] = []
@@ -78,20 +86,20 @@ export async function guide(businessId: string): Promise<{ next: GuideStep[], ch
   const task = tasks.find(t => t.agentSlug && t.horizon !== 'later')
   if (task && !running) next.push({ id: 'task', params: { title: task.title }, to: `/tasks?task=${task.id}`, action: { kind: 'task', id: task.id } })
   if (hot[0]) next.push({ id: 'contact', params: { name: hot[0].name, score: hot[0].score }, to: `/pipeline?prospect=${hot[0].id}` })
-  const mine = tasks.find(t => !t.agentSlug && t.horizon === 'now')
-  if (mine) next.push({ id: 'ownTask', params: { title: mine.title }, to: `/tasks?task=${mine.id}` })
+  const own = tasks.find(t => !t.agentSlug && t.horizon === 'now')
+  if (own) next.push({ id: 'ownTask', params: { title: own.title }, to: `/tasks?task=${own.id}` })
   if (questions[0]) next.push({ id: 'question', params: { question: questions[0].question, n: questions.length }, to: `/memory?tab=questions&q=${questions[0].id}` })
   const late = board.goals.find(g => ['behind', 'late'].includes(g.status))
   if (late) next.push({ id: 'goal', params: { name: late.name }, to: `/?goals=${late.id}` })
   if (board.goals.some(g => g.status === 'unmeasured')) next.push({ id: 'measure', params: {}, to: '/?goals=1' })
   if (!real && missions >= 2) next.push({ id: 'model', params: {}, to: '/settings?tab=models' })
-  if (!next.length) next.push(world.enabled ? advanceTime : { id: 'newMission', params: {}, action: { kind: 'ask' } })
+  if (!mine(next).length) next.push(world.enabled ? advanceTime : { id: 'newMission', params: {}, action: { kind: 'ask' } })
 
   const published = outcomes.length > 0
   const measured = outcomes.some(o => o.status === 'measured')
   return {
-    next: next.slice(0, 5),
-    checklist: [
+    next: mine(next).slice(0, 5),
+    checklist: !can('contributor') ? [] : [
       { id: 'memory', done: state.score >= 70, to: '/memory' },
       { id: 'mission', done: missions > 0, to: '/chat' },
       { id: 'approve', done: published, to: '/approvals' },

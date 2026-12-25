@@ -374,6 +374,8 @@ model Approval {
   result     String   @default("")
   createdAt  DateTime @default(now())
   decidedAt  DateTime?
+  // Mode équipe : « user:<identifiant> » de la personne qui a décidé (vide en solo).
+  decidedBy  String   @default("")
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 

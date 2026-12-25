@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, getQuery, getRequestHeader, getRouterParam, isError, readBody, type H3Event, type Router } from 'h3'
 import { db } from '../db'
 import { t } from '../i18n'
+import { canSee } from '../person'
 
 export type { Router }
 
@@ -28,7 +29,8 @@ export function h(fn: (ctx: Ctx) => unknown) {
         business: async () => {
           const id = getRequestHeader(event, 'x-business') ?? ''
           const business = id ? await db().business.findUnique({ where: { id } }) : null
-          if (!business) throw createError({ statusCode: 404, statusMessage: 'Not Found', message: t('errors.businessNotFound') })
+          // Un business auquel cette personne n'a pas accès n'existe pas pour elle.
+          if (!business || !canSee(business.id)) throw createError({ statusCode: 404, statusMessage: 'Not Found', message: t('errors.businessNotFound') })
           return business
         },
       }

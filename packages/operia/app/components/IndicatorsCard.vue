@@ -100,7 +100,7 @@ async function create() {
   <section class="card">
     <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
       <h2 class="flex items-center gap-1.5 text-sm font-semibold"><Gauge class="size-4 text-brand-500" /> {{ t('indicators.title') }}</h2>
-      <button class="btn btn-ghost !px-2 !py-1 text-xs" @click="creating = blank()"><Plus class="size-3.5" /> {{ t('indicators.add') }}</button>
+      <button v-if="can('contributor')" class="btn btn-ghost !px-2 !py-1 text-xs" @click="creating = blank()"><Plus class="size-3.5" /> {{ t('indicators.add') }}</button>
     </div>
     <p class="muted px-4 pt-0.5 text-xs">{{ t('indicators.subtitle') }}</p>
     <p v-if="!indicators.length" class="muted px-4 py-4 text-sm">{{ t('indicators.empty') }}</p>
@@ -147,7 +147,7 @@ async function create() {
           </div>
           <label class="label mt-2" for="kpi-note">{{ t('indicators.note') }}</label>
           <input id="kpi-note" v-model="entry.note" class="input">
-          <div class="mt-2 flex justify-end"><button class="btn btn-primary !py-1 text-xs" :disabled="busy || entry.value === ''" @click="addValue">{{ t('indicators.record') }}</button></div>
+          <div class="mt-2 flex justify-end"><button v-if="can('contributor')" class="btn btn-primary !py-1 text-xs" :disabled="busy || entry.value === ''" @click="addValue">{{ t('indicators.record') }}</button></div>
           <p class="muted mt-2 text-xs">{{ t('indicators.otherWays') }}</p>
         </div>
 
@@ -159,7 +159,7 @@ async function create() {
               <span class="muted text-xs">{{ formatDay(value.at) }}</span>
               <span class="muted min-w-0 flex-1 truncate text-xs">{{ value.note }}</span>
               <span class="muted text-[11px]">{{ t(`indicators.valueSource.${value.source}`) }}</span>
-              <button class="btn btn-ghost !p-1" :aria-label="t('actions.delete')" @click="removeValue(value.id)"><Trash2 class="size-3.5" /></button>
+              <button v-if="can('contributor')" class="btn btn-ghost !p-1" :aria-label="t('actions.delete')" @click="removeValue(value.id)"><Trash2 class="size-3.5" /></button>
             </li>
           </ul>
         </div>
@@ -199,7 +199,7 @@ async function create() {
       </div>
       <template #footer>
         <button class="btn" @click="selected = null">{{ t('actions.close') }}</button>
-        <button class="btn btn-primary" :disabled="busy" @click="saveLink">{{ t('actions.save') }}</button>
+        <button v-if="can('contributor')" class="btn btn-primary" :disabled="busy" @click="saveLink">{{ t('actions.save') }}</button>
       </template>
     </Modal>
 

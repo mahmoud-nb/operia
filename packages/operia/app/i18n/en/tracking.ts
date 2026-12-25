@@ -100,7 +100,8 @@ export default {
   },
   settings: {
     subtitle: 'Choose the interface language, enable your model providers, manage API keys and decide which model serves each agent tier.',
-    tabs: { preferences: 'Preferences', models: 'Models & API keys', compare: 'Model comparison', business: 'Business', workspace: 'Workspace' },
+    memberSubtitle: 'Choose the interface language and manage your account.',
+    tabs: { preferences: 'Preferences', models: 'Models & API keys', compare: 'Model comparison', business: 'Business', account: 'My account', team: 'Team', workspace: 'Workspace' },
     language: {
       title: 'Interface language',
       hint: 'The language of menus, screens and messages from the application.',
@@ -203,6 +204,7 @@ export default {
       memory: 'the business memory, in Markdown: readable, editable, versionable with git.',
       outputs: 'the deliverables produced by the agents.',
       secret: 'encryption key of the API keys. Back it up with the database, never share it.',
+      team: 'team accounts (passwords are not readable)',
       local: 'The server only listens on this machine and only answers recognised browsers and assistants holding your token.',
     },
     updates: {

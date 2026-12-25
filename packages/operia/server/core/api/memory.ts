@@ -77,6 +77,7 @@ export function registerMemory(r: Router): void {
   r.post('/relations', h(async ({ business, body }) => {
     const b = await business()
     if (!body.fromId || !body.toId || body.fromId === body.toId) fail('memory.relationDistinct')
+    if (await db().entity.count({ where: { businessId: b.id, id: { in: [String(body.fromId), String(body.toId)] } } }) !== 2) fail('errors.notFound')
     return db().relation.upsert({
       where: { fromId_toId_type: { fromId: body.fromId, toId: body.toId, type: String(body.type || 'related_to') } },
       create: { businessId: b.id, fromId: body.fromId, toId: body.toId, type: String(body.type || 'related_to') },

@@ -55,13 +55,13 @@ useLive(['report.'], load, 400)
 <template>
   <div>
     <PageHeader :title="t('nav.reports')" :subtitle="t('reports.subtitle')">
-      <NuxtLink to="/routines/new?template=client_report" class="btn"><Repeat class="size-4" /> {{ t('reports.automate') }}</NuxtLink>
-      <button class="btn btn-primary" @click="start"><Plus class="size-4" /> {{ t('reports.create') }}</button>
+      <NuxtLink v-if="can('manager')" to="/routines/new?template=client_report" class="btn"><Repeat class="size-4" /> {{ t('reports.automate') }}</NuxtLink>
+      <button v-if="can('contributor')" class="btn btn-primary" @click="start"><Plus class="size-4" /> {{ t('reports.create') }}</button>
     </PageHeader>
 
     <PageSkeleton v-if="!data" />
     <EmptyState v-else-if="!data.items.length" :title="t('reports.empty.title')" :text="t('reports.empty.text')">
-      <button class="btn btn-primary" @click="start"><Plus class="size-4" /> {{ t('reports.create') }}</button>
+      <button v-if="can('contributor')" class="btn btn-primary" @click="start"><Plus class="size-4" /> {{ t('reports.create') }}</button>
     </EmptyState>
     <div v-else class="card">
       <div v-for="report in data.items" :key="report.id" class="not-first:row-sep flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-[var(--surface-2)]">
@@ -76,7 +76,7 @@ useLive(['report.'], load, 400)
         <StatusBadge v-if="report.simulated" :label="t('reports.simulated')" tone="violet" />
         <span class="flex items-center gap-1">
           <button v-if="data.pdf" class="btn !py-1 text-xs" :disabled="Boolean(making)" @click="download(report.id)"><component :is="making === report.id ? LoaderCircle : Download" class="size-3.5" :class="making === report.id ? 'animate-spin' : ''" /> PDF</button>
-          <button class="btn btn-ghost btn-icon" :aria-label="t('reports.delete.label')" :title="t('reports.delete.label')" @click="remove(report)"><Trash2 class="size-4" /></button>
+          <button v-if="can('contributor')" class="btn btn-ghost btn-icon" :aria-label="t('reports.delete.label')" :title="t('reports.delete.label')" @click="remove(report)"><Trash2 class="size-4" /></button>
         </span>
       </div>
     </div>

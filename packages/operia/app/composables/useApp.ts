@@ -1,5 +1,6 @@
 // État global de l'interface : business courant, appels API, langue, événements en direct.
 import { applyLocale, currentLocale, isLocale, tr, type LocaleCode } from '~/i18n'
+import { setPerson, type Me } from './usePerson'
 
 export interface BusinessRef {
   id: string
@@ -18,6 +19,9 @@ interface AppState {
   locale: string
   localeChosen: boolean
   businesses: BusinessRef[]
+  /** La personne connectée ; en solo, elle peut tout et n'a pas de nom. */
+  me: Me
+  team: { active: boolean, people: { id: string, name: string, owner: boolean }[] }
   /** Nouvelle version disponible, ou mise à jour récente pas encore vue. */
   update?: { latest: string, updated: { from: string, to: string } | null }
 }
@@ -43,6 +47,8 @@ export function useApp() {
   /** Ce navigateur n'est pas (ou plus) reconnu : LockedScreen remplace la page. */
   const locked = useState<boolean>('app.locked', () => false)
   const linkRefused = useState<boolean>('app.linkRefused', () => false)
+  /** Code d'un lien d'invitation, en attente du choix d'un mot de passe. */
+  const invitation = useState<string>('app.invitation', () => '')
 
   const business = computed(() => state.value?.businesses.find(b => b.id === currentId.value) ?? null)
 
@@ -76,6 +82,7 @@ export function useApp() {
 
   async function refresh() {
     state.value = await api<AppState>('/state')
+    setPerson(state.value.me, state.value.team.people)
     // La préférence enregistrée sur le serveur fait foi.
     if (isLocale(state.value.locale) && state.value.locale !== currentLocale()) applyLocale(state.value.locale)
     const stored = import.meta.client ? localStorage.getItem(STORAGE_KEY) ?? '' : ''
@@ -93,6 +100,12 @@ export function useApp() {
     if (opened) locked.value = false
   }
 
+  /** Déconnexion. La page est rechargée : aucune donnée affichée ne reste en mémoire. */
+  async function signOut() {
+    await $fetch('/api/session', { method: 'DELETE' })
+    window.location.assign('/')
+  }
+
   function select(id: string) {
     currentId.value = id
     if (import.meta.client) localStorage.setItem(STORAGE_KEY, id)
@@ -108,7 +121,7 @@ export function useApp() {
     }
   }
 
-  return { state, business, currentId, toasts, requests, locked, linkRefused, openSession, toast, api, refresh, select, setLocale }
+  return { state, business, currentId, toasts, requests, locked, linkRefused, invitation, openSession, signOut, toast, api, refresh, select, setLocale }
 }
 
 // ───────────── Événements en direct (SSE) ─────────────
@@ -117,8 +130,8 @@ type Handler = (event: LiveEvent) => void
 const handlers = new Set<Handler>()
 let source: EventSource | null = null
 
-function connect() {
-  if (source || !import.meta.client) return
+function connect(locked: Ref<boolean>) {
+  if (source || !import.meta.client || locked.value) return
   source = new EventSource('/api/events')
   source.onmessage = (message) => {
     try {
@@ -127,10 +140,13 @@ function connect() {
     }
     catch { /* message de maintien de connexion */ }
   }
-  source.onerror = () => {
+  source.onerror = async () => {
     source?.close()
     source = null
-    setTimeout(connect, 3000)
+    // Serveur arrêté : on réessaie. Accès retiré entre-temps : la page de connexion remplace l'interface.
+    const session = await $fetch<{ signedIn: boolean }>('/api/session').catch(() => null)
+    if (session && !session.signedIn) locked.value = true
+    else setTimeout(connect, 3000, locked)
   }
 }
 
@@ -139,7 +155,7 @@ function connect() {
  * (ex. ['mission.', 'task.']). Les rafales sont regroupées.
  */
 export function useLive(match: string[], callback: (event: LiveEvent) => void, delay = 250) {
-  const { currentId } = useApp()
+  const { currentId, locked } = useApp()
   let timer: ReturnType<typeof setTimeout> | null = null
   let last: LiveEvent | null = null
   const handler: Handler = (event) => {
@@ -153,7 +169,7 @@ export function useLive(match: string[], callback: (event: LiveEvent) => void, d
     }, delay)
   }
   onMounted(() => {
-    connect()
+    connect(locked)
     handlers.add(handler)
   })
   onBeforeUnmount(() => {
@@ -164,8 +180,9 @@ export function useLive(match: string[], callback: (event: LiveEvent) => void, d
 
 /** Événements bruts, sans regroupement (indicateurs d'activité en direct). */
 export function useLiveRaw(callback: Handler) {
+  const { locked } = useApp()
   onMounted(() => {
-    connect()
+    connect(locked)
     handlers.add(callback)
   })
   onBeforeUnmount(() => handlers.delete(callback))

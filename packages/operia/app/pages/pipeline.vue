@@ -135,14 +135,14 @@ useLive(['prospect.', 'entity.', 'outcome.', 'simulation.'], load, 500)
 <template>
   <div>
     <PageHeader :title="t('nav.pipeline')" :subtitle="t('pipeline.subtitle')">
-      <button class="btn" @click="creating = { name: '', website: '', summary: '' }"><Plus class="size-4" /> {{ t('pipeline.add') }}</button>
-      <button class="btn btn-primary" :disabled="busy" @click="findProspects"><Search class="size-4" /> {{ t('pipeline.find') }}</button>
+      <button v-if="can('contributor')" class="btn" @click="creating = { name: '', website: '', summary: '' }"><Plus class="size-4" /> {{ t('pipeline.add') }}</button>
+      <button v-if="can('contributor')" class="btn btn-primary" :disabled="busy" @click="findProspects"><Search class="size-4" /> {{ t('pipeline.find') }}</button>
     </PageHeader>
 
     <template v-if="data">
       <EmptyState v-if="!prospects.length" :title="t('pipeline.emptyTitle')" :text="t('pipeline.emptyText')">
-        <button class="btn" @click="creating = { name: '', website: '', summary: '' }"><Plus class="size-4" /> {{ t('pipeline.add') }}</button>
-        <button class="btn btn-primary" @click="findProspects"><Search class="size-4" /> {{ t('pipeline.find') }}</button>
+        <button v-if="can('contributor')" class="btn" @click="creating = { name: '', website: '', summary: '' }"><Plus class="size-4" /> {{ t('pipeline.add') }}</button>
+        <button v-if="can('contributor')" class="btn btn-primary" @click="findProspects"><Search class="size-4" /> {{ t('pipeline.find') }}</button>
       </EmptyState>
 
       <template v-else>
@@ -206,7 +206,7 @@ useLive(['prospect.', 'entity.', 'outcome.', 'simulation.'], load, 500)
                   <span v-if="prospect.simulated" class="badge">{{ t('world.simulated') }}</span>
                   <span v-if="outcomeLabel(prospect.outcome)" class="badge">{{ outcomeLabel(prospect.outcome) }}</span>
                   <span class="flex-1" />
-                  <button v-if="NEXT[stage]" class="btn !px-2 !py-1 text-xs" :disabled="busy" :title="t('pipeline.moveTo', { stage: t(`pipeline.stages.${NEXT[stage]}`) })" @click="move(prospect, NEXT[stage]!)">
+                  <button v-if="NEXT[stage]" v-show="can('contributor')" class="btn !px-2 !py-1 text-xs" :disabled="busy" :title="t('pipeline.moveTo', { stage: t(`pipeline.stages.${NEXT[stage]}`) })" @click="move(prospect, NEXT[stage]!)">
                     {{ t(`pipeline.next.${stage}`) }} <ArrowRight class="size-3.5 rtl:rotate-180" />
                   </button>
                 </div>
@@ -236,10 +236,10 @@ useLive(['prospect.', 'entity.', 'outcome.', 'simulation.'], load, 500)
           <p class="flex items-center gap-1.5 text-sm font-medium"><Sparkles class="size-4 text-brand-500" /> {{ t('pipeline.nextAction') }}</p>
           <p class="muted mt-1 text-xs">{{ t(`pipeline.guide.${selected.stage}`) }}</p>
           <div class="mt-2 flex flex-wrap gap-2">
-            <button v-if="selected.stage === 'new'" class="btn btn-primary !py-1 text-xs" :disabled="busy" @click="prepareContact(selected)"><Sparkles class="size-3.5" /> {{ t('pipeline.actions.prepareContact') }}</button>
-            <button v-if="selected.stage === 'contacted'" class="btn btn-primary !py-1 text-xs" @click="ask(selected, 'followUp')"><MessageSquare class="size-3.5" /> {{ t('pipeline.actions.followUp') }}</button>
-            <button v-if="selected.stage === 'discussion'" class="btn btn-primary !py-1 text-xs" @click="ask(selected, 'meeting')"><MessageSquare class="size-3.5" /> {{ t('pipeline.actions.meeting') }}</button>
-            <button v-if="selected.stage === 'customer'" class="btn btn-primary !py-1 text-xs" @click="ask(selected, 'onboarding')"><MessageSquare class="size-3.5" /> {{ t('pipeline.actions.onboarding') }}</button>
+            <button v-if="selected.stage === 'new'" v-show="can('contributor')" class="btn btn-primary !py-1 text-xs" :disabled="busy" @click="prepareContact(selected)"><Sparkles class="size-3.5" /> {{ t('pipeline.actions.prepareContact') }}</button>
+            <button v-if="selected.stage === 'contacted'" v-show="can('contributor')" class="btn btn-primary !py-1 text-xs" @click="ask(selected, 'followUp')"><MessageSquare class="size-3.5" /> {{ t('pipeline.actions.followUp') }}</button>
+            <button v-if="selected.stage === 'discussion'" v-show="can('contributor')" class="btn btn-primary !py-1 text-xs" @click="ask(selected, 'meeting')"><MessageSquare class="size-3.5" /> {{ t('pipeline.actions.meeting') }}</button>
+            <button v-if="selected.stage === 'customer'" v-show="can('contributor')" class="btn btn-primary !py-1 text-xs" @click="ask(selected, 'onboarding')"><MessageSquare class="size-3.5" /> {{ t('pipeline.actions.onboarding') }}</button>
             <NuxtLink v-if="selected.outcome && ['pending', 'due'].includes(selected.outcome.status)" to="/approvals?tab=results" class="btn !py-1 text-xs">{{ t('pipeline.actions.recordResult') }}</NuxtLink>
           </div>
         </div>
@@ -247,7 +247,7 @@ useLive(['prospect.', 'entity.', 'outcome.', 'simulation.'], load, 500)
         <div>
           <p class="label">{{ t('pipeline.moveLabel') }}</p>
           <div class="flex flex-wrap gap-1.5">
-            <button
+            <button v-if="can('contributor')"
               v-for="stage in STAGES"
               :key="stage"
               class="btn !px-2.5 !py-1 text-xs"

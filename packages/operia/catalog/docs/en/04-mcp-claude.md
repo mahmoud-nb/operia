@@ -37,6 +37,8 @@ claude mcp add --transport http operia http://localhost:4747/mcp --header "Autho
 
 Copy the full command, with your token, from the *Connectors* page, or display it with `operia mcp`. The token allows reading and preparing, never approving. “New token” replaces it and immediately cuts off assistants connected with the old one.
 
+In a team, each person finds their own token in *Settings › My account*: the assistant only reaches their businesses, with the rights of their role.
+
 Exposed tools: `get_business_brief`, `search_memory`, `read_memory`, `list_tasks`, `create_task`, `save_entity`, `list_approvals`, `submit_for_approval`, `record_decision`, `list_results_to_measure`, `record_result`, `list_pipeline`, `update_prospect_stage`, `list_indicators`, `record_indicator`.
 
 Governance applies in the same way: an external assistant can prepare and submit; you approve in Operia.

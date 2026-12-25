@@ -68,7 +68,7 @@ useLive(['run.finished', 'budget.', 'mission.'], load, 1000)
           <h2 class="flex flex-wrap items-center gap-2 text-sm font-semibold"><Wallet class="size-4 text-brand-500" /> {{ t('budget.title') }} <StatusBadge :label="headline" :tone="tone.badge" /></h2>
           <p class="mt-2 text-2xl font-semibold" :class="tone.text">{{ formatCost(budget.spent) }} <span v-if="budget.limit !== null" class="muted text-base font-normal">{{ t('dashboard.budgetOf', { limit: formatCost(budget.limit) }) }}</span></p>
         </div>
-        <button class="btn" :class="budget.limit === null ? 'btn-primary' : ''" @click="edit"><component :is="budget.limit === null ? Plus : Pencil" class="size-4" /> {{ t(budget.limit === null ? 'budget.set' : 'budget.edit') }}</button>
+        <button v-if="can('manager')" class="btn" :class="budget.limit === null ? 'btn-primary' : ''" @click="edit"><component :is="budget.limit === null ? Plus : Pencil" class="size-4" /> {{ t(budget.limit === null ? 'budget.set' : 'budget.edit') }}</button>
       </div>
 
       <template v-if="budget.limit !== null">
@@ -87,14 +87,14 @@ useLive(['run.finished', 'budget.', 'mission.'], load, 1000)
 
       <p v-if="budget.unpriced.length" class="mt-3 flex items-start gap-2 rounded-lg bg-amber-500/10 p-3 text-xs">
         <TriangleAlert class="mt-px size-4 shrink-0 text-amber-600" />
-        <span>{{ t('budget.unpriced', { models: modelNames }) }} <NuxtLink to="/settings?tab=models" class="font-medium underline">{{ t('budget.addPrices') }}</NuxtLink></span>
+        <span>{{ t('budget.unpriced', { models: modelNames }) }} <NuxtLink v-if="can('admin')" to="/settings?tab=models" class="font-medium underline">{{ t('budget.addPrices') }}</NuxtLink></span>
       </p>
 
       <div v-if="budget.paused.length" class="mt-4">
         <p class="text-xs font-medium">{{ t('budget.paused', { n: budget.paused.length }, budget.paused.length) }}</p>
         <div v-for="mission in budget.paused" :key="mission.id" class="mt-2 flex flex-wrap items-center gap-2 rounded-lg p-2.5 text-sm" style="background: var(--surface-2)">
           <NuxtLink :to="mission.conversationId ? `/chat?c=${mission.conversationId}` : '/activity'" class="min-w-0 flex-1 truncate hover:underline"><bdi>{{ mission.title }}</bdi></NuxtLink>
-          <button class="btn !py-1 text-xs" :disabled="busy || budget.blocked" :title="budget.blocked ? t('budget.raiseFirst') : ''" @click="resume(mission)"><Play class="size-3.5 rtl:rotate-180" /> {{ t('components.mission.resume') }}</button>
+          <button v-if="can('contributor')" class="btn !py-1 text-xs" :disabled="busy || budget.blocked" :title="budget.blocked ? t('budget.raiseFirst') : ''" @click="resume(mission)"><Play class="size-3.5 rtl:rotate-180" /> {{ t('components.mission.resume') }}</button>
         </div>
       </div>
     </section>
@@ -132,7 +132,7 @@ useLive(['run.finished', 'budget.', 'mission.'], load, 1000)
         </fieldset>
       </div>
       <template #footer>
-        <button class="btn" @click="editing = null">{{ t('actions.cancel') }}</button>
+        <button v-if="can('manager')" class="btn" @click="editing = null">{{ t('actions.cancel') }}</button>
         <button class="btn btn-primary" :disabled="busy" @click="save">{{ t('actions.save') }}</button>
       </template>
     </Modal>

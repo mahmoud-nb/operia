@@ -70,6 +70,7 @@ export default {
       templates: { label: 'Modèles de mission', keywords: 'workflow plan type refaire répéter' },
       orgchart: { label: 'Organigramme des agents', keywords: 'architecture structure départements' },
       models: { label: "Modèles d'IA et clés", keywords: 'claude openai chatgpt gemini mistral ollama deepseek fournisseur api clé' },
+      team: { label: 'Équipe et accès', keywords: 'membre utilisateur compte rôle droit permission inviter invitation collègue mot de passe partager' },
       language: { label: "Langue de l'interface", keywords: 'français anglais arabe traduction' },
     },
     noBusiness: 'Aucun business',

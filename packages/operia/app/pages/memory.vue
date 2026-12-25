@@ -290,7 +290,7 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
               <h2 class="text-base font-semibold">{{ sectionTitle(section) }}</h2>
               <p class="muted text-xs">{{ t(`sections.${section}.hint`) }} · {{ t('memory.file') }} <code>{{ section }}.md</code></p>
             </div>
-            <button v-if="!editing" class="btn" @click="startEdit"><Pencil class="size-4" /> {{ t('actions.edit') }}</button>
+            <button v-if="!editing" v-show="can('contributor')" class="btn" @click="startEdit"><Pencil class="size-4" /> {{ t('actions.edit') }}</button>
           </div>
           <template v-if="editing">
             <label class="sr-only" for="memory-doc">{{ sectionTitle(section) }}</label>
@@ -311,7 +311,7 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
       <div class="mb-4 flex flex-wrap items-center gap-1.5">
         <button class="btn !py-1 text-xs" :class="entityType === 'all' ? 'btn-primary' : ''" @click="entityType = 'all'">{{ t('activity.all') }}</button>
         <button v-for="type in types" :key="type" class="btn !py-1 text-xs" :class="entityType === type ? 'btn-primary' : ''" @click="entityType = type">{{ entityTypeLabel(type, true) }}</button>
-        <button class="btn btn-primary ms-auto" @click="openEntity()"><Plus class="size-4" /> {{ t('actions.add') }}</button>
+        <button v-if="can('contributor')" class="btn btn-primary ms-auto" @click="openEntity()"><Plus class="size-4" /> {{ t('actions.add') }}</button>
       </div>
       <EmptyState v-if="!entities.length" :title="t('memory.noEntity')" :text="t('memory.noEntityText')" />
       <div v-else class="card overflow-x-auto">
@@ -347,13 +347,13 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
 
     <!-- Sources -->
     <template v-else-if="tab === 'sources'">
-      <div class="card mb-5 p-4">
+      <div v-if="can('contributor')" class="card mb-5 p-4">
         <p class="mb-3 text-sm font-semibold">{{ t('memory.addSource') }}</p>
         <div class="flex flex-wrap items-end gap-2">
           <div>
             <label class="label" for="memory-source-type">{{ t('memory.sourceType') }}</label>
             <select id="memory-source-type" v-model="newSource.type" class="input !w-44">
-              <option v-for="type in SOURCE_TYPES" :key="type" :value="type">{{ t(`sourceTypes.${type}`) }}</option>
+              <option v-for="type in SOURCE_TYPES.filter(type => type !== 'folder' || can('admin'))" :key="type" :value="type">{{ t(`sourceTypes.${type}`) }}</option>
             </select>
           </div>
           <div class="min-w-64 flex-1">
@@ -374,11 +374,11 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
             <p v-if="source.error" class="text-xs text-red-500">{{ source.error }}</p>
           </div>
           <StatusBadge :status="source.status" />
-          <button v-if="source.type !== 'note'" class="btn btn-ghost !p-1.5" :title="t('memory.rescan')" :aria-label="t('memory.rescan')" @click="rescan(source)"><RefreshCw class="size-4" /></button>
-          <button class="btn btn-ghost !p-1.5" :title="t('actions.remove')" :aria-label="t('actions.remove')" @click="removeSource(source)"><Trash2 class="size-4" /></button>
+          <button v-if="source.type !== 'note'" v-show="can('contributor')" class="btn btn-ghost !p-1.5" :title="t('memory.rescan')" :aria-label="t('memory.rescan')" @click="rescan(source)"><RefreshCw class="size-4" /></button>
+          <button v-if="can('contributor')" class="btn btn-ghost !p-1.5" :title="t('actions.remove')" :aria-label="t('actions.remove')" @click="removeSource(source)"><Trash2 class="size-4" /></button>
         </div>
       </div>
-      <button v-if="sources.some(s => s.status === 'scanned')" class="btn mt-4" :disabled="scanning" @click="extract"><RefreshCw class="size-4" /> {{ t('memory.reextract') }}</button>
+      <button v-if="sources.some(s => s.status === 'scanned')" v-show="can('contributor')" class="btn mt-4" :disabled="scanning" @click="extract"><RefreshCw class="size-4" /> {{ t('memory.reextract') }}</button>
     </template>
 
     <!-- Questions -->
@@ -397,8 +397,8 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
             <label class="label mt-3" :for="`answer-${question.id}`">{{ t('memory.yourAnswer') }}</label>
             <textarea :id="`answer-${question.id}`" v-model="answers[question.id]" class="input" rows="2" dir="auto" />
             <div class="mt-2 flex gap-2">
-              <button class="btn btn-primary" :disabled="answering === question.id || !answers[question.id]?.trim()" @click="answer(question)">{{ answering === question.id ? t('memory.integrating') : t('memory.answer') }}</button>
-              <button class="btn btn-ghost" @click="answer(question, true)">{{ t('memory.skip') }}</button>
+              <button v-if="can('contributor')" class="btn btn-primary" :disabled="answering === question.id || !answers[question.id]?.trim()" @click="answer(question)">{{ answering === question.id ? t('memory.integrating') : t('memory.answer') }}</button>
+              <button v-if="can('contributor')" class="btn btn-ghost" @click="answer(question, true)">{{ t('memory.skip') }}</button>
             </div>
           </template>
           <p v-else-if="question.answer" class="mt-2 rounded-lg p-2.5 text-sm" dir="auto" style="background: var(--surface-2)">{{ question.answer }}</p>
@@ -426,9 +426,9 @@ useLive(['memory.', 'entity.', 'question.', 'knowledge.', 'source.'], load, 500)
         </details>
       </div>
       <template #footer>
-        <button v-if="entity?.id" class="btn btn-ghost me-auto text-red-500" @click="removeEntity"><Trash2 class="size-4" /> {{ t('actions.delete') }}</button>
+        <button v-if="entity?.id" v-show="can('contributor')" class="btn btn-ghost me-auto text-red-500" @click="removeEntity"><Trash2 class="size-4" /> {{ t('actions.delete') }}</button>
         <button class="btn" @click="entity = null">{{ t('actions.cancel') }}</button>
-        <button class="btn btn-primary" @click="saveEntity">{{ t('actions.save') }}</button>
+        <button v-if="can('contributor')" class="btn btn-primary" @click="saveEntity">{{ t('actions.save') }}</button>
       </template>
     </Modal>
   </div>

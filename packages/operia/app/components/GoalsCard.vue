@@ -104,7 +104,7 @@ onMounted(openRequested)
       <h2 class="flex items-center gap-1.5 text-sm font-semibold"><Target class="size-4 text-brand-500" /> {{ t('dashboard.goals') }}</h2>
     </div>
     <p v-if="!goals.length" class="muted row-sep px-4 py-4 text-sm">{{ t('dashboard.noGoals') }}</p>
-    <button v-for="goal in goals" :key="goal.id" class="row-sep block w-full px-4 py-3 text-start hover:bg-[var(--surface-2)]" @click="open(goal)">
+    <button v-if="can('contributor')" v-for="goal in goals" :key="goal.id" class="row-sep block w-full px-4 py-3 text-start hover:bg-[var(--surface-2)]" @click="open(goal)">
       <div class="flex items-start gap-2">
         <p class="min-w-0 flex-1 text-sm font-medium">{{ goal.name }}</p>
         <span class="badge shrink-0" :class="STATUS_TONES[goal.status]">{{ t(`goals.status.${goal.status}`) }}</span>

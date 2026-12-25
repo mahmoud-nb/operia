@@ -234,10 +234,11 @@ watch(id, load)
       <span v-if="errors.length" class="badge !bg-red-500/10 !text-red-600"><AlertCircle class="me-1 inline size-3" />{{ t('workflowEditor.errors', { n: errors.length }, errors.length) }}</span>
       <span v-else-if="warnings.length" class="badge !bg-amber-500/15 !text-amber-700"><AlertTriangle class="me-1 inline size-3" />{{ t('workflowEditor.warnings', { n: warnings.length }, warnings.length) }}</span>
       <button class="btn" type="button" @click="openPreview"><Eye class="size-4" /> {{ t('workflowEditor.preview') }}</button>
-      <button v-if="savedId" class="btn" type="button" :disabled="dirty || !workflow?.available || !workflow?.enabled" :title="dirty ? t('workflowEditor.saveBeforeLaunch') : ''" @click="openLaunch"><Play class="size-4 rtl:rotate-180" /> {{ t('automation.prepare') }}</button>
-      <button class="btn btn-primary" type="button" :disabled="saving || (!dirty && !isNew)" @click="save"><Save class="size-4" /> {{ t('actions.save') }}</button>
+      <button v-if="savedId" v-show="can('contributor')" class="btn" type="button" :disabled="dirty || !workflow?.available || !workflow?.enabled" :title="dirty ? t('workflowEditor.saveBeforeLaunch') : ''" @click="openLaunch"><Play class="size-4 rtl:rotate-180" /> {{ t('automation.prepare') }}</button>
+      <button v-if="can('manager')" class="btn btn-primary" type="button" :disabled="saving || (!dirty && !isNew)" @click="save"><Save class="size-4" /> {{ t('actions.save') }}</button>
     </div>
 
+    <ReadOnlyNotice role="manager" />
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <!-- Flux -->
       <section class="card overflow-hidden p-4 sm:p-6" style="background-image: radial-gradient(var(--border) 1px, transparent 1px); background-size: 18px 18px">
@@ -279,10 +280,10 @@ watch(id, load)
         <div v-if="selected === 'general' && workflow" class="mt-5 space-y-2 border-t pt-4" style="border-color: var(--border)">
           <p class="label">{{ t('workflowEditor.manage') }}</p>
           <div class="flex flex-wrap gap-2">
-            <button class="btn !py-1 text-xs" type="button" @click="duplicateWorkflow"><Copy class="size-3.5" /> {{ t('workflowEditor.duplicate') }}</button>
-            <button class="btn !py-1 text-xs" type="button" @click="toggleEnabled"><component :is="workflow.enabled ? EyeOff : Eye" class="size-3.5" /> {{ workflow.enabled ? t('workflowEditor.hide') : t('workflowEditor.show') }}</button>
-            <button v-if="workflow.origin === 'modified'" class="btn !py-1 text-xs" type="button" @click="reset"><RotateCcw class="size-3.5" /> {{ t('workflowEditor.reset') }}</button>
-            <button v-if="workflow.origin === 'custom'" class="btn btn-ghost !py-1 text-xs text-red-500" type="button" @click="remove"><Trash2 class="size-3.5" /> {{ t('actions.delete') }}</button>
+            <button v-if="can('manager')" class="btn !py-1 text-xs" type="button" @click="duplicateWorkflow"><Copy class="size-3.5" /> {{ t('workflowEditor.duplicate') }}</button>
+            <button v-if="can('manager')" class="btn !py-1 text-xs" type="button" @click="toggleEnabled"><component :is="workflow.enabled ? EyeOff : Eye" class="size-3.5" /> {{ workflow.enabled ? t('workflowEditor.hide') : t('workflowEditor.show') }}</button>
+            <button v-if="workflow.origin === 'modified'" v-show="can('manager')" class="btn !py-1 text-xs" type="button" @click="reset"><RotateCcw class="size-3.5" /> {{ t('workflowEditor.reset') }}</button>
+            <button v-if="workflow.origin === 'custom'" v-show="can('manager')" class="btn btn-ghost !py-1 text-xs text-red-500" type="button" @click="remove"><Trash2 class="size-3.5" /> {{ t('actions.delete') }}</button>
           </div>
           <p v-if="workflow.missing.length" class="text-xs text-amber-600">{{ t('workflowEditor.missingAgents', { agents: workflow.missing.join(', ') }) }}</p>
         </div>

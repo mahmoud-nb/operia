@@ -40,6 +40,7 @@ Human approval is mandatory for every external action: posts, emails, CRM update
 
 - The server only listens on your machine and refuses requests coming from elsewhere.
 - Only a browser you opened from this computer can use the interface and approve an action. `operia start` opens it already recognised; `operia open` adds another one. There is no password.
+- In a team, each person has their own account, role and businesses: only a manager or an administrator approves, and every decision carries a name. See *Working as a team*.
 - An external assistant uses its own token: it reads and prepares, it cannot approve.
 - *Settings › Workspace* lets you disconnect the other browsers.
 - API keys are encrypted at rest and never sent back to the interface.

@@ -5,6 +5,7 @@ import { parseFrontmatter, toList } from './catalog'
 import { decrypt } from './crypto'
 import { db } from './db'
 import { emit } from './bus'
+import { can } from './person'
 import { fail, t, tl } from './i18n'
 import { ENTITY_TYPES, SECTIONS, completeness, linkEntities, saveEntity, writeDoc } from './memory'
 import { runAgent } from './runtime'
@@ -23,7 +24,9 @@ const tool = <T extends z.ZodType>(def: ToolImpl<T>) => def as unknown as ToolIm
 const PRIORITY_LINKS = /(pricing|tarif|prix|price|plans?|about|a-propos|apropos|qui-sommes|features|fonctionnalit|product|produit|services?|solutions?|offres?|customers|clients|cas-client|use-cases?|docs?|faq)/i
 
 async function scanWebsite(uri: string) {
-  const home = await fetchPage(uri, { allowPrivate: true, maxChars: 9000 })
+  // Site interne ou en cours de développement : utile en solo ; en équipe, réservé aux administrateurs.
+  const allowPrivate = can('admin')
+  const home = await fetchPage(uri, { allowPrivate, maxChars: 9000 })
   const origin = new URL(home.url).origin
   const seen = new Set([home.url.replace(/\/$/, '')])
   const candidates = home.links
@@ -41,7 +44,7 @@ async function scanWebsite(uri: string) {
   const pages = [home]
   for (const link of candidates) {
     try {
-      pages.push(await fetchPage(link.href, { allowPrivate: true, maxChars: 6000 }))
+      pages.push(await fetchPage(link.href, { allowPrivate, maxChars: 6000 }))
     }
     catch { /* page secondaire inaccessible : ignorée */ }
   }

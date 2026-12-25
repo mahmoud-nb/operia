@@ -1,6 +1,7 @@
 import { budgetView, formatDollars, unpricedModels } from './budget'
 import { db } from './db'
 import { emit } from './bus'
+import { asSystem } from './person'
 import { resolveEmbedding } from './embeddings'
 import { TIERS, hasRealProvider, rank, resolveModel, type Tier } from './gateway'
 import { candidates } from './gateway/router'
@@ -554,7 +555,8 @@ export function scan(businessId: string): Promise<ScanResult> {
 }
 
 function start(businessId: string): Promise<ScanResult> {
-  const pass = analyse(businessId).finally(() => running.delete(businessId))
+  // Lus par toute l'équipe : rédigés dans la langue du workspace, quel que soit le déclencheur.
+  const pass = asSystem(() => analyse(businessId)).finally(() => running.delete(businessId))
   running.set(businessId, pass)
   return pass
 }

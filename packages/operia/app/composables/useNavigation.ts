@@ -1,5 +1,6 @@
-import { Activity, BookOpen, Bot, Brain, Coins, FileChartColumn, FileText, HelpCircle, KeyRound, Languages, LayoutDashboard, Lightbulb, ListChecks, MessageSquare, Network, Plug, ScrollText, Settings, ShieldCheck, Target, TrendingUp, Trophy, Workflow, Zap } from 'lucide-vue-next'
+import { Activity, BookOpen, Bot, Brain, Coins, FileChartColumn, FileText, HelpCircle, KeyRound, Languages, LayoutDashboard, Lightbulb, ListChecks, MessageSquare, Network, Plug, ScrollText, Settings, ShieldCheck, Target, TrendingUp, Trophy, Users, Workflow, Zap } from 'lucide-vue-next'
 import type { Component } from 'vue'
+import { can, type Role } from './usePerson'
 
 // Menu, recherche et panneau d'aide partagent cette liste : un seul nom par rubrique.
 //  - « Pilotage » : ce qui sert tous les jours ;
@@ -14,6 +15,8 @@ export interface NavItem {
   icon: Component
   /** Autres adresses de la même rubrique. */
   also?: string[]
+  /** Rôle nécessaire en équipe ; absent : tout le monde. */
+  role?: Role
 }
 
 export const PILOT_NAV: NavItem[] = [
@@ -31,7 +34,7 @@ export const BUSINESS_NAV: NavItem[] = [
   { id: 'agents', to: '/agents', icon: Bot, also: ['/architecture'] },
   { id: 'activity', to: '/activity', icon: Activity },
   { id: 'automation', to: '/automation', icon: Zap, also: ['/workflows', '/routines'] },
-  { id: 'connectors', to: '/connectors', icon: Plug },
+  { id: 'connectors', to: '/connectors', icon: Plug, role: 'admin' },
   { id: 'journal', to: '/journal', icon: ScrollText },
 ]
 
@@ -50,9 +53,13 @@ export const SHORTCUTS: NavItem[] = [
   { id: 'questions', to: '/memory?tab=questions', icon: HelpCircle },
   { id: 'templates', to: '/automation?tab=workflows', icon: Workflow },
   { id: 'orgchart', to: '/architecture', icon: Network },
-  { id: 'models', to: '/settings?tab=models', icon: KeyRound },
+  { id: 'models', to: '/settings?tab=models', icon: KeyRound, role: 'admin' },
+  { id: 'team', to: '/settings?tab=team', icon: Users, role: 'admin' },
   { id: 'language', to: '/settings?tab=preferences', icon: Languages },
 ]
+
+/** Rubriques que le rôle de la personne permet d'ouvrir. */
+export const allowed = (items: NavItem[]): NavItem[] => items.filter(item => !item.role || can(item.role))
 
 export function isInSection(item: NavItem, path: string): boolean {
   if (item.to === '/') return path === '/'

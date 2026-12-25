@@ -1,4 +1,5 @@
 import { db } from './db'
+import { authorOf } from './person'
 
 // Bus d'événements : colonne vertébrale du système. Chaque événement est
 //  1. journalisé (audit),
@@ -44,7 +45,8 @@ export async function emit(
     id: `${Date.now()}-${++counter}`,
     type,
     businessId: opts.businessId ?? null,
-    actor: opts.actor ?? 'system',
+    // En équipe, « user » devient la personne qui a fait la demande.
+    actor: authorOf(opts.actor ?? 'system'),
     payload,
     at: new Date().toISOString(),
   }

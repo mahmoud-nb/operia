@@ -155,11 +155,11 @@ useLiveRaw((event) => {
         <option value="">{{ t('chat.new') }}</option>
         <option v-for="item in conversations" :key="item.id" :value="item.id">{{ item.title }}</option>
       </select>
-      <button class="btn btn-icon size-10" :aria-label="t('chat.new')" @click="open(null)"><Plus class="size-4" /></button>
-      <button v-if="active" class="btn btn-icon size-10" :aria-label="t('confirms.conversation.label')" @click="remove(active.id)"><Trash2 class="size-4" /></button>
+      <button v-if="can('contributor')" class="btn btn-icon size-10" :aria-label="t('chat.new')" @click="open(null)"><Plus class="size-4" /></button>
+      <button v-if="active" v-show="can('contributor')" class="btn btn-icon size-10" :aria-label="t('confirms.conversation.label')" @click="remove(active.id)"><Trash2 class="size-4" /></button>
     </div>
     <div class="hidden w-56 shrink-0 flex-col md:flex">
-      <button class="btn mb-3 w-full" @click="open(null)"><Plus class="size-4" /> {{ t('chat.new') }}</button>
+      <button v-if="can('contributor')" class="btn mb-3 w-full" @click="open(null)"><Plus class="size-4" /> {{ t('chat.new') }}</button>
       <div class="flex-1 space-y-1 overflow-y-auto">
         <div
           v-for="item in conversations"
@@ -168,12 +168,12 @@ useLiveRaw((event) => {
           :class="item.id === active?.id ? 'bg-brand-500/10 font-medium' : 'hover:bg-[var(--surface-2)]'"
         >
           <button class="min-w-0 flex-1 truncate text-start" @click="open(item.id)">{{ item.title }}</button>
-          <button class="shrink-0 rounded p-1 opacity-0 group-hover:opacity-70 hover:!opacity-100 focus-visible:opacity-100" :aria-label="t('actions.delete')" @click="remove(item.id)"><Trash2 class="size-3.5" /></button>
+          <button v-if="can('contributor')" class="shrink-0 rounded p-1 opacity-0 group-hover:opacity-70 hover:!opacity-100 focus-visible:opacity-100" :aria-label="t('actions.delete')" @click="remove(item.id)"><Trash2 class="size-3.5" /></button>
         </div>
       </div>
       <div class="mt-3 border-t pt-3" style="border-color: var(--border)">
         <p class="muted mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-semibold tracking-wide uppercase"><Workflow class="size-3.5" /> {{ t('chat.workflows') }}</p>
-        <button v-for="workflow in workflows" :key="workflow.id" class="block w-full truncate rounded-lg px-2.5 py-1.5 text-start text-xs hover:bg-[var(--surface-2)]" :title="workflow.description" @click="startWorkflow(workflow)">
+        <button v-if="can('contributor')" v-for="workflow in workflows" :key="workflow.id" class="block w-full truncate rounded-lg px-2.5 py-1.5 text-start text-xs hover:bg-[var(--surface-2)]" :title="workflow.description" @click="startWorkflow(workflow)">
           {{ workflow.title.replace(/\s*:?\s*\{\{.*?\}\}/g, '') }}
         </button>
       </div>
@@ -186,13 +186,13 @@ useLiveRaw((event) => {
           <h2 class="text-lg font-semibold">{{ t('chat.emptyTitle') }}</h2>
           <p class="muted mt-1 text-sm">{{ t('chat.emptyText') }}</p>
           <div class="mt-5 grid gap-2 sm:grid-cols-2">
-            <button v-for="suggestion in SUGGESTIONS" :key="suggestion" class="btn h-auto justify-start py-2.5 text-start" @click="send(suggestion)">{{ suggestion }}</button>
+            <button v-if="can('contributor')" v-for="suggestion in SUGGESTIONS" :key="suggestion" class="btn h-auto justify-start py-2.5 text-start" @click="send(suggestion)">{{ suggestion }}</button>
           </div>
         </div>
 
         <template v-for="message in active?.messages" :key="message.id">
           <div v-if="message.role === 'user'" class="flex justify-end">
-            <div class="max-w-[80%] rounded-2xl rounded-ee-sm bg-brand-600 px-4 py-2.5 text-sm whitespace-pre-wrap text-white">{{ message.content }}</div>
+            <div class="max-w-[80%] rounded-2xl rounded-ee-sm bg-brand-600 px-4 py-2.5 text-sm whitespace-pre-wrap text-white"><span v-if="message.meta?.by && authorName(message.meta.by)" class="block text-[11px] font-semibold text-white/80"><bdi>{{ authorName(message.meta.by) }}</bdi></span>{{ message.content }}</div>
           </div>
           <div v-else-if="message.kind === 'plan' && missionOf(message)" class="max-w-full">
             <p class="muted mb-1.5 text-xs">{{ t('chat.planBy') }}</p>
@@ -219,7 +219,8 @@ useLiveRaw((event) => {
         </div>
       </div>
 
-      <form class="flex flex-wrap items-end gap-2 border-t p-3" style="border-color: var(--border)" @submit.prevent="send()">
+      <ReadOnlyNotice role="contributor" class="m-3" />
+      <form v-if="can('contributor')" class="flex flex-wrap items-end gap-2 border-t p-3" style="border-color: var(--border)" @submit.prevent="send()">
         <textarea
           v-model="text"
           class="input max-h-40 min-h-[42px] flex-1 resize-y"

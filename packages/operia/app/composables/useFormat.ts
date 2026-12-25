@@ -148,6 +148,12 @@ export const agentLabel = (slug: string) => agentNames[slug] ?? slug
 
 /** Origine d'un élément (« builtin », « agent:lead-researcher »…) en libellé lisible. */
 export function originLabel(origin: string): string {
+  // Une personne : son nom, « vous » s'il s'agit de soi ; idem pour son assistant.
+  if (/^(user|mcp)(:|$)/.test(origin)) {
+    const name = authorName(origin)
+    if (origin.startsWith('user')) return name || tr('origins.user')
+    return name ? tr('origins.mcpOf', { name }) : tr('origins.mcp')
+  }
   if (origin.startsWith('agent:')) return agentNames[origin.slice(6)] ?? origin.slice(6)
   if (origin.startsWith('hook:')) return tr('origins.hook')
   return trOr(`origins.${keyOf(origin)}`, origin)

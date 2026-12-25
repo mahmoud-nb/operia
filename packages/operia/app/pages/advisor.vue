@@ -67,8 +67,8 @@ useLive(['insights.', 'insight.'], load)
 <template>
   <div>
     <PageHeader :title="t('nav.advisor')" :subtitle="t('advisor.subtitle')">
-      <button class="btn" @click="scan"><RefreshCw class="size-4" /> {{ t('advisor.rescan') }}</button>
-      <button class="btn" :disabled="reviewing" @click="strategic"><Sparkles class="size-4" /> {{ reviewing ? t('advisor.reviewing') : t('advisor.review') }}</button>
+      <button v-if="can('contributor')" class="btn" @click="scan"><RefreshCw class="size-4" /> {{ t('advisor.rescan') }}</button>
+      <button v-if="can('contributor')" class="btn" :disabled="reviewing" @click="strategic"><Sparkles class="size-4" /> {{ reviewing ? t('advisor.reviewing') : t('advisor.review') }}</button>
     </PageHeader>
 
     <div v-if="review" class="card mb-5 p-4">
@@ -91,11 +91,11 @@ useLive(['insights.', 'insight.'], load)
         <p class="mt-1 text-sm">{{ insight.detail }}</p>
         <p v-if="insight.why" class="muted mt-2 text-xs"><strong>{{ t('advisor.why') }}</strong> {{ insight.why }}</p>
         <div v-if="insight.status === 'new'" class="mt-3 flex flex-wrap gap-2">
-          <button v-if="insight.action?.type" class="btn" :class="index === 0 ? 'btn-primary' : ''" @click="apply(insight)">{{ actionLabel(insight.action.type) }}</button>
-          <button class="btn" @click="setStatus(insight, 'done')">{{ t('advisor.markDone') }}</button>
-          <button class="btn btn-ghost" @click="setStatus(insight, 'dismissed')">{{ t('advisor.dismiss') }}</button>
+          <button v-if="insight.action?.type" v-show="can('contributor')" class="btn" :class="index === 0 ? 'btn-primary' : ''" @click="apply(insight)">{{ actionLabel(insight.action.type) }}</button>
+          <button v-if="can('contributor')" class="btn" @click="setStatus(insight, 'done')">{{ t('advisor.markDone') }}</button>
+          <button v-if="can('contributor')" class="btn btn-ghost" @click="setStatus(insight, 'dismissed')">{{ t('advisor.dismiss') }}</button>
         </div>
-        <button v-else class="btn btn-ghost mt-2 !px-0 text-xs" @click="setStatus(insight, 'new')">{{ t('advisor.reopen') }}</button>
+        <button v-else v-show="can('contributor')" class="btn btn-ghost mt-2 !px-0 text-xs" @click="setStatus(insight, 'new')">{{ t('advisor.reopen') }}</button>
       </article>
     </div>
   </div>

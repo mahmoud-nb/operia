@@ -39,7 +39,7 @@ for (const requestPath of ['/%61pi/state', '//api/state', '/api//state', '/./api
   check(!body.includes('"businesses"'), `contournement par l'adresse ${requestPath}`, [code, body.slice(0, 200)])
 }
 const visitor = await (await rawFetch(`${BASE}/session`)).json()
-check(visitor.signedIn === false && Object.keys(visitor).sort().join() === 'command,locale,signedIn,workspace', 'la route publique en dit trop', visitor)
+check(visitor.signedIn === false && Object.keys(visitor).sort().join() === 'command,local,locale,signedIn,team,workspace', 'la route publique en dit trop', visitor)
 check(await status(`${BASE}/state`, { headers: { cookie: `operia_${visitor.workspace}=nimporte` } }) === 401, 'un faux cookie est accepté')
 ok('sans session : tout est refusé')
 

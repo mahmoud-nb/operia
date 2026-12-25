@@ -7,13 +7,14 @@ import { db } from './db'
 import { emit } from './bus'
 import type { ChatMessage } from './gateway/types'
 import { escalationTarget, getPolicy, type Tier } from './gateway'
-import { createApproval, decideApproval, isRevisable, onDecision } from './governance'
+import { createApproval, decideApproval, decider, isRevisable, onDecision } from './governance'
 import { fail, t, tl } from './i18n'
 import { completeness, saveEntity } from './memory'
 import { outcomeFeedback } from './outcomes'
 import { STAGES, findProspect, setStage } from './pipeline'
 import { findIndicator, recordValue } from './indicators'
 import { outputsDir } from './paths'
+import { can } from './person'
 import { runAgent, type RunOptions } from './runtime'
 import type { ToolImpl } from './tools'
 
@@ -290,7 +291,7 @@ export async function requestRevision(id: string, input: { note?: string, conten
   const payload = approval.payload as Record<string, any>
   const edited = typeof input.content === 'string' && input.content.trim() && input.content !== payload.content ? { content: input.content, editedByUser: true } : {}
   // Deux clics rapprochés ne lancent qu'une correction.
-  const { count } = await db().approval.updateMany({ where: { id, status: 'pending' }, data: { status: 'revising', note, result: '', payload: { ...payload, ...edited } as never } })
+  const { count } = await db().approval.updateMany({ where: { id, status: 'pending' }, data: { status: 'revising', note, result: '', decidedBy: decider(), payload: { ...payload, ...edited } as never } })
   if (!count) fail('errors.approvalAlreadyHandled')
   await emit('approval.revision_requested', { id, type: approval.type, title: approval.title, note }, { businessId: approval.businessId, actor: 'user' })
   enqueue(approval.businessId, () => reviseApproval(id))
@@ -704,9 +705,9 @@ export async function postUserMessage(businessId: string, conversationId: string
   const content = text.trim()
   if (!content) fail('orchestrator.emptyMessage')
   const conversation = conversationId
-    ? await db().conversation.findUniqueOrThrow({ where: { id: conversationId } })
+    ? await db().conversation.findFirstOrThrow({ where: { id: conversationId, businessId } })
     : await db().conversation.create({ data: { businessId, title: content.slice(0, 70) } })
-  const message = await db().message.create({ data: { conversationId: conversation.id, role: 'user', content } })
+  const message = await db().message.create({ data: { conversationId: conversation.id, role: 'user', content, meta: { by: decider() } } })
   await db().conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } })
   await emit('chat.message', { conversationId: conversation.id }, { businessId, actor: 'user' })
 
@@ -769,7 +770,9 @@ async function orchestratorTurn(businessId: string, conversationId: string, mess
       history,
       conversationId,
       systemExtra: await situation(businessId, language),
-      extraTools: [missionProposeTool(conversationId), workflowProposeTool(conversationId), questionAskTool(), businessUpdateTool(), prospectStageTool(), indicatorRecordTool(), ...turnTools.map(build => build())],
+      extraTools: [missionProposeTool(conversationId), workflowProposeTool(conversationId), questionAskTool(), prospectStageTool(), indicatorRecordTool(),
+        // Mêmes droits que dans les pages : l'identité et les routines se règlent à partir du rôle « manager ».
+        ...(can('manager') ? [businessUpdateTool(), ...turnTools.map(build => build())] : [])],
       effort: 'medium',
       meta: { agents },
     })

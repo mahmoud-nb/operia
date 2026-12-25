@@ -88,6 +88,14 @@ export default {
     mission_condition: 'Vérification d’une condition',
   },
   events: {
+    team_activated: 'Mode équipe activé',
+    team_deactivated: 'Mode équipe désactivé',
+    team_address: 'Adresse de l’équipe modifiée',
+    team_member_added: 'Personne invitée',
+    team_member_updated: 'Accès modifié',
+    team_member_removed: 'Personne retirée',
+    team_signed_in: 'Connexion',
+    team_password_changed: 'Mot de passe changé',
     advice_updated: 'Avis de l’orchestrateur mis à jour',
     source_deleted: 'Source supprimée',
     context_checked: 'Informations sur l’entreprise vérifiées',
@@ -344,6 +352,7 @@ export default {
     hook: 'règle automatique',
     orchestrator: 'orchestrateur',
     mcp: 'client MCP',
+    mcpOf: 'assistant de {name}',
   },
   languages: {
     en: 'Anglais',

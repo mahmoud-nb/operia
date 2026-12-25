@@ -15,11 +15,17 @@ import { LEVELS } from '../governance'
 import { HOOK_ACTIONS, HOOK_EVENTS, hookActionLabel, hookEventLabel } from '../hooks'
 import { fail, isLocale, setUiLocaleCache, uiLocale } from '../i18n'
 import { accessView, closeOtherSessions, renewMcpToken } from '../access'
+import { can, currentPerson } from '../person'
+import { updateSelf } from '../team'
 import { disconnect, refreshConnector } from '../mcp/client'
 import { SECTIONS } from '../memory'
 import { BRAND, homeDir } from '../paths'
 import { toolCatalog } from '../tools'
 import { h, type Router } from './helpers'
+
+/** Hors administration : ce qui sert à lire l'interface, sans clé, adresse ni commande. */
+const providerSummary = ({ id, name, note, enabled, keyless, hasKey, embeddingsOnly, embeddings, models }: any) => ({ id, name, note, enabled, keyless, hasKey, embeddingsOnly, embeddings, models })
+const connectorSummary = ({ slug, name, category, kind, description, enabled, status, tools, builtin, collect }: any) => ({ slug, name, category, kind, description, enabled, status, tools, builtin, collect })
 
 const connectorView = (c: any) => {
   const { secret, ...rest } = c
@@ -29,7 +35,10 @@ const connectorView = (c: any) => {
 export function registerSettings(r: Router): void {
   // ───────────── Fournisseurs LLM ─────────────
 
-  r.get('/providers', h(async () => ({ providers: await listProviders(), routing: await getRouting(), tierOrder: TIERS })))
+  r.get('/providers', h(async () => {
+    const providers = await listProviders()
+    return { providers: can('admin') ? providers : providers.map(providerSummary), routing: await getRouting(), tierOrder: TIERS }
+  }))
 
   // Solde chez les fournisseurs : lu avec la clé quand c'est possible, sinon saisi.
   r.get('/providers/balances', h(async ({ query }) => ({ items: await providerBalances(query.fresh === '1') })))
@@ -99,7 +108,7 @@ export function registerSettings(r: Router): void {
     const { connectors: defs } = await catalog(uiLocale())
     const rows = await db().connector.findMany({ orderBy: [{ category: 'asc' }, { name: 'asc' }] })
     const settings = await collectSettings()
-    return rows.map((row) => {
+    const items = rows.map((row) => {
       const def = defs.find(d => d.slug === row.slug)
       // Lecture des résultats : seulement pour un serveur MCP (outils en lecture).
       const collect = row.kind === 'mcp' && collectAllowed(settings, row)
@@ -107,6 +116,7 @@ export function registerSettings(r: Router): void {
         ? { ...connectorView(row), collect, name: def.name, description: def.description, secretLabel: def.secretLabel ?? '', docs: def.docs ?? '', builtin: true }
         : { ...connectorView(row), collect, builtin: false }
     })
+    return can('admin') ? items : items.map(connectorSummary)
   }))
 
   // Ajout d'un serveur MCP : acte explicite de l'utilisateur, jamais automatique.
@@ -186,7 +196,7 @@ export function registerSettings(r: Router): void {
 
   r.get('/settings', h(async () => ({
     preferences: await getSetting('preferences', { theme: 'system', userName: '' }),
-    workspace: { home: homeDir(), version: BRAND.version },
+    workspace: { home: can('admin') ? homeDir() : '', version: BRAND.version },
   })))
 
   r.put('/settings', h(async ({ body }) => {
@@ -197,6 +207,10 @@ export function registerSettings(r: Router): void {
   r.put('/settings/locale', h(async ({ body }) => {
     const locale = String(body.locale ?? '')
     if (!isLocale(locale)) fail('settings.unknownLocale')
+    // En équipe, chacun a sa langue. Celle du propriétaire reste celle du workspace.
+    const person = currentPerson()
+    if (person?.id) updateSelf(person.id, { locale })
+    if (person && !person.owner) return { locale }
     await setSetting('ui.locale', locale)
     setUiLocaleCache(locale)
     // Les conseils de l'Advisor sont rédigés dans la langue de l'interface : on les régénère.
@@ -209,16 +223,17 @@ export function registerSettings(r: Router): void {
 
   // ───────────── Accès à cette installation ─────────────
 
-  r.get('/access', h(async () => accessView()))
+  // Ceux de la personne connectée : ses navigateurs, et le jeton de son assistant.
+  r.get('/access', h(() => accessView(currentPerson()!)))
 
   r.post('/access/close-others', h(async ({ event }) => {
     closeOtherSessions(event)
-    return accessView()
+    return accessView(currentPerson()!)
   }))
 
   r.post('/access/mcp-token', h(async () => {
-    renewMcpToken()
-    return accessView()
+    renewMcpToken(currentPerson()!)
+    return accessView(currentPerson()!)
   }))
 
   // ───────────── Documentation vivante ─────────────

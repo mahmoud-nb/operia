@@ -1,5 +1,6 @@
 import { db } from './db'
 import { emit } from './bus'
+import { canSee } from './person'
 import { hasRealProvider } from './gateway'
 import { fail, moneyLocale, t } from './i18n'
 
@@ -119,7 +120,7 @@ export async function budgetOverview() {
     db().business.findMany({ where: { status: 'active' }, orderBy: { name: 'asc' }, select: { id: true, name: true, budget: true, budgetAlert: true, budgetStop: true } }),
     db().run.groupBy({ by: ['businessId'], where: { startedAt: { gte: from } }, _sum: { cost: true }, _count: true }),
   ])
-  const items = businesses.map((business) => {
+  const items = businesses.filter(business => canSee(business.id)).map((business) => {
     const row = sums.find(sum => sum.businessId === business.id)
     const spent = (row?._sum.cost ?? 0) + liveCost(business.id)
     return { id: business.id, name: business.name, runs: row?._count ?? 0, spent, limit: business.budget, ratio: business.budget ? spent / business.budget : null, state: stateOf(business, spent) }

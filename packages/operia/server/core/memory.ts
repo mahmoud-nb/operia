@@ -6,6 +6,7 @@ import { fail, t, tl } from './i18n'
 import { scoreboardBrief } from './indicators'
 import { outcomesBrief } from './outcomes'
 import { memoryDir } from './paths'
+import { authorOf } from './person'
 
 // Business Memory : le cerveau métier.
 //  - Connaissance narrative : fichiers Markdown, un par domaine (lisibles, éditables,
@@ -96,6 +97,7 @@ export async function saveEntity(
   const type = input.type.trim().toLowerCase()
   const name = input.name.trim()
   if (!type || !name) fail('errors.entityRequired')
+  const by = authorOf(origin)
 
   const existing = await db().entity.findUnique({ where: { businessId_type_name: { businessId, type, name } } })
   if (existing) {
@@ -111,9 +113,9 @@ export async function saveEntity(
   }
 
   const entity = await db().entity.create({
-    data: { businessId, type, name, summary: input.summary?.trim() ?? '', data: (input.data ?? {}) as never, status: input.status ?? 'active', origin },
+    data: { businessId, type, name, summary: input.summary?.trim() ?? '', data: (input.data ?? {}) as never, status: input.status ?? 'active', origin: by },
   })
-  await emit('entity.created', { id: entity.id, type, name, origin }, { businessId, actor: origin })
+  await emit('entity.created', { id: entity.id, type, name, origin: by }, { businessId, actor: by })
   // Événements métier dérivés, pratiques pour les hooks.
   if (type === 'product' || type === 'service') await emit('product.added', { id: entity.id, type, name }, { businessId, actor: origin })
   if (type === 'prospect') await emit('prospect.discovered', { id: entity.id, name }, { businessId, actor: origin })

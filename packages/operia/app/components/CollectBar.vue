@@ -49,7 +49,7 @@ useLive(['results.collected', 'connector.'], load, 800)
         <p class="text-sm font-medium">{{ t('collect.noSourceTitle') }}</p>
         <p class="muted text-xs">{{ t('collect.noSourceText') }}</p>
       </div>
-      <NuxtLink to="/connectors" class="btn !py-1 text-xs">{{ t('collect.openConnectors') }}</NuxtLink>
+      <NuxtLink v-if="can('admin')" to="/connectors" class="btn !py-1 text-xs">{{ t('collect.openConnectors') }}</NuxtLink>
     </div>
 
     <div v-else class="flex flex-wrap items-center gap-3">
@@ -66,8 +66,8 @@ useLive(['results.collected', 'connector.'], load, 800)
           <template v-if="status.exhausted"> · <span class="text-amber-600">{{ t('collect.exhausted', { n: status.exhausted }) }}</span></template>
         </p>
       </div>
-      <label class="flex items-center gap-2 text-xs"><input type="checkbox" :checked="status.enabled" @change="toggle"> {{ t('collect.enabled') }}</label>
-      <button class="btn !py-1 text-xs" :disabled="reading" @click="readNow">
+      <label class="flex items-center gap-2 text-xs"><input :disabled="!can('admin')" type="checkbox" :checked="status.enabled" @change="toggle"> {{ t('collect.enabled') }}</label>
+      <button v-if="can('contributor')" class="btn !py-1 text-xs" :disabled="reading" @click="readNow">
         <RefreshCw class="size-3.5" :class="reading ? 'animate-spin' : ''" /> {{ reading ? t('collect.reading') : t('collect.readNow') }}
       </button>
     </div>

@@ -88,6 +88,14 @@ export default {
     mission_condition: 'التحقق من شرط',
   },
   events: {
+    team_activated: 'تفعيل وضع الفريق',
+    team_deactivated: 'إيقاف وضع الفريق',
+    team_address: 'تغيير عنوان الفريق',
+    team_member_added: 'دعوة شخص',
+    team_member_updated: 'تغيير الصلاحيات',
+    team_member_removed: 'إزالة شخص',
+    team_signed_in: 'تسجيل دخول',
+    team_password_changed: 'تغيير كلمة المرور',
     advice_updated: 'تحديث رأي المنسّق',
     source_deleted: 'حُذف المصدر',
     context_checked: 'تم التحقق من معلومات النشاط',
@@ -344,6 +352,7 @@ export default {
     hook: 'قاعدة تلقائية',
     orchestrator: 'المنسّق',
     mcp: 'عميل MCP',
+    mcpOf: 'مساعد {name}',
   },
   languages: {
     en: 'الإنجليزية',

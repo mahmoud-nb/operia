@@ -123,6 +123,7 @@ Les scénarios peuvent aussi se lancer un par un depuis `packages/operia`, contr
 | Script | Ce qu'il couvre |
 |---|---|
 | `node tests/access.mjs` | Accès local : refus sans session ni jeton, lien d’ouverture à usage unique, jeton MCP sans droit de valider, autres sites et adresses, déconnexion, `operia open` et `operia mcp` |
+| `node tests/team.mjs` | Mode équipe : activation, invitations, chaque route refusée aux rôles trop restreints, isolement entre clients, journal nominatif, jetons personnels, adresse HTTPS, retour au solo |
 | `node tests/e2e.mjs` | Création d'un business, lecture d'un dossier, extraction, questions, activation, conversation, plan, mission à 4 agents, validation d'une publication, conseils, journal |
 | `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du plan d'action, règle personnalisée (hook), graphe, client MCP, suppression, langues (contenu installé en français et en arabe, langue de l’interface, messages du serveur), index et recherche dans la mémoire |
 | `node tests/fake-llm.mjs` puis `node tests/feedback.mjs` | Boucle de retour : résultats partiels et contacts générés, correction demandée et nouvelles versions, retour en attente si l’agent échoue, agents de prospection proposés d’après l’objectif |

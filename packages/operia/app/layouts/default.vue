@@ -52,7 +52,7 @@ const SECTIONS = [
 
 /** Sortie du parcours : vers un business déjà actif, ou retour au parcours depuis les réglages. */
 const leaveTo = computed(() => {
-  if (route.path !== '/onboarding') return { to: '/onboarding', label: 'actions.back', business: '' }
+  if (route.path !== '/onboarding') return !can('admin') ? null : { to: '/onboarding', label: 'actions.back', business: '' }
   // Le business en cours d'initialisation est enregistré : on peut revenir à un autre, puis le reprendre.
   const active = state.value?.businesses.filter(b => b.status === 'active') ?? []
   const target = active.find(b => b.id === currentId.value) ?? active[0]
@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousedown', closeOnOutside)
   document.removeEventListener('keydown', onKey)
 })
-useLive(['provider.', 'business.'], () => refresh())
+useLive(['provider.', 'business.', 'team.'], () => refresh())
 
 const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
 </script>
@@ -187,7 +187,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
           <button v-for="item in state?.businesses" :key="item.id" role="menuitem" class="block w-full truncate px-3 py-1.5 text-start text-sm hover:bg-[var(--surface-2)]" :class="item.id === currentId ? 'font-semibold' : ''" @click="choose(item.id)">
             {{ item.name }}
           </button>
-          <NuxtLink to="/onboarding?new=1" role="menuitem" class="row-sep flex items-center gap-2 px-3 py-2 text-sm text-brand-600 dark:text-brand-300" @click="switcher = false">
+          <NuxtLink v-if="can('admin')" to="/onboarding?new=1" role="menuitem" class="row-sep flex items-center gap-2 px-3 py-2 text-sm text-brand-600 dark:text-brand-300" @click="switcher = false">
             <Plus class="size-4" /> {{ t('nav.newBusiness') }}
           </NuxtLink>
         </div>
@@ -198,7 +198,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
           <p :id="`nav-${section.id}`" :class="mini ? 'sr-only' : 'eyebrow px-2 py-1.5'">{{ t(`nav.groups.${section.id}`) }}</p>
           <div role="group" :aria-labelledby="`nav-${section.id}`">
             <NuxtLink
-              v-for="item in section.items"
+              v-for="item in allowed(section.items)"
               :key="item.id"
               :to="item.to"
               class="relative flex items-center rounded-lg text-sm transition pointer-coarse:py-2.5"
@@ -222,7 +222,8 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
       </nav>
 
       <div class="space-y-2 border-t" :class="mini ? 'p-2' : 'p-3'" style="border-color: var(--border)">
-        <NuxtLink v-if="state?.simulation && mini" to="/settings?tab=models" class="flex justify-center rounded-lg bg-amber-500/15 py-2.5 text-amber-700 dark:text-amber-300" :title="`${t('nav.simulation')} — ${t('nav.simulationHint')}`" :aria-label="`${t('nav.simulation')} — ${t('nav.simulationHint')}`">
+        <p v-if="state?.simulation && !can('admin')" class="rounded-lg bg-amber-500/15 py-2 text-center text-xs font-semibold text-amber-700 dark:text-amber-300" :title="t('nav.simulation')"><FlaskConical class="mx-auto size-4" /><span :class="mini ? 'sr-only' : ''">{{ t('nav.simulation') }}</span></p>
+        <NuxtLink v-else-if="state?.simulation && mini" to="/settings?tab=models" class="flex justify-center rounded-lg bg-amber-500/15 py-2.5 text-amber-700 dark:text-amber-300" :title="`${t('nav.simulation')} — ${t('nav.simulationHint')}`" :aria-label="`${t('nav.simulation')} — ${t('nav.simulationHint')}`">
           <FlaskConical class="size-4" />
         </NuxtLink>
         <NuxtLink v-else-if="state?.simulation" to="/settings?tab=models" class="block rounded-lg bg-amber-500/15 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
@@ -282,6 +283,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
           <button class="btn btn-ghost btn-icon" :aria-label="dark ? t('nav.lightTheme') : t('nav.darkTheme')" :title="dark ? t('nav.lightTheme') : t('nav.darkTheme')" @click="applyTheme(!dark)">
             <component :is="dark ? Sun : Moon" class="size-4" />
           </button>
+          <AccountMenu />
         </div>
       </header>
 

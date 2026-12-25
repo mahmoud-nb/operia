@@ -13,6 +13,9 @@ import { MEASURE_KEYS, PERIODS, deleteValue, linkGoal, linkIndicator, recordValu
 import { completeness } from '../memory'
 import { activate, configureAgents, createBusiness, proposeActivation, setStatus, suggestedAgents, suggestTemplate, type IdentityInput } from '../onboarding'
 import { BRAND, businessDir, homeDir } from '../paths'
+import { can, canSee, currentPerson } from '../person'
+import { roleRefused } from '../roles'
+import { me, people, teamActive } from '../team'
 import { updateBadge } from '../updates'
 import { h, type Router } from './helpers'
 
@@ -21,13 +24,16 @@ const IDENTITY = ['name', 'brand', 'tagline', 'activity', 'mission', 'vision', '
 export function registerBusiness(r: Router): void {
   r.get('/state', h(async () => ({
     brand: BRAND,
-    home: homeDir(),
+    home: can('admin') ? homeDir() : '',
+    /** La personne connectée et son rôle ; en solo, elle peut tout et n'a pas de nom. */
+    me: me(currentPerson()),
+    team: { active: teamActive(), people: people() },
     simulation: !(await hasRealProvider()),
     locale: uiLocale(),
     // Première utilisation : la langue n'a encore jamais été choisie.
     localeChosen: Boolean(await getSetting('ui.locale', '')),
-    update: await updateBadge(),
-    businesses: await db().business.findMany({ orderBy: { createdAt: 'asc' }, select: { id: true, code: true, name: true, status: true, template: true, activity: true, language: true } }),
+    update: can('admin') ? await updateBadge() : undefined,
+    businesses: (await db().business.findMany({ orderBy: { createdAt: 'asc' }, select: { id: true, code: true, name: true, status: true, template: true, activity: true, language: true } })).filter(b => canSee(b.id)),
   })))
 
   r.get('/templates', h(async ({ query }) => {
@@ -140,7 +146,7 @@ export function registerBusiness(r: Router): void {
 
   r.put('/budget', h(async ({ business, body }) => setBudget((await business()).id, body ?? {})))
 
-  /** Tous les business actifs : dépense et plafond du mois. */
+  /** Business actifs accessibles : dépense et plafond du mois. */
   r.get('/budgets', h(() => budgetOverview()))
 
   // ───────────── Objectifs et indicateurs ─────────────
@@ -166,6 +172,9 @@ export function registerBusiness(r: Router): void {
   }))
 
   r.post('/sources', h(async ({ business, body }) => {
+    // Un dossier se lit sur l'ordinateur où Operia est installé, avec tout ce qu'il contient ;
+    // une page du réseau interne aussi, vue de ce poste.
+    if (!can('admin') && !['website', 'note', 'github'].includes(body.type)) throw roleRefused('admin')
     const source = await addSource((await business()).id, body.type, body.uri ?? '', body.content ?? '')
     const { content, ...scanned } = await scanSource(source.id)
     return { ...scanned, size: content.length, excerpt: content.slice(0, 400) }

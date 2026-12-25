@@ -137,10 +137,11 @@ useLive(['routine.', 'approval.', 'mission.', 'task.'], follow, 600)
     <PageSkeleton v-if="!draft" />
     <template v-else>
       <PageHeader :title="isNew ? t('routines.create') : routine.name" :subtitle="t('routines.editorSubtitle')">
-        <button v-if="!isNew" class="btn btn-ghost btn-icon" :aria-label="t('routines.delete.label')" :title="t('routines.delete.label')" @click="remove"><Trash2 class="size-4" /></button>
-        <button v-if="!isNew" class="btn" :disabled="busy || routine.active > 0" @click="run"><Play class="size-4 rtl:rotate-180" /> {{ t('routines.runNow') }}</button>
-        <button v-if="dirty" class="btn btn-primary" :disabled="busy" @click="save"><Save class="size-4" /> {{ t('actions.save') }}</button>
+        <button v-if="!isNew" v-show="can('manager')" class="btn btn-ghost btn-icon" :aria-label="t('routines.delete.label')" :title="t('routines.delete.label')" @click="remove"><Trash2 class="size-4" /></button>
+        <button v-if="!isNew" v-show="can('contributor')" class="btn" :disabled="busy || routine.active > 0" @click="run"><Play class="size-4 rtl:rotate-180" /> {{ t('routines.runNow') }}</button>
+        <button v-if="dirty" v-show="can('manager')" class="btn btn-primary" :disabled="busy" @click="save"><Save class="size-4" /> {{ t('actions.save') }}</button>
       </PageHeader>
+      <ReadOnlyNotice role="manager" />
 
       <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div class="min-w-0 space-y-4">

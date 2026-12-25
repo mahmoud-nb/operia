@@ -3,6 +3,7 @@ import { installCatalog } from './agents'
 import { catalog } from './catalog'
 import { db } from './db'
 import { emit } from './bus'
+import { authorOf } from './person'
 import { LOCALES, fail, t, tl } from './i18n'
 import { MEASURE_KEYS, suggestLink, type MeasureKey } from './indicators'
 import { initMemory, saveEntity } from './memory'
@@ -255,7 +256,7 @@ export async function activate(businessId: string, plan: ActivationPlan) {
       title: tl(lang, 'onboarding.decisionTitle'),
       context: tl(lang, 'onboarding.decisionContext'),
       decision: tl(lang, 'onboarding.decisionText', { goals: plan.goals.length, tasks: plan.roadmap.length }),
-      madeBy: 'user',
+      madeBy: authorOf('user'),
     },
   })
   await emit('business.activated', { goals: plan.goals.length, tasks: plan.roadmap.length }, { businessId, actor: 'user' })

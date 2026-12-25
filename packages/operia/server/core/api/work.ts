@@ -1,6 +1,7 @@
 import { db } from '../db'
 import { fail } from '../i18n'
 import { emit } from '../bus'
+import { authorOf } from '../person'
 import { approveMission, cancelMission, continueMission, draftWorkflow, postUserMessage, proposeFromWorkflow, runRoadmapTask, stopMission, updateMissionPlan, workflowsFor } from '../orchestrator'
 import { deleteWorkflow, duplicateWorkflow, getWorkflow, normalize, resetWorkflow, saveWorkflow, setWorkflowEnabled, validate } from '../workflows'
 import { h, type Router } from './helpers'
@@ -197,7 +198,7 @@ export function registerWork(r: Router): void {
   r.post('/decisions', h(async ({ business, body }) => {
     const b = await business()
     if (!String(body.title ?? '').trim()) fail('work.decisionTitleRequired')
-    const decision = await db().decision.create({ data: { businessId: b.id, title: body.title, context: body.context ?? '', decision: body.decision ?? '', rationale: body.rationale ?? '', madeBy: 'user' } })
+    const decision = await db().decision.create({ data: { businessId: b.id, title: body.title, context: body.context ?? '', decision: body.decision ?? '', rationale: body.rationale ?? '', madeBy: authorOf('user') } })
     await emit('decision.recorded', { id: decision.id, title: decision.title }, { businessId: b.id, actor: 'user' })
     return decision
   }))

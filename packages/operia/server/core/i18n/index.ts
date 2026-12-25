@@ -1,6 +1,7 @@
 import ar from './ar'
 import en from './en'
 import fr from './fr'
+import { currentPerson } from '../person'
 
 // Internationalisation côté serveur.
 //  - t()  : messages destinés à l'utilisateur (erreurs, conseils, notifications),
@@ -37,13 +38,15 @@ export function contentLocale(language: string | null | undefined): Locale {
 
 let current: Locale = DEFAULT_LOCALE
 
+/** Langue de la personne qui appelle ; sinon celle du workspace (solo, tâches de fond). */
 export function uiLocale(): Locale {
-  return current
+  const own = currentPerson()?.locale
+  return isLocale(own) ? own : current
 }
 
 /** Chiffres et dates : l'arabe garde les chiffres latins, comme dans l'interface. */
 export const intlOf = (locale: string): string => (contentLocale(locale) === 'ar' ? 'ar-u-nu-latn' : contentLocale(locale) === 'fr' ? 'fr-FR' : 'en-US')
-export const moneyLocale = (): string => intlOf(current)
+export const moneyLocale = (): string => intlOf(uiLocale())
 
 export function setUiLocaleCache(locale: string): void {
   current = contentLocale(locale)
@@ -71,7 +74,7 @@ export function tl(locale: string, key: string, params?: Record<string, unknown>
 
 /** Traduction dans la langue de l'interface. */
 export function t(key: string, params?: Record<string, unknown>): string {
-  return tl(current, key, params)
+  return tl(uiLocale(), key, params)
 }
 
 /** Erreur dont le message est déjà traduit pour l'utilisateur. */

@@ -37,6 +37,8 @@ claude mcp add --transport http operia http://localhost:4747/mcp --header "Autho
 
 La commande complète, avec votre jeton, se copie depuis la page *Connecteurs* ou s'affiche avec `operia mcp`. Le jeton permet de lire et de préparer, jamais de valider. « Nouveau jeton » le remplace et coupe aussitôt l'accès des assistants branchés avec l'ancien.
 
+En équipe, chacun trouve son propre jeton dans *Réglages › Mon compte* : l'assistant n'accède qu'à ses business, avec les droits de son rôle.
+
 Outils exposés : `get_business_brief`, `search_memory`, `read_memory`, `list_tasks`, `create_task`, `save_entity`, `list_approvals`, `submit_for_approval`, `record_decision`, `list_results_to_measure`, `record_result`, `list_pipeline`, `update_prospect_stage`, `list_indicators`, `record_indicator`.
 
 La gouvernance s'applique de la même façon : un assistant externe peut préparer et soumettre, c'est vous qui validez dans Operia.

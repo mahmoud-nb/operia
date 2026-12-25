@@ -6,6 +6,7 @@ import { catalog } from './catalog'
 import { collectResults } from './collect'
 import { contentLocale, fail, t, uiLocale } from './i18n'
 import { approveMission, cancelMission, createMission, fillTemplate, missionContexts, tool, turnTools, workflowPlan, type StepInput } from './orchestrator'
+import { seesAll } from './person'
 import { REPORT_PERIODS, createReport, type ReportPeriod } from './reports'
 import { maintenance } from './transfer'
 
@@ -142,7 +143,9 @@ async function clean(input: Record<string, any>, businessId: string) {
     data.hour = Math.min(23, Math.max(0, Math.round(Number(input.hour ?? 8)) || 0))
   }
   if ('scope' in input) {
-    // Un business ; tous les business actifs ; ou une sélection.
+    // Un business ; tous les business actifs ; ou une sélection. Au-delà d'un business, il faut
+    // avoir accès à tous : la routine sert aussi à ceux que cette personne ne voit pas.
+    if (input.scope !== 'business' && !seesAll()) fail('routines.allRequired')
     if (input.scope === 'business') Object.assign(data, { businessId, targets: [] })
     else if (input.scope === 'all') Object.assign(data, { businessId: null, targets: [] })
     else {
@@ -588,7 +591,7 @@ async function routineView(routine: RoutineRow) {
 /** Routines visibles depuis un business : les siennes, puis les globales. */
 export async function listRoutines(businessId: string) {
   const [rows, templates, recent] = await Promise.all([
-    db().routine.findMany({ where: { OR: [{ businessId }, { businessId: null }] }, orderBy: { createdAt: 'asc' } }),
+    db().routine.findMany({ where: { OR: [{ businessId }, ...(seesAll() ? [{ businessId: null }] : [])] }, orderBy: { createdAt: 'asc' } }),
     catalog(uiLocale()),
     db().routineRun.findMany({ where: { businessId }, orderBy: { createdAt: 'desc' }, take: 15, include: runInclude }),
   ])

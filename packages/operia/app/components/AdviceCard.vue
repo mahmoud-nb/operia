@@ -62,7 +62,7 @@ useLiveRaw((event) => {
 
 <template>
   <!-- Question sans avis : une simple proposition d'aide, pour laisser la place à la réponse. -->
-  <button v-if="subject === 'question' && !advice" class="btn text-xs text-brand-600 dark:text-brand-300" :disabled="asking || !loaded" :title="t('assist.advice.noneQuestion')" @click="ask()">
+  <button v-if="subject === 'question' && !advice" v-show="can('contributor')" class="btn text-xs text-brand-600 dark:text-brand-300" :disabled="asking || !loaded" :title="t('assist.advice.noneQuestion')" @click="ask()">
     <Sparkles class="size-3.5" :class="asking ? 'animate-pulse' : ''" /> {{ t('assist.advice.askAnswer') }}
   </button>
   <section v-else class="lm-glow-top overflow-hidden rounded-xl border" style="border-color: color-mix(in srgb, rgb(var(--accent-rgb)) 28%, var(--border))" :aria-label="t('assist.advice.title')">
@@ -70,7 +70,7 @@ useLiveRaw((event) => {
       <span class="lm-orb size-6" :class="advice?.status === 'pending' ? 'is-busy' : ''"><Sparkles class="size-3.5" /></span>
       <p class="text-sm font-semibold">{{ t('assist.advice.title') }}</p>
       <StatusBadge v-if="advice?.status === 'ready' && advice.verdict" :label="t(`assist.advice.verdicts.${advice.verdict}`)" :tone="verdictTone" />
-      <button v-if="advice && advice.status !== 'pending'" class="btn btn-ghost ms-auto !px-2 !py-1 text-xs" :disabled="asking" :title="t('assist.advice.refresh')" @click="ask(true)">
+      <button v-if="advice && advice.status !== 'pending'" v-show="can('contributor')" class="btn btn-ghost ms-auto !px-2 !py-1 text-xs" :disabled="asking" :title="t('assist.advice.refresh')" @click="ask(true)">
         <RefreshCw class="size-3.5" :class="asking ? 'animate-spin' : ''" /> <span class="hidden sm:inline">{{ t('assist.advice.refresh') }}</span>
       </button>
     </header>
@@ -79,7 +79,7 @@ useLiveRaw((event) => {
       <!-- Pas encore d'avis -->
       <template v-if="loaded && !advice">
         <p class="muted text-sm">{{ t('assist.advice.noneApproval') }}</p>
-        <button class="btn mt-2.5 !py-1.5 text-xs font-semibold text-brand-600 dark:text-brand-300" :disabled="asking" @click="ask()">
+        <button v-if="can('contributor')" class="btn mt-2.5 !py-1.5 text-xs font-semibold text-brand-600 dark:text-brand-300" :disabled="asking" @click="ask()">
           <Sparkles class="size-3.5" /> {{ t('assist.advice.ask') }}
         </button>
       </template>
@@ -96,7 +96,7 @@ useLiveRaw((event) => {
       <template v-else-if="advice?.status === 'failed'">
         <p class="text-sm text-red-600 dark:text-red-400">{{ t('assist.advice.failed') }}</p>
         <p v-if="advice.error" class="muted mt-0.5 line-clamp-2 text-xs">{{ advice.error }}</p>
-        <button class="btn mt-2 !py-1 text-xs" :disabled="asking" @click="ask(true)"><RefreshCw class="size-3.5" /> {{ t('assist.advice.retry') }}</button>
+        <button v-if="can('contributor')" class="btn mt-2 !py-1 text-xs" :disabled="asking" @click="ask(true)"><RefreshCw class="size-3.5" /> {{ t('assist.advice.retry') }}</button>
       </template>
 
       <!-- Avis prêt -->
@@ -113,7 +113,7 @@ useLiveRaw((event) => {
 
         <div v-if="advice.suggestion" class="mt-3">
           <div class="flex flex-wrap items-center gap-2">
-            <button class="btn !py-1.5 text-xs font-semibold text-brand-600 dark:text-brand-300" @click="emit('use', advice.suggestion)"><Wand2 class="size-3.5" /> {{ useLabel }}</button>
+            <button v-if="can('contributor')" class="btn !py-1.5 text-xs font-semibold text-brand-600 dark:text-brand-300" @click="emit('use', advice.suggestion)"><Wand2 class="size-3.5" /> {{ useLabel }}</button>
             <button class="btn btn-ghost !py-1.5 text-xs" :aria-expanded="showSuggestion" @click="showSuggestion = !showSuggestion">
               {{ showSuggestion ? t('assist.advice.hide') : t('assist.advice.preview') }}
             </button>

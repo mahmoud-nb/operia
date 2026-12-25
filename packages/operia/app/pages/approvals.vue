@@ -265,7 +265,7 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
           <p v-if="item.status === 'measured'" class="mt-1 text-sm">{{ summary(item) }}</p>
           <p v-if="item.note" class="muted text-xs" dir="auto">{{ item.note }}</p>
           <div v-if="item.status !== 'skipped'" class="mt-2">
-            <button class="btn !py-1 text-xs" :class="item.due ? 'btn-primary' : ''" type="button" @click="openMeasure(item)">
+            <button v-if="can('contributor')" class="btn !py-1 text-xs" :class="item.due ? 'btn-primary' : ''" type="button" @click="openMeasure(item)">
               <BarChart3 class="size-3.5" /> {{ item.status === 'measured' ? t('approvals.results.update') : t('approvals.results.record') }}
             </button>
           </div>
@@ -274,7 +274,7 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
     </template>
 
     <EmptyState v-else-if="!data.items.length && tab === 'todo' && world?.enabled && world.waiting" :title="t('approvals.sent.title')" :text="t('approvals.sent.text', { n: world.waiting })">
-      <button class="btn btn-primary" :disabled="advancing" @click="moveOn"><FastForward class="size-4 rtl:rotate-180" /> {{ t('guide.steps.time.action') }}</button>
+      <button v-if="can('contributor')" class="btn btn-primary" :disabled="advancing" @click="moveOn"><FastForward class="size-4 rtl:rotate-180" /> {{ t('guide.steps.time.action') }}</button>
     </EmptyState>
     <EmptyState v-else-if="!data.items.length && !(tab === 'pending' && data.revising?.length)" :title="tab === 'pending' ? t('approvals.emptyPending') : t('approvals.empty')" :text="t('approvals.emptyText')">
       <button v-if="tab === 'pending' && tabs[1]?.count" class="btn btn-primary" @click="tab = 'todo'">{{ t('approvals.seeTodo', { n: tabs[1].count }) }} <ArrowRight class="size-4 rtl:rotate-180" /></button>
@@ -282,7 +282,7 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
 
     <div v-if="manual.length" class="mb-4 flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm" style="background: var(--surface-2)">
       <p class="min-w-0 flex-1 basis-64">{{ world?.enabled ? t('approvals.bulk.simulated') : t('approvals.bulk.text') }}</p>
-      <button v-if="manual.length > 1" class="btn btn-primary" :disabled="busy" @click="markDone(manual)"><CheckCheck class="size-4" /> {{ t('approvals.bulk.all') }}</button>
+      <button v-if="manual.length > 1" v-show="can('manager')" class="btn btn-primary" :disabled="busy" @click="markDone(manual)"><CheckCheck class="size-4" /> {{ t('approvals.bulk.all') }}</button>
     </div>
 
     <!-- Corrections en cours : la nouvelle version remplacera cette ligne -->
@@ -305,7 +305,7 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
           <span v-if="item.payload?.channel && item.type !== 'email'" class="badge">{{ item.payload.channel }}</span>
           <StatusBadge :status="item.status" :label="item.status === 'approved' ? t('approvals.toDoManually') : undefined" />
           <span v-if="item.payload?.version" class="badge">{{ t('approvals.version', { n: item.payload.version }) }}</span>
-          <span class="muted ms-auto text-xs"><template v-if="item.agentSlug">{{ agentName(item.agentSlug) }} · </template>{{ timeAgo(item.createdAt) }}</span>
+          <span class="muted ms-auto text-xs"><template v-if="item.agentSlug">{{ agentName(item.agentSlug) }} · </template><template v-if="item.decidedBy">{{ t('approvals.decidedBy', { name: originLabel(item.decidedBy) }) }} · </template>{{ timeAgo(item.createdAt) }}</span>
         </div>
         <p class="mt-1.5 text-sm font-medium">{{ item.title }}</p>
         <p class="muted line-clamp-2 text-sm">{{ item.summary }}</p>
@@ -319,7 +319,7 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
       </button>
       <div v-if="manual.includes(item)" class="row-sep flex flex-wrap justify-end gap-2 px-4 py-2">
         <button class="btn btn-ghost" @click="copy(item.payload?.content ?? '')"><Copy class="size-4" /> {{ t('actions.copy') }}</button>
-        <button class="btn" :disabled="busy" @click="markDone([item])"><CheckCheck class="size-4" /> {{ t('approvals.markDone') }}</button>
+        <button v-if="can('manager')" class="btn" :disabled="busy" @click="markDone([item])"><CheckCheck class="size-4" /> {{ t('approvals.markDone') }}</button>
       </div>
       </article>
     </div>
@@ -368,10 +368,10 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
 
         <div v-else>
           <div class="mb-1 flex items-center justify-between">
-            <label class="label !mb-0" for="approval-content">{{ t('approvals.content') }} <span v-if="selected.status === 'pending'">{{ t('approvals.editable') }}</span></label>
+            <label class="label !mb-0" for="approval-content">{{ t('approvals.content') }} <span v-if="selected.status === 'pending' && can('contributor')">{{ t('approvals.editable') }}</span></label>
             <button class="btn btn-ghost !py-1 text-xs" @click="copy()"><Copy class="size-3.5" /> {{ t('actions.copy') }}</button>
           </div>
-          <textarea id="approval-content" v-model="draft" class="input leading-relaxed" :class="['system', 'tool', 'crm'].includes(selected.type) ? 'font-mono text-[13px]' : 'text-sm'" rows="12" dir="auto" :readonly="selected.status !== 'pending'" />
+          <textarea id="approval-content" v-model="draft" class="input leading-relaxed" :class="['system', 'tool', 'crm'].includes(selected.type) ? 'font-mono text-[13px]' : 'text-sm'" rows="12" dir="auto" :readonly="selected.status !== 'pending' || !can('contributor')" />
         </div>
 
         <details v-if="selected.payload?.previous">
@@ -386,7 +386,9 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
           <p class="label">{{ t('approvals.note') }}</p>{{ selected.note }}
         </div>
 
-        <div v-if="selected.status === 'pending' || selected.status === 'approved' || selected.status === 'failed'">
+        <ReadOnlyNotice v-if="selected.status === 'pending'" role="manager" class="!mb-0" />
+        <p v-if="selected.decidedBy" class="muted text-xs">{{ t(selected.status === 'rejected' ? 'approvals.rejectedBy' : selected.status === 'revised' ? 'approvals.revisedBy' : 'approvals.approvedBy', { name: originLabel(selected.decidedBy) }) }}</p>
+        <div v-if="can(selected.status === 'pending' ? 'contributor' : 'manager') && ['pending', 'approved', 'failed'].includes(selected.status)">
           <template v-if="isCheckpoint">
             <label class="label" for="approval-note">{{ t('approvals.checkpoint.noteLabel') }}</label>
             <textarea id="approval-note" v-model="note" class="input" rows="2" dir="auto" :placeholder="t('approvals.checkpoint.notePlaceholder')" />
@@ -407,17 +409,17 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
           <button class="btn btn-ghost btn-icon" :disabled="busy" :aria-label="t('approvals.nextItem')" :title="t('approvals.nextItem')" @click="openNext(place + 1)"><ChevronRight class="size-4 rtl:rotate-180" /></button>
         </div>
         <template v-if="selected?.status === 'pending' && isCheckpoint">
-          <button class="btn" :disabled="busy" @click="decide('reject')"><Square class="size-3.5" /> {{ t('approvals.checkpoint.stop') }}</button>
-          <button class="btn btn-primary" :disabled="busy" @click="decide('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('approvals.checkpoint.continue') }}</button>
+          <button v-if="can('manager')" class="btn" :disabled="busy" @click="decide('reject')"><Square class="size-3.5" /> {{ t('approvals.checkpoint.stop') }}</button>
+          <button v-if="can('manager')" class="btn btn-primary" :disabled="busy" @click="decide('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('approvals.checkpoint.continue') }}</button>
         </template>
         <template v-else-if="selected?.status === 'pending'">
-          <button class="btn" :disabled="busy" @click="decide('reject')"><X class="size-4" /> {{ t('approvals.reject') }}</button>
-          <button v-if="selected.revisable" class="btn" :disabled="busy" @click="decide('revise')"><PencilLine class="size-4" /> {{ t('approvals.revise') }}</button>
-          <button class="btn btn-primary" :disabled="busy" @click="decide('approve')"><Check class="size-4" /> {{ t('approvals.approve') }}</button>
+          <button v-if="can('manager')" class="btn" :disabled="busy" @click="decide('reject')"><X class="size-4" /> {{ t('approvals.reject') }}</button>
+          <button v-if="selected.revisable" v-show="can('contributor')" class="btn" :disabled="busy" @click="decide('revise')"><PencilLine class="size-4" /> {{ t('approvals.revise') }}</button>
+          <button v-if="can('manager')" class="btn btn-primary" :disabled="busy" @click="decide('approve')"><Check class="size-4" /> {{ t('approvals.approve') }}</button>
         </template>
         <template v-else-if="selected?.status === 'approved' || selected?.status === 'failed'">
-          <button v-if="selected.payload?.execution" class="btn" :disabled="busy" @click="release"><Play class="size-4 rtl:rotate-180" /> {{ t('approvals.runNow') }}</button>
-          <button class="btn btn-primary" :disabled="busy" @click="decide('manual_done')"><CheckCheck class="size-4" /> {{ t('approvals.markDone') }}</button>
+          <button v-if="selected.payload?.execution" v-show="can('manager')" class="btn" :disabled="busy" @click="release"><Play class="size-4 rtl:rotate-180" /> {{ t('approvals.runNow') }}</button>
+          <button v-if="can('manager')" class="btn btn-primary" :disabled="busy" @click="decide('manual_done')"><CheckCheck class="size-4" /> {{ t('approvals.markDone') }}</button>
         </template>
         <button v-else class="btn" @click="selected = null">{{ t('actions.close') }}</button>
       </template>

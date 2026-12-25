@@ -1,0 +1,73 @@
+---
+title: Travailler en équipe
+order: 7
+---
+# Travailler en équipe
+
+Seul, vous n'avez besoin d'aucun compte : Operia s'ouvre sans mot de passe sur votre ordinateur. Le mode équipe s'active quand d'autres personnes doivent utiliser le même Operia : des collègues, ou un client qui suit son business.
+
+## Activer le mode équipe
+
+1. Ouvrez *Réglages › Équipe* et créez votre compte de **propriétaire** : nom, email et mot de passe d'au moins 12 caractères.
+2. Cliquez sur *Inviter une personne*, choisissez son rôle et les business qu'elle peut ouvrir.
+3. Copiez le lien affiché et transmettez-le vous-même : **Operia n'envoie aucun email**. Il sert une seule fois et expire après 7 jours. La personne y choisit son mot de passe, que personne d'autre ne connaît.
+
+Dès l'activation, tous les navigateurs déjà ouverts sont déconnectés, sauf le vôtre.
+
+## Les quatre rôles
+
+Chaque rôle comprend les droits du précédent.
+
+| Rôle | Ce qu'il peut faire |
+|---|---|
+| **Lecteur** | Consulter ses business. Convient à un client qui suit l'avancement. |
+| **Contributeur** | Parler à l'orchestrateur, lancer des missions et des routines, corriger les contenus, tenir la mémoire, les tâches et les prospects à jour. |
+| **Responsable** | Valider et publier, fixer le budget, régler les agents, les règles et les routines de ses business. |
+| **Administrateur** | Tout : créer un business, clés API, connecteurs, base de données, mises à jour et équipe. |
+
+Les trois premiers rôles ne voient que les business que vous leur confiez : les autres n'apparaissent nulle part, ni dans la recherche, ni dans le journal. Un administrateur les voit tous. Les clés, les commandes des connecteurs et les dossiers de l'ordinateur ne sont montrés qu'aux administrateurs.
+
+Une routine commune à tous les business n'est visible que des personnes qui ont accès à tous.
+
+**À savoir.** À l'intérieur d'un business, tout est partagé : les conversations avec l'orchestrateur, les missions et les contenus sont lus par toutes les personnes qui y ont accès.
+
+## Savoir qui a fait quoi
+
+*Valider et publier* indique qui a validé, refusé ou demandé une correction. Le *Centre d'activité* et le *Journal d'activités* donnent le nom de la personne pour chaque action. *Réglages › Équipe* garde les changements de l'équipe elle-même : invitations, rôles et départs. Le nom d'une personne retirée reste dans l'historique.
+
+## Ouvrir Operia depuis un autre poste
+
+Par défaut, Operia ne répond que sur l'ordinateur où il est installé. Pour une équipe, installez-le sur un poste ou un serveur qui reste allumé, puis donnez-lui une **adresse HTTPS** dans le réseau de l'entreprise ou son VPN.
+
+1. Choisissez un nom interne, par exemple `operia.monagence.lan`, qui pointe vers cette machine dans le DNS de l'entreprise.
+2. Sur **cette même machine**, installez un serveur web qui reçoit les visites en HTTPS et les transmet à Operia. Avec Caddy, ce fichier suffit :
+
+```
+operia.monagence.lan {
+  tls internal
+  reverse_proxy 127.0.0.1:4747
+}
+```
+
+3. Enregistrez `https://operia.monagence.lan` dans *Réglages › Équipe › Adresse pour l'équipe*.
+4. Créez les liens d'invitation **après** cette étape : ils contiennent l'adresse.
+
+Avec `tls internal`, Caddy fabrique son propre certificat : installez son autorité sur chaque poste, ou utilisez un certificat de l'entreprise. Avec un autre serveur web, transmettez le nom d'origine (`Host`) et désactivez la mise en tampon, sinon l'interface ne se met plus à jour en direct.
+
+Operia refuse toute adresse que vous n'avez pas enregistrée, toute connexion sans HTTPS depuis un autre poste, et tout accès à distance tant que le mode équipe est désactivé. Nous déconseillons de l'ouvrir sur internet : il n'y a pas encore de double authentification.
+
+## Mots de passe et départs
+
+- **Mot de passe oublié** : un administrateur ouvre la fiche de la personne et crée un *lien pour changer de mot de passe*.
+- **Le propriétaire a oublié le sien** : sur l'ordinateur où Operia est installé, `operia open` le connecte sans mot de passe.
+- **Trop d'essais** : après 5 erreurs, il faut attendre 30 secondes, puis de plus en plus longtemps, jusqu'à 15 minutes.
+- **Départ** : *Retirer de l'équipe* déconnecte la personne aussitôt et coupe l'assistant qu'elle avait branché.
+- **Changement de rôle ou de business** : il s'applique immédiatement, sans se reconnecter.
+
+## Les assistants externes
+
+Chaque personne a son propre jeton dans *Réglages › Mon compte*. L'assistant branché avec ce jeton n'accède qu'à ses business, avec les droits de son rôle. Il ne peut jamais valider, et ce qu'il prépare est noté au nom de la personne.
+
+## Revenir au mode solo
+
+Le propriétaire peut désactiver le mode équipe depuis l'ordinateur où Operia est installé. Les comptes et l'accès à distance sont supprimés ; vos données et les noms dans l'historique sont conservés.

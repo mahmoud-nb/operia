@@ -11,11 +11,13 @@ import integrations from './integrations'
 import onboarding from './onboarding'
 import pilot from './pilot'
 import shell from './shell'
+import team from './team'
 import tracking from './tracking'
 
 export default {
   ...common,
   ...shell,
+  ...team,
   ...assist,
   ...dashboard,
   ...guide,

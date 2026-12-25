@@ -87,6 +87,14 @@ export default {
     mission_condition: 'Condition check',
   },
   events: {
+    team_activated: 'Team mode turned on',
+    team_deactivated: 'Team mode turned off',
+    team_address: 'Team address changed',
+    team_member_added: 'Person invited',
+    team_member_updated: 'Access changed',
+    team_member_removed: 'Person removed',
+    team_signed_in: 'Signed in',
+    team_password_changed: 'Password changed',
     advice_updated: 'Orchestrator’s opinion updated',
     source_deleted: 'Source deleted',
     context_checked: 'Business information checked',
@@ -343,6 +351,7 @@ export default {
     hook: 'automatic rule',
     orchestrator: 'orchestrator',
     mcp: 'MCP client',
+    mcpOf: '{name}’s assistant',
   },
   languages: {
     en: 'English',

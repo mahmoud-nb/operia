@@ -85,7 +85,7 @@ async function rate() {
         <Stars v-model="rating" />
         <label class="label mt-2" for="run-feedback">{{ t('components.run.feedback') }}</label>
         <textarea id="run-feedback" v-model="feedback" class="input" rows="2" />
-        <button class="btn btn-primary mt-2" @click="rate">{{ t('components.run.saveRating') }}</button>
+        <button v-if="can('contributor')" class="btn btn-primary mt-2" @click="rate">{{ t('components.run.saveRating') }}</button>
       </div>
     </div>
   </Modal>

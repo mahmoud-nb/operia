@@ -251,8 +251,8 @@ async function removeHook(hook: any) {
             {{ hookEventLabel(hook.event) }}
             <span v-if="hook.params?.autoApprove" class="badge ms-1 !bg-amber-500/15 !text-amber-700">{{ t('automation.autoLaunch') }}</span>
           </span>
-          <label class="flex items-center gap-1 text-xs"><input type="checkbox" :checked="hook.enabled" @change="toggleHook(hook)"> {{ t('status.enabled') }}</label>
-          <button v-if="hook.origin === 'custom'" type="button" class="btn btn-ghost !p-1" :aria-label="t('actions.delete')" @click="removeHook(hook)"><Trash2 class="size-3.5" /></button>
+          <label class="flex items-center gap-1 text-xs"><input :disabled="!can('manager')" type="checkbox" :checked="hook.enabled" @change="toggleHook(hook)"> {{ t('status.enabled') }}</label>
+          <button v-if="hook.origin === 'custom'" v-show="can('manager')" type="button" class="btn btn-ghost !p-1" :aria-label="t('actions.delete')" @click="removeHook(hook)"><Trash2 class="size-3.5" /></button>
         </div>
         <div class="space-y-2 rounded-lg p-3" style="background: var(--surface-2)">
           <label class="label" for="trigger-event">{{ t('workflowEditor.addTrigger') }}</label>
@@ -260,7 +260,7 @@ async function removeHook(hook: any) {
             <option v-for="id in events" :key="id" :value="id">{{ hookEventLabel(id) }}</option>
           </select>
           <label class="flex items-start gap-2 text-xs"><input v-model="newTrigger.autoApprove" type="checkbox" class="mt-0.5"> <span>{{ t('automation.autoApprove') }} <span class="muted block">{{ t('automation.autoApproveHint') }}</span></span></label>
-          <button type="button" class="btn !py-1 text-xs" @click="addTrigger"><Plus class="size-3.5" /> {{ t('actions.add') }}</button>
+          <button v-if="can('manager')" type="button" class="btn !py-1 text-xs" @click="addTrigger"><Plus class="size-3.5" /> {{ t('actions.add') }}</button>
         </div>
       </template>
     </template>

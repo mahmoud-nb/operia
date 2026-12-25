@@ -2,6 +2,7 @@ import { adviceAuto, adviceFor, requestAdvice, setAdviceAuto, type Subject } fro
 import { db } from '../db'
 import { fail } from '../i18n'
 import { checkDue } from '../outcomes'
+import { can } from '../person'
 import { h, type Router } from './helpers'
 
 // Assistance de l'orchestrateur dans toute l'interface :
@@ -12,8 +13,13 @@ const view = (advice: any) => advice
   ? { status: advice.status, verdict: advice.verdict, summary: advice.summary, points: advice.points, suggestion: advice.suggestion, sources: advice.sources, error: advice.error, runId: advice.runId, updatedAt: advice.updatedAt }
   : null
 
+const mine = (kind: string) => can(kind === 'approval' || kind === 'todo' ? 'manager' : 'contributor')
+
 export function registerAssist(r: Router): void {
-  /** Tout ce qui attend une intervention de l'utilisateur, du plus urgent au moins urgent. */
+  /**
+   * Tout ce qui attend une intervention de l'utilisateur, du plus urgent au moins urgent.
+   * En équipe, seulement ce que la personne peut faire : valider et publier revient au responsable.
+   */
   r.get('/inbox', h(async ({ business }) => {
     const b = await business()
     await checkDue()
@@ -34,7 +40,7 @@ export function registerAssist(r: Router): void {
       ...questions.map(q => ({ kind: 'question', id: q.id, title: q.question, detail: q.why, topic: q.topic, at: q.createdAt, advice: view(advice.get(`question:${q.id}`)) })),
       ...outcomes.map(o => ({ kind: 'outcome', id: o.id, title: o.title, detail: o.channel, type: o.kind, at: o.dueAt, advice: null })),
       ...todo.map(a => ({ kind: 'todo', id: a.id, title: a.title, detail: a.status === 'failed' ? a.result : a.summary, type: a.type, failed: a.status === 'failed', agent: agentName(a.agentSlug), at: a.decidedAt ?? a.createdAt, advice: null })),
-    ]
+    ].filter(item => mine(item.kind))
     // Les listes sont limitées, pas les nombres : le menu et les pages doivent dire la même chose.
     const [approval, todoCount, mission, question, outcome, adviceCount, tasks] = await Promise.all([
       db().approval.count({ where: { businessId: b.id, status: 'pending' } }),
@@ -47,7 +53,8 @@ export function registerAssist(r: Router): void {
       // Les tâches encore affichées sur la page du plan d'action.
       db().task.count({ where: { businessId: b.id, OR: [{ missionId: null }, { horizon: { not: '' } }], status: { notIn: ['done', 'cancelled'] } } }),
     ])
-    const counts = { approval, mission, question, outcome, todo: todoCount }
+    const all = { approval, mission, question, outcome, todo: todoCount }
+    const counts = Object.fromEntries(Object.entries(all).map(([kind, n]) => [kind, mine(kind) ? n : 0]))
     return { items, counts, available: { advice: adviceCount, tasks }, total: Object.values(counts).reduce((sum, n) => sum + n, 0), auto: await adviceAuto() }
   }))
 

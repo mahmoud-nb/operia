@@ -115,6 +115,7 @@ watch([currentId, slug], load)
       <span class="badge">{{ t('agent.version', { n: data.agent.version }) }}</span>
       <span class="badge">{{ t('agents.origin', { origin: originLabel(data.agent.origin) }) }}</span>
     </PageHeader>
+    <ReadOnlyNotice role="manager" />
 
     <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
       <div class="card p-3"><p class="muted text-xs">{{ t('agent.stats.runs') }}</p><p class="text-lg font-semibold">{{ data.stats?.runs ?? 0 }}</p></div>
@@ -218,13 +219,13 @@ watch([currentId, slug], load)
       </div>
 
       <div class="mt-5 flex sm:sticky sm:bottom-0 flex-wrap items-center gap-2 border-t py-3" style="background: var(--bg); border-color: var(--border)">
-        <button v-if="slug !== 'orchestrator'" class="btn btn-ghost text-red-500" @click="remove"><Trash2 class="size-4" /> {{ t('actions.delete') }}</button>
-        <button class="btn" :disabled="improving" :title="t('agent.improveHint')" @click="improve">
+        <button v-if="slug !== 'orchestrator'" v-show="can('manager')" class="btn btn-ghost text-red-500" @click="remove"><Trash2 class="size-4" /> {{ t('actions.delete') }}</button>
+        <button v-if="can('manager')" class="btn" :disabled="improving" :title="t('agent.improveHint')" @click="improve">
           <Sparkles class="size-4" /> {{ improving ? t('agent.improving') : t('agent.improve') }}
         </button>
         <span class="flex-1" />
-        <button class="btn" :disabled="!dirty" @click="form = snapshot(data.agent)">{{ t('agent.discard') }}</button>
-        <button class="btn btn-primary" :disabled="!dirty || saving" @click="save">{{ t('agent.saveVersion') }}</button>
+        <button v-if="can('manager')" class="btn" :disabled="!dirty" @click="form = snapshot(data.agent)">{{ t('agent.discard') }}</button>
+        <button v-if="can('manager')" class="btn btn-primary" :disabled="!dirty || saving" @click="save">{{ t('agent.saveVersion') }}</button>
       </div>
     </template>
 
@@ -270,7 +271,7 @@ watch([currentId, slug], load)
             <p class="muted text-xs">{{ t('agent.changeReason', { reason: version.reason }) }}</p>
             <details class="mt-1"><summary class="cursor-pointer text-xs underline">{{ t('agent.seeInstructions') }}</summary><pre class="mt-1 overflow-x-auto rounded-lg p-3 text-xs whitespace-pre-wrap" dir="auto" style="background: var(--surface-2)">{{ version.snapshot.instructions }}</pre></details>
           </div>
-          <button class="btn shrink-0" @click="rollback(version.version)">{{ t('agent.restore') }}</button>
+          <button v-if="can('manager')" class="btn shrink-0" @click="rollback(version.version)">{{ t('agent.restore') }}</button>
         </div>
       </div>
     </template>

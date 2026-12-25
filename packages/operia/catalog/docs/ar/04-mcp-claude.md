@@ -37,6 +37,8 @@ claude mcp add --transport http operia http://localhost:4747/mcp --header "Autho
 
 انسخ الأمر الكامل مع رمزك من صفحة «الموصلات»، أو اعرضه بالأمر `operia mcp`. يتيح الرمز القراءة والتحضير، ولا يتيح الموافقة أبدًا. ويستبدله زر «رمز جديد» ويقطع فورًا وصول المساعدين المرتبطين بالرمز القديم.
 
+ضمن فريق، يجد كل شخص رمزه الخاص في *الإعدادات › حسابي*: لا يصل المساعد إلا إلى أنشطته، وبصلاحيات دوره.
+
 الأدوات المتاحة: `get_business_brief` و`search_memory` و`read_memory` و`list_tasks` و`create_task` و`save_entity` و`list_approvals` و`submit_for_approval` و`record_decision` و`list_results_to_measure` و`record_result` و`list_pipeline` و`update_prospect_stage` و`list_indicators` و`record_indicator`.
 
 تنطبق الحوكمة بالطريقة نفسها: يستطيع المساعد الخارجي الإعداد والعرض، وأنت من يوافق في Operia.

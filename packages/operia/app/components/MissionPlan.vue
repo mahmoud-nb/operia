@@ -73,14 +73,14 @@ function bulletClass(status: string): string {
         <p v-if="mission.rationale" class="mt-1 text-xs"><span class="muted">{{ t('components.mission.strategy') }}</span> {{ mission.rationale }}</p>
       </div>
       <div v-if="editable" class="flex shrink-0 gap-2">
-        <button class="btn" :disabled="busy" @click="act('cancel')"><X class="size-4" /> {{ t('components.mission.reject') }}</button>
-        <button class="btn btn-primary" :disabled="busy" @click="act('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('components.mission.approve') }}</button>
+        <button v-if="can('contributor')" class="btn" :disabled="busy" @click="act('cancel')"><X class="size-4" /> {{ t('components.mission.reject') }}</button>
+        <button v-if="can('contributor')" class="btn btn-primary" :disabled="busy" @click="act('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('components.mission.approve') }}</button>
       </div>
       <div v-else-if="mission.status === 'failed'" class="flex shrink-0 gap-2">
-        <button class="btn" :disabled="busy" @click="act('cancel')">{{ t('components.mission.abandon') }}</button>
-        <button class="btn btn-primary" :disabled="busy" @click="act('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('components.mission.relaunch') }}</button>
+        <button v-if="can('contributor')" class="btn" :disabled="busy" @click="act('cancel')">{{ t('components.mission.abandon') }}</button>
+        <button v-if="can('contributor')" class="btn btn-primary" :disabled="busy" @click="act('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('components.mission.relaunch') }}</button>
       </div>
-      <button v-else-if="['running', 'approved'].includes(mission.status)" class="btn shrink-0" :disabled="busy" @click="act('cancel')">{{ t('components.mission.interrupt') }}</button>
+      <button v-else-if="['running', 'approved'].includes(mission.status)" v-show="can('contributor')" class="btn shrink-0" :disabled="busy" @click="act('cancel')">{{ t('components.mission.interrupt') }}</button>
     </div>
 
     <div v-if="overBudget" class="row-sep flex flex-wrap items-center gap-3 px-4 py-3" style="background: color-mix(in srgb, #f59e0b 6%, var(--surface))">
@@ -89,9 +89,9 @@ function bulletClass(status: string): string {
         <p class="text-sm font-medium">{{ t('components.mission.budgetTitle') }}</p>
         <p class="muted text-xs">{{ t('components.mission.budgetHint') }}</p>
       </div>
-      <button class="btn" :disabled="busy" @click="act('cancel')">{{ t('components.mission.stop') }}</button>
+      <button v-if="can('contributor')" class="btn" :disabled="busy" @click="act('cancel')">{{ t('components.mission.stop') }}</button>
       <NuxtLink to="/journal?tab=costs" class="btn">{{ t('components.mission.budgetOpen') }}</NuxtLink>
-      <button class="btn btn-primary" :disabled="busy" @click="act('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('components.mission.resume') }}</button>
+      <button v-if="can('contributor')" class="btn btn-primary" :disabled="busy" @click="act('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('components.mission.resume') }}</button>
     </div>
 
     <ol>
@@ -117,8 +117,8 @@ function bulletClass(status: string): string {
               <textarea :id="`checkpoint-note-${mission.id}`" v-model="note" class="input" rows="2" dir="auto" :placeholder="t('components.mission.notePlaceholder')" />
             </div>
             <div class="flex flex-wrap justify-end gap-2">
-              <button class="btn justify-center whitespace-nowrap max-sm:flex-1" :disabled="busy" @click="act('stop')"><Square class="size-3.5" /> {{ t('components.mission.stop') }}</button>
-              <button class="btn btn-primary justify-center whitespace-nowrap max-sm:flex-1" :disabled="busy" @click="act('continue')"><Play class="size-4 rtl:rotate-180" /> {{ t('components.mission.continue') }}</button>
+              <button v-if="can('contributor')" class="btn justify-center whitespace-nowrap max-sm:flex-1" :disabled="busy" @click="act('stop')"><Square class="size-3.5" /> {{ t('components.mission.stop') }}</button>
+              <button v-if="can('manager')" class="btn btn-primary justify-center whitespace-nowrap max-sm:flex-1" :disabled="busy" @click="act('continue')"><Play class="size-4 rtl:rotate-180" /> {{ t('components.mission.continue') }}</button>
             </div>
           </div>
         </li>
@@ -141,7 +141,7 @@ function bulletClass(status: string): string {
               <p v-if="task.status === 'skipped' && task.output" class="muted mt-0.5 text-xs" dir="auto">{{ t('components.mission.skipped', { reason: task.output }) }}</p>
               <p v-if="task.why" class="muted mt-0.5 text-xs">{{ t('components.mission.why', { why: task.why }) }}</p>
             </button>
-            <button v-if="editable" class="btn btn-ghost !p-1.5" :title="t('components.mission.removeStep')" :aria-label="t('components.mission.removeStep')" @click="removeStep(Number(index))"><Trash2 class="size-3.5" /></button>
+            <button v-if="editable" v-show="can('contributor')" class="btn btn-ghost !p-1.5" :title="t('components.mission.removeStep')" :aria-label="t('components.mission.removeStep')" @click="removeStep(Number(index))"><Trash2 class="size-3.5" /></button>
             <component :is="open[task.id] ? ChevronDown : ChevronRight" class="muted mt-1 size-4 shrink-0" :class="open[task.id] ? '' : 'rtl:rotate-180'" />
           </div>
           <div v-if="open[task.id]" class="space-y-3 px-4 pb-4 ps-13">

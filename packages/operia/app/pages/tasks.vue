@@ -94,7 +94,7 @@ useLive(['task.', 'mission.', 'roadmap.', 'business.activated'], load, 400)
             <h2 class="text-sm font-semibold">{{ t(`horizons.${horizon}.label`) }}</h2>
             <p class="muted text-xs">{{ t(`horizons.${horizon}.hint`) }}</p>
           </div>
-          <button class="btn btn-ghost !p-1.5" :aria-label="t('tasks.addIn', { horizon: t(`horizons.${horizon}.label`) })" @click="create(horizon)"><Plus class="size-4" /></button>
+          <button v-if="can('contributor')" class="btn btn-ghost !p-1.5" :aria-label="t('tasks.addIn', { horizon: t(`horizons.${horizon}.label`) })" @click="create(horizon)"><Plus class="size-4" /></button>
         </div>
         <p v-if="!visible(horizon).length" class="muted px-1 py-4 text-center text-xs">{{ t('tasks.nothing') }}</p>
         <div class="space-y-2">
@@ -110,8 +110,8 @@ useLive(['task.', 'mission.', 'roadmap.', 'business.activated'], load, 400)
               <span v-if="task.status === 'done' && task.completedAt" class="badge">{{ t('dashboard.plan.doneOn', { date: formatDay(task.completedAt) }) }}</span>
               <span v-else-if="task.dueDate && task.status !== 'done'" class="badge" :class="isLate(task) ? '!bg-red-500/10 !text-red-600' : ''">{{ isLate(task) ? t('dashboard.plan.late', { date: formatDay(task.dueDate) }) : t('tasks.dueOn', { date: formatDay(task.dueDate) }) }}</span>
               <span class="flex-1" />
-              <button v-if="task.agentSlug && !task.missionId && task.status === 'todo'" class="btn !px-2 !py-1 text-xs" @click="run(task)"><Play class="size-3.5 rtl:rotate-180" /> {{ t('actions.run') }}</button>
-              <button v-else-if="!task.agentSlug && task.status !== 'done'" class="btn !px-2 !py-1 text-xs" @click="setStatus(task, 'done')"><Check class="size-3.5" /> {{ t('tasks.done') }}</button>
+              <button v-if="task.agentSlug && !task.missionId && task.status === 'todo'" v-show="can('contributor')" class="btn !px-2 !py-1 text-xs" @click="run(task)"><Play class="size-3.5 rtl:rotate-180" /> {{ t('actions.run') }}</button>
+              <button v-else-if="!task.agentSlug && task.status !== 'done'" v-show="can('contributor')" class="btn !px-2 !py-1 text-xs" @click="setStatus(task, 'done')"><Check class="size-3.5" /> {{ t('tasks.done') }}</button>
             </div>
           </div>
         </div>
@@ -153,9 +153,9 @@ useLive(['task.', 'mission.', 'roadmap.', 'business.activated'], load, 400)
         </div>
       </div>
       <template #footer>
-        <button v-if="editing?.id" class="btn btn-ghost me-auto text-red-500" @click="remove(editing)"><Trash2 class="size-4" /> {{ t('actions.delete') }}</button>
+        <button v-if="editing?.id" v-show="can('contributor')" class="btn btn-ghost me-auto text-red-500" @click="remove(editing)"><Trash2 class="size-4" /> {{ t('actions.delete') }}</button>
         <button class="btn" @click="editing = null">{{ t('actions.cancel') }}</button>
-        <button class="btn btn-primary" @click="save">{{ t('actions.save') }}</button>
+        <button v-if="can('contributor')" class="btn btn-primary" @click="save">{{ t('actions.save') }}</button>
       </template>
     </Modal>
   </div>

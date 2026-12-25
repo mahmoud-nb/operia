@@ -9,11 +9,15 @@ import { registerReports } from '../core/api/reports'
 import { registerRoutines } from '../core/api/routines'
 import { registerSettings } from '../core/api/settings'
 import { registerSimulationApi } from '../core/api/simulation'
+import { registerTeam } from '../core/api/team'
 import { registerUpdates } from '../core/api/updates'
 import { registerWork } from '../core/api/work'
+import { protect } from '../core/roles'
 
-// Toute l'API REST, regroupée par domaine dans server/core/api.
-const router = createRouter()
+// Toute l'API REST, regroupée par domaine dans server/core/api. Les droits de chaque route
+// sont dans server/core/roles.ts.
+const base = createRouter()
+const { router, check } = protect(base)
 registerBusiness(router)
 registerMemory(router)
 registerAgents(router)
@@ -26,8 +30,10 @@ registerSimulationApi(router)
 registerSettings(router)
 registerDatabase(router)
 registerUpdates(router)
-router.use('/**', defineEventHandler(() => {
+registerTeam(router)
+check()
+base.use('/**', defineEventHandler(() => {
   throw createError({ statusCode: 404, statusMessage: 'Not Found', message: "Route d'API inconnue." })
 }))
 
-export default useBase('/api', router.handler)
+export default useBase('/api', base.handler)

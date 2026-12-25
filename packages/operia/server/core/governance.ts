@@ -1,6 +1,7 @@
 import { db } from './db'
 import { emit } from './bus'
 import { fail, t } from './i18n'
+import { authorOf, currentPerson } from './person'
 
 // Gouvernance : trois niveaux d'autorisation, et validation humaine obligatoire
 // pour toute action qui sort du système.
@@ -76,18 +77,23 @@ export function onDecision(type: string, handler: DecisionHandler): void {
   decisionHandlers.set(type, handler)
 }
 
+/** Qui décide, en équipe ; vide en solo, où c'est toujours la même personne. */
+export const decider = (): string => (currentPerson()?.id ? authorOf('user') : '')
+
 export async function decideApproval(
   id: string,
   action: 'approve' | 'reject' | 'manual_done',
   opts: { note?: string, payload?: Record<string, any> } = {},
 ) {
   const approval = await db().approval.findUniqueOrThrow({ where: { id } })
+  const decidedBy = decider()
 
   if (action === 'manual_done') {
     if (!['approved', 'failed'].includes(approval.status)) fail('errors.approvalNotApproved')
     const updated = await db().approval.update({
       where: { id },
-      data: { status: 'done_manually', result: opts.note || t('governance.doneManually'), decidedAt: new Date() },
+      // La personne qui a validé reste indiquée, même si une autre publie.
+      data: { status: 'done_manually', result: opts.note || t('governance.doneManually'), decidedAt: new Date(), decidedBy: approval.decidedBy || decidedBy },
     })
     await emit('approval.completed', { id, type: approval.type, title: approval.title, mode: 'manual' }, { businessId: approval.businessId, actor: 'user' })
     return updated
@@ -97,7 +103,7 @@ export async function decideApproval(
 
   const handler = decisionHandlers.get(approval.type)
   if (action === 'reject') {
-    const updated = await db().approval.update({ where: { id }, data: { status: 'rejected', note: opts.note ?? '', result: '', decidedAt: new Date() } })
+    const updated = await db().approval.update({ where: { id }, data: { status: 'rejected', note: opts.note ?? '', result: '', decidedAt: new Date(), decidedBy } })
     await emit('approval.rejected', { id, type: approval.type, title: approval.title, note: opts.note ?? '' }, { businessId: approval.businessId, actor: 'user' })
     if (handler) await handler(updated, 'reject')
     return updated
@@ -107,7 +113,7 @@ export async function decideApproval(
   const payload = opts.payload ? { ...(approval.payload as Record<string, any>), ...opts.payload } : (approval.payload as Record<string, any>)
   const updated = await db().approval.update({
     where: { id },
-    data: { status: 'approved', note: opts.note ?? '', result: '', payload: payload as never, decidedAt: new Date() },
+    data: { status: 'approved', note: opts.note ?? '', result: '', payload: payload as never, decidedAt: new Date(), decidedBy },
   })
   await emit('approval.approved', { id, type: approval.type, title: approval.title }, { businessId: approval.businessId, actor: 'user' })
   if (approval.type === 'publication' || approval.type === 'email') {

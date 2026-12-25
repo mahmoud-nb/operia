@@ -70,6 +70,7 @@ export default {
       templates: { label: 'قوالب المهام (مسارات العمل)', keywords: 'سير عمل خطة نموذجية تكرار' },
       orgchart: { label: 'الهيكل التنظيمي للوكلاء', keywords: 'بنية أقسام' },
       models: { label: 'نماذج الذكاء الاصطناعي والمفاتيح', keywords: 'claude openai chatgpt gemini mistral ollama deepseek مزود مفتاح' },
+      team: { label: 'الفريق والصلاحيات', keywords: 'عضو مستخدم حساب دور صلاحية دعوة زميل كلمة المرور مشاركة' },
       language: { label: 'لغة الواجهة', keywords: 'فرنسية إنجليزية عربية ترجمة' },
     },
     noBusiness: 'لا يوجد نشاط',

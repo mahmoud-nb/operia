@@ -43,7 +43,7 @@ void props
         </button>
         <button v-if="run.pending" class="btn !py-1 text-xs" @click="go(run, '/approvals')">{{ t('routines.pending', { n: run.pending }, run.pending) }}</button>
         <StatusBadge :status="run.status" :label="run.status === 'queued' ? t('routines.queued') : undefined" />
-        <button v-if="ACTIVE.includes(run.status)" class="btn btn-ghost btn-icon" :aria-label="t('routines.stop.label')" :title="t('routines.stop.label')" @click="stop(run)"><Ban class="size-4" /></button>
+        <button v-if="ACTIVE.includes(run.status)" v-show="can('contributor')" class="btn btn-ghost btn-icon" :aria-label="t('routines.stop.label')" :title="t('routines.stop.label')" @click="stop(run)"><Ban class="size-4" /></button>
       </div>
       <ol v-if="isOpen(run)" class="space-y-2 px-4 pb-3 ps-10">
         <li v-for="step in run.steps" :key="step.id" class="flex items-start gap-2 text-sm">
