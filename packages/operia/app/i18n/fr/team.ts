@@ -91,6 +91,13 @@ export default {
       none: 'Aucune adresse : l’équipe ne peut se connecter que depuis cet ordinateur.',
       saved: 'Adresse enregistrée.',
     },
+    clients: {
+      title: 'Adresse pour les clients',
+      text: 'Vos clients relisent les contenus par un lien, sans compte. Indiquez l’adresse HTTPS qui mène à ce serveur : elle n’ouvre que la page de relecture, rien d’autre.',
+      set: 'Les liens envoyés aux clients utilisent cette adresse.',
+      shared: 'Sans adresse propre, les liens utilisent celle de l’équipe.',
+      none: 'Aucune adresse : un lien ne s’ouvre que sur cet ordinateur.',
+    },
     rolesTitle: 'Ce que permet chaque rôle',
     history: 'Journal de l’équipe',
     solo: {

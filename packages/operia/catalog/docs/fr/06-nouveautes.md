@@ -22,6 +22,12 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 - Chacun a son propre jeton pour brancher son assistant.
 - Une adresse HTTPS interne permet d'ouvrir Operia depuis les autres postes de l'entreprise.
 
+**Faire relire par vos clients.**
+- Un lien suffit : le client lit les publications et les emails que vous choisissez, sans compte, puis les accepte ou demande une correction. Vous gardez la décision.
+- Le texte exact qu'il a accepté est conservé, et Operia signale toute retouche faite ensuite.
+- Une adresse réservée aux clients n'ouvre que cette page. Le guide *Faire relire par un client* explique comment la mettre en place.
+- Un texte retouché peut être enregistré sans être validé aussitôt.
+
 **Un accès protégé, sans mot de passe.**
 - Operia ne répond plus qu'aux navigateurs ouverts depuis votre ordinateur. `operia start` ouvre le vôtre déjà reconnu ; `operia open` en ajoute un autre.
 - Les assistants branchés par MCP ont besoin d'un jeton : recopiez la commande de la page *Connecteurs*. Ils préparent, vous seul validez.

@@ -30,7 +30,7 @@ const isBusy = (step: GuideStep) => running.value === step.id || (step.action?.k
 
 onMounted(load)
 watch(currentId, load)
-useLive(['mission.', 'task.', 'approval.', 'outcome.', 'question.', 'prospect.', 'entity.', 'goal.', 'business.', 'simulation.', 'provider.', 'budget.'], load, 500)
+useLive(['mission.', 'task.', 'approval.', 'review.', 'outcome.', 'question.', 'prospect.', 'entity.', 'goal.', 'business.', 'simulation.', 'provider.', 'budget.'], load, 500)
 </script>
 
 <template>

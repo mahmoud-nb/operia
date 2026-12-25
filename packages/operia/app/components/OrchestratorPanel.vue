@@ -246,6 +246,7 @@ const VERDICT_TONES: Record<string, Tone> = { approve: 'green', edit: 'amber', r
             <article v-for="item in group.items" :key="item.id" class="card lm-lift p-3">
               <p class="line-clamp-2 text-sm font-medium" dir="auto">{{ item.title }}</p>
               <p class="muted mt-0.5 truncate text-xs">{{ meta(item) }}</p>
+              <p v-if="item.reviews?.length" class="mt-1 flex flex-wrap gap-1"><ReviewBadges :reviews="item.reviews" pending /></p>
               <p v-if="item.kind === 'todo' && item.failed" class="mt-1 line-clamp-2 text-xs text-red-600 dark:text-red-400" dir="auto">{{ item.detail }}</p>
 
               <!-- Avis de l'orchestrateur (validations et questions) -->

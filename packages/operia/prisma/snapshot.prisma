@@ -59,6 +59,7 @@ model Business {
   reports       Report[]
   routines      Routine[]
   routineRuns   RoutineRun[]
+  reviewLinks   ReviewLink[]
 }
 
 // Source de connaissance autorisée par l'utilisateur (site, dossier, dépôt…).
@@ -715,4 +716,50 @@ model RoutineRun {
   @@index([routineId])
   @@index([status])
   @@index([missionId])
+}
+
+// Lien envoyé à un client pour relire des contenus, sans compte. Il n'ouvre que la page de
+// relecture (voir server/core/reviews.ts), jamais le reste d'Operia.
+model ReviewLink {
+  id         String    @id @default(cuid())
+  businessId String
+  // À qui le lien est destiné : son nom signe les réponses.
+  recipient  String
+  // De la part de qui, et mot d'accompagnement, affichés en haut de la page.
+  sender     String    @default("")
+  message    String    @default("")
+  // Empreinte du code, pour le retrouver ; le code lui-même est chiffré, pour recopier le lien.
+  hash       String    @unique
+  code       String
+  createdBy  String    @default("user")
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  // Dernière ouverture par le client.
+  seenAt     DateTime?
+
+  business Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  items    ReviewItem[]
+
+  @@index([businessId, createdAt])
+}
+
+model ReviewItem {
+  id         String    @id @default(cuid())
+  linkId     String
+  approvalId String
+  // '' (pas encore) | approved | changes
+  answer     String    @default("")
+  comment    String    @default("")
+  // Texte exact que le client avait sous les yeux : la preuve de ce qu'il a accepté.
+  content    String    @default("")
+  // link : par le client ; local : saisi sur l'ordinateur d'Operia (essai, réponse reçue autrement).
+  source     String    @default("link")
+  answeredAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  link ReviewLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@unique([linkId, approvalId])
+  @@index([approvalId])
 }

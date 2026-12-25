@@ -196,6 +196,7 @@ useLive(['team.'], load)
         <button class="btn" :disabled="busy" @click="leave">{{ t('team.solo.action') }}</button>
       </section>
     </template>
+    <ReviewAddressCard />
 
     <Modal :open="Boolean(editing)" :title="editing?.id ? t('team.edit', { name: editing.name }) : t('team.invite')" @close="editing = null">
       <form v-if="editing" id="member-form" class="space-y-4" @submit.prevent="save">

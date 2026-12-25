@@ -6,6 +6,7 @@ import { fail, t } from './i18n'
 import { jsonFile } from './json-file'
 import { dataDir } from './paths'
 import { SOLO, isRole, type Person, type Role } from './person'
+import { reviewAddress } from './review-address'
 
 // Mode équipe : les comptes, leurs rôles et les business que chacun peut ouvrir.
 // Tant qu'il n'est pas activé, Operia reste sans compte ni mot de passe.
@@ -241,20 +242,25 @@ export function deactivateTeam(): void {
   update(team => ({ active: false, address: '', members: team.members.map(tombstone) }))
 }
 
-export function setTeamAddress(value: unknown): void {
+/** Adresse publique saisie, réduite à « https://nom » ; vide si rien n'est indiqué. */
+export function httpsAddress(value: unknown): string {
   const text = String(value ?? '').trim()
-  let address = ''
-  if (text) {
-    let url: URL | null = null
-    try {
-      url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`)
-    }
-    catch { /* signalé ci-dessous */ }
-    if (!url || !url.hostname || url.username || url.pathname !== '/') return fail('team.addressInvalid')
-    // Sans chiffrement, mots de passe et sessions circuleraient en clair sur le réseau.
-    if (url.protocol !== 'https:') return fail('team.addressHttps')
-    address = url.origin
+  if (!text) return ''
+  let url: URL | null = null
+  try {
+    url = new URL(/^[a-z]+:\/\//i.test(text) ? text : `https://${text}`)
   }
+  catch { /* signalé ci-dessous */ }
+  if (!url || !url.hostname || url.username || url.pathname !== '/') return fail('team.addressInvalid')
+  // Sans chiffrement, mots de passe, sessions et codes circuleraient en clair sur le réseau.
+  if (url.protocol !== 'https:') return fail('team.addressHttps')
+  return url.origin
+}
+
+export function setTeamAddress(value: unknown): void {
+  const address = httpsAddress(value)
+  // Cette adresse-là n'ouvre que la page de relecture : l'équipe n'y trouverait rien.
+  if (address && address === reviewAddress()) return fail('reviews.addressTaken')
   update(team => ({ ...team, address }))
 }
 

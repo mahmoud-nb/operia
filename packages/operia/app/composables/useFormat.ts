@@ -154,6 +154,7 @@ export function originLabel(origin: string): string {
     if (origin.startsWith('user')) return name || tr('origins.user')
     return name ? tr('origins.mcpOf', { name }) : tr('origins.mcp')
   }
+  if (origin.startsWith('client:')) return tr('origins.client', { name: origin.slice(7) })
   if (origin.startsWith('agent:')) return agentNames[origin.slice(6)] ?? origin.slice(6)
   if (origin.startsWith('hook:')) return tr('origins.hook')
   return trOr(`origins.${keyOf(origin)}`, origin)

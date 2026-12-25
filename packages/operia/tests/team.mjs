@@ -139,7 +139,7 @@ const rules = [...source.matchAll(/^ {2}'(GET|POST|PUT|PATCH|DELETE) (\/[^']*)':
 check(rules.length > 150, 'table des droits illisible', rules.length)
 /** Règles qu'aucune modification ne doit élargir par erreur. */
 const LOCKED = {
-  'POST /approvals/:id/decide': 'manager', 'POST /approvals/:id/release': 'manager', 'POST /missions/:id/continue': 'manager', 'PUT /budget': 'manager', 'PATCH /agents/:slug': 'manager', 'POST /hooks': 'manager',
+  'POST /approvals/:id/decide': 'manager', 'POST /approvals/:id/release': 'manager', 'POST /missions/:id/continue': 'manager',  'PUT /budget': 'manager', 'POST /reviews': 'manager', 'POST /reviews/:id/items': 'manager', 'POST /reviews/:id/invite': 'manager', 'PUT /review-address': 'admin', 'PATCH /agents/:slug': 'manager', 'POST /hooks': 'manager',
   'POST /connectors': 'admin', 'PATCH /connectors/:slug': 'admin', 'PATCH /providers/:id': 'admin', 'POST /database/switch': 'admin', 'GET /database': 'admin', 'POST /updates/install': 'admin', 'POST /businesses': 'admin', 'DELETE /business': 'admin',
   'GET /team': 'admin', 'POST /team/members': 'admin', 'PATCH /team/members/:id': 'admin', 'PUT /team/address': 'admin', 'DELETE /team': 'admin',
 }
@@ -173,10 +173,12 @@ const state = await contributor.must('/state')
 check(state.businesses.length === 1 && state.businesses[0].id === A.id && !state.home && !state.update, 'un membre voit d’autres business ou l’installation', state)
 const [approvals, conversations, graph, hooks, insights, missions, outcomes, questions, reports, routines, activity, sources, tasks] = await Promise.all(['/approvals', '/conversations', '/graph', '/hooks', '/insights', '/missions', '/outcomes', '/questions', '/reports', '/routines', '/activity', '/sources', '/tasks'].map(url => owner.must(url, { on: B.id })))
 const list = value => (Array.isArray(value) ? value : value.items ?? value.hooks ?? value.questions ?? value.tasks ?? value.missions ?? value.sources ?? value.reports ?? [])
+const waiting = list(approvals).find(item => item.reviewable)
+const foreignLink = await owner.must('/reviews', { method: 'POST', body: { recipient: 'Client Bêta', approvals: [waiting.id] }, on: B.id })
 const relation = (graph.edges ?? graph.relations ?? graph.links ?? [])[0]
 const foreign = {
   approval: list(approvals)[0]?.id, conversation: list(conversations)[0]?.id, entity: (graph.nodes ?? graph.entities)?.[0]?.id, hook: list(hooks)[0]?.id, insight: list(insights)[0]?.id, mission: list(missions)[0]?.id,
-  outcome: list(outcomes)[0]?.id, question: list(questions)[0]?.id, relation: relation?.id, report: list(reports)[0]?.id, routine: list(routines).find(item => item.name === 'Routine de test')?.id, run: activity.recent[0]?.id, source: list(sources)[0]?.id, task: list(tasks)[0]?.id,
+  outcome: list(outcomes)[0]?.id, question: list(questions)[0]?.id, relation: relation?.id, reviewLink: foreignLink.id, report: list(reports)[0]?.id, routine: list(routines).find(item => item.name === 'Routine de test')?.id, run: activity.recent[0]?.id, source: list(sources)[0]?.id, task: list(tasks)[0]?.id,
 }
 let hidden = 0
 const missing = new Set()

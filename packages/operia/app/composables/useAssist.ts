@@ -49,6 +49,8 @@ export interface InboxItem {
   conversationId?: string | null
   at: string
   advice: Advice | null
+  /** Validations : réponses des clients. */
+  reviews?: Review[]
 }
 
 export interface Inbox {
@@ -190,5 +192,5 @@ export function trackAssist() {
     }
     if (event.type.startsWith('mission.') || event.type.startsWith('task.') || event.type === 'run.finished') schedule()
   })
-  useLive(['approval.', 'question.', 'mission.', 'outcome.', 'advice.', 'simulation.', 'insights.', 'insight.', 'task.', 'roadmap.', 'business.'], reloadInbox, 400)
+  useLive(['approval.', 'review.', 'question.', 'mission.', 'outcome.', 'advice.', 'simulation.', 'insights.', 'insight.', 'task.', 'roadmap.', 'business.'], reloadInbox, 400)
 }

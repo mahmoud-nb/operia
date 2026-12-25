@@ -33,6 +33,21 @@ async function waitTransfer() {
 
 const masked = url => url.replace(/:[^:@/]*@/, ':••••@')
 
+// Un lien déjà envoyé à un client : il doit s'ouvrir après la copie, avec la réponse reçue.
+const mcp = async (name, args) => (await fetch(`${new URL(BASE).origin}/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) })).text()
+const owner = (await api('GET', '/state')).businesses.at(-1)
+if (!owner) throw new Error('aucun business : lancez avant « node tests/e2e.mjs »')
+const content = (await mcp('submit_for_approval', { business: owner.code, type: 'publication', title: 'Avant la copie', content: 'Texte accepté' })).match(/reference (\w+)/)[1]
+const link = await api('POST', '/reviews', { recipient: 'Nadia', approvals: [content] }, owner.id)
+const review = async (body = {}) => {
+  const response = await fetch(`${new URL(BASE).origin}/review`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: link.code, ...body }) })
+  const page = await response.json()
+  if (!response.ok) throw new Error(`lien d’un client : ${response.status} ${page.error}`)
+  return page.items[0]
+}
+const read = await review()
+await review({ item: read.id, digest: read.digest, answer: 'approved' })
+
 const before = await api('GET', '/database')
 if (before.dialect !== 'sqlite' || before.locked) throw new Error(`le serveur doit utiliser SQLite sans OPERIA_DATABASE_URL (actuel : ${before.dialect}, ${before.source})`)
 if (!before.businesses) throw new Error('aucun business : lancez avant « node tests/e2e.mjs »')
@@ -71,6 +86,10 @@ if (after.dialect === 'sqlite' || after.rows !== before.rows || after.businesses
 }
 const tasksAfter = await api('GET', '/tasks', undefined, sample.id)
 if (JSON.stringify(tasksAfter.map(t => [t.id, t.title, t.status])) !== JSON.stringify(tasksBefore.map(t => [t.id, t.title, t.status]))) throw new Error('les tâches diffèrent après la copie')
+const kept = await review()
+if (kept.state !== 'approved' || kept.content !== 'Texte accepté') throw new Error(`lien d’un client après la copie : ${JSON.stringify(kept)}`)
+if ((await api('POST', `/reviews/${link.id}/invite`, {}, owner.id)).code !== link.code) throw new Error('lien d’un client impossible à recopier après la copie')
+ok('lien d’un client : ouvert après la copie, réponse gardée')
 ok('nouvelle base utilisée', { dialect: after.dialect, version: after.version, rows: after.rows, url: after.url })
 
 // L'application fonctionne sur la nouvelle base : écriture et lecture.

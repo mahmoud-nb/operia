@@ -75,8 +75,8 @@ async function run(task: any) {
 function feedLink(event: any): string {
   const { type, payload } = event
   if (type.startsWith('mission.') || type.startsWith('task.')) return '/activity'
-  if (type === 'approval.requested' || type === 'approval.revision_failed') return `/approvals?open=${payload.id}`
-  if (type === 'approval.revision_requested') return '/approvals'
+  if (['approval.requested', 'approval.edited', 'approval.revision_failed', 'review.approved', 'review.changes'].includes(type)) return `/approvals?open=${payload.id}`
+  if (type === 'approval.revision_requested' || type.startsWith('review.')) return '/approvals'
   if (type.startsWith('approval.')) return '/approvals?tab=history'
   if (type.startsWith('outcome.')) return '/approvals?tab=results'
   if (type.startsWith('prospect.')) return `/pipeline?prospect=${payload.id}`
@@ -112,7 +112,7 @@ onMounted(async () => {
   showFocus()
 })
 watch(currentId, load)
-useLive(['mission.', 'task.', 'approval.', 'insights.', 'memory.', 'entity.', 'business.', 'roadmap.', 'question.', 'kpi.', 'goal.', 'prospect.', 'outcome.', 'simulation.', 'budget.'], load, 600)
+useLive(['mission.', 'task.', 'approval.', 'review.', 'insights.', 'memory.', 'entity.', 'business.', 'roadmap.', 'question.', 'kpi.', 'goal.', 'prospect.', 'outcome.', 'simulation.', 'budget.'], load, 600)
 
 const tone = (score: number) => (score >= 80 ? 'text-emerald-500' : score >= 50 ? 'text-amber-500' : 'text-red-500')
 </script>

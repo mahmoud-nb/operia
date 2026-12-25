@@ -4,7 +4,7 @@ order: 7
 ---
 # Working as a team
 
-On your own, you do not need any account: Operia opens without a password on your computer. Turn team mode on when other people need to use the same Operia: colleagues, or a client who follows their business.
+On your own, you do not need any account: Operia opens without a password on your computer. Turn team mode on when other people need to use the same Operia: colleagues, or a client who follows their business. If a client only needs to review content, a link is enough: see *Having a client review content*.
 
 ## Turning team mode on
 
@@ -54,7 +54,7 @@ operia.myagency.lan {
 
 With `tls internal`, Caddy makes its own certificate: install its authority on each computer, or use a certificate from the company. With another web server, pass on the original name (`Host`) and turn buffering off, otherwise the interface no longer updates live.
 
-Operia refuses any address you have not saved, any connection without HTTPS from another computer, and any remote access while team mode is off. We advise against opening it to the internet: there is no two-factor authentication yet.
+Operia refuses any address you have not saved, any connection without HTTPS from another computer, and any remote access while team mode is off. We advise against opening it to the internet: there is no two-factor authentication yet. For your clients, use the client address, which only opens one page.
 
 ## Passwords and departures
 

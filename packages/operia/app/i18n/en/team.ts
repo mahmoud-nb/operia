@@ -89,6 +89,13 @@ export default {
       none: 'No address: the team can only sign in from this computer.',
       saved: 'Address saved.',
     },
+    clients: {
+      title: 'Client address',
+      text: 'Your clients review content through a link, without an account. Enter the HTTPS address that leads to this server: it only opens the review page, nothing else.',
+      set: 'Links sent to clients use this address.',
+      shared: 'Without their own address, links use the team address.',
+      none: 'No address: a link only opens on this computer.',
+    },
     rolesTitle: 'What each role can do',
     history: 'Team log',
     solo: {

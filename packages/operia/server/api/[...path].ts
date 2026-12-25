@@ -6,6 +6,7 @@ import { registerDatabase } from '../core/api/database'
 import { registerGovernance } from '../core/api/governance'
 import { registerMemory } from '../core/api/memory'
 import { registerReports } from '../core/api/reports'
+import { registerReviews } from '../core/api/reviews'
 import { registerRoutines } from '../core/api/routines'
 import { registerSettings } from '../core/api/settings'
 import { registerSimulationApi } from '../core/api/simulation'
@@ -25,6 +26,7 @@ registerWork(router)
 registerReports(router)
 registerRoutines(router)
 registerGovernance(router)
+registerReviews(router)
 registerAssist(router)
 registerSimulationApi(router)
 registerSettings(router)

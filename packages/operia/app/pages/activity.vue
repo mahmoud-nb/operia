@@ -32,7 +32,7 @@ async function load() {
 }
 onMounted(load)
 watch(currentId, load)
-useLive(['mission.', 'task.', 'run.started', 'run.finished', 'hook.', 'approval.'], load, 400)
+useLive(['mission.', 'task.', 'run.started', 'run.finished', 'hook.', 'approval.', 'review.'], load, 400)
 </script>
 
 <template>

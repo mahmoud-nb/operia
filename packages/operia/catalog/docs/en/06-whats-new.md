@@ -22,6 +22,12 @@ What changes from one version to the next. After an update, *Settings › Worksp
 - Each person has their own token to connect their assistant.
 - An internal HTTPS address opens Operia from the other computers of the company.
 
+**Having your clients review content.**
+- A link is enough: the client reads the posts and emails you choose, without an account, then accepts them or asks for a change. The decision stays yours.
+- The exact text they accepted is kept, and Operia points out any later edit.
+- An address reserved for clients only opens this page. The guide *Having a client review content* explains how to set it up.
+- An edited text can be saved without being approved right away.
+
 **Protected access, without a password.**
 - Operia now only answers browsers opened from your computer. `operia start` opens yours already recognised; `operia open` adds another one.
 - Assistants connected through MCP need a token: copy the command from the *Connectors* page again. They prepare, only you approve.

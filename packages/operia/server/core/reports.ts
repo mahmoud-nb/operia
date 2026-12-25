@@ -200,7 +200,7 @@ function introOf(language: string, data: ReportData, from: Date, to: Date): stri
 
 const cleanSections = (value: unknown): Section[] => SECTIONS.filter(id => Array.isArray(value) && value.includes(id))
 /** Nom affiché dans « Préparé par » : le dernier utilisé, sinon le nom de l'utilisateur. */
-async function defaultAuthor(): Promise<string> {
+export async function defaultAuthor(): Promise<string> {
   const saved = await getSetting<string | null>('report.author', null)
   return saved ?? String((await getSetting<Record<string, any>>('preferences', {})).userName ?? '')
 }

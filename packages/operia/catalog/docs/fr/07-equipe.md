@@ -4,7 +4,7 @@ order: 7
 ---
 # Travailler en équipe
 
-Seul, vous n'avez besoin d'aucun compte : Operia s'ouvre sans mot de passe sur votre ordinateur. Le mode équipe s'active quand d'autres personnes doivent utiliser le même Operia : des collègues, ou un client qui suit son business.
+Seul, vous n'avez besoin d'aucun compte : Operia s'ouvre sans mot de passe sur votre ordinateur. Le mode équipe s'active quand d'autres personnes doivent utiliser le même Operia : des collègues, ou un client qui suit son business. Pour lui faire seulement relire un contenu, un lien suffit : voir *Faire relire par un client*.
 
 ## Activer le mode équipe
 
@@ -54,7 +54,7 @@ operia.monagence.lan {
 
 Avec `tls internal`, Caddy fabrique son propre certificat : installez son autorité sur chaque poste, ou utilisez un certificat de l'entreprise. Avec un autre serveur web, transmettez le nom d'origine (`Host`) et désactivez la mise en tampon, sinon l'interface ne se met plus à jour en direct.
 
-Operia refuse toute adresse que vous n'avez pas enregistrée, toute connexion sans HTTPS depuis un autre poste, et tout accès à distance tant que le mode équipe est désactivé. Nous déconseillons de l'ouvrir sur internet : il n'y a pas encore de double authentification.
+Operia refuse toute adresse que vous n'avez pas enregistrée, toute connexion sans HTTPS depuis un autre poste, et tout accès à distance tant que le mode équipe est désactivé. Nous déconseillons de l'ouvrir sur internet : il n'y a pas encore de double authentification. Pour vos clients, utilisez l'adresse de relecture, qui n'ouvre qu'une page.
 
 ## Mots de passe et départs
 

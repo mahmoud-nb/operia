@@ -61,6 +61,20 @@ export async function createApproval(input: ApprovalInput) {
   return approval
 }
 
+/** Texte retouché avant la décision, pour l'envoyer tel quel à un client ou le laisser à un responsable. */
+export async function editApproval(id: string, content: unknown) {
+  const text = String(content ?? '')
+  if (!text.trim()) fail('governance.emptyContent')
+  const approval = await db().approval.findUniqueOrThrow({ where: { id } })
+  const payload = approval.payload as Record<string, any>
+  if (approval.status !== 'pending') fail('errors.approvalAlreadyHandled')
+  if (!REVISABLE_TYPES.includes(approval.type) || payload.execution) fail('governance.notEditable')
+  if (text === payload.content) return approval
+  const updated = await db().approval.update({ where: { id }, data: { payload: { ...payload, content: text, editedByUser: true } as never } })
+  await emit('approval.edited', { id, type: approval.type, title: approval.title }, { businessId: approval.businessId, actor: 'user' })
+  return updated
+}
+
 type Executor = (approval: { id: string, businessId: string, type: string, payload: Record<string, any> }) => Promise<string>
 
 // Exécuteurs enregistrés par les autres modules (connecteurs MCP, évolutions système).

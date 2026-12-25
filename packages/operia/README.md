@@ -63,12 +63,13 @@ Tout reste sur votre machine, dans le workspace :
 | `data/database.json` | Adresse de la base PostgreSQL ou MySQL / MariaDB, si vous en utilisez une (chiffrée) |
 | `data/.secret` | Clé de chiffrement des clés API — à sauvegarder avec la base |
 | `data/access.json` | Empreintes des navigateurs reconnus. Supprimez-le pour tous les déconnecter et changer le jeton MCP |
+| `data/reviews.json` | Adresse publique des liens de relecture envoyés aux clients |
 | `data/team.json` | Mode équipe seulement : comptes, rôles et business accessibles. Les mots de passe n’y figurent que sous forme d’empreintes |
 | `data/backups/` | Copies de la base SQLite faites avant chaque migration (les cinq dernières) |
 | `businesses/<code>/memory/*.md` | La mémoire métier, en Markdown |
 | `businesses/<code>/outputs/` | Les livrables des agents |
 
-Le serveur n'écoute que sur `127.0.0.1`. Il ne répond qu'aux navigateurs ouverts par `operia start` ou `operia open` (aucun mot de passe) et, pour MCP, aux assistants munis du jeton du workspace. Ce jeton permet de préparer, jamais de valider. Pour travailler à plusieurs, *Réglages › Équipe* active des comptes avec quatre rôles, et une adresse HTTPS de votre réseau (guide *Travailler en équipe*, dans la documentation de l’application). Une protection a ses limites : un programme lancé sous votre propre compte peut lire vos fichiers, dont la clé `data/.secret`.
+Le serveur n'écoute que sur `127.0.0.1`. Il ne répond qu'aux navigateurs ouverts par `operia start` ou `operia open` (aucun mot de passe) et, pour MCP, aux assistants munis du jeton du workspace. Ce jeton permet de préparer, jamais de valider. Pour travailler à plusieurs, *Réglages › Équipe* active des comptes avec quatre rôles, et une adresse HTTPS de votre réseau (guide *Travailler en équipe*, dans la documentation de l’application). Un client relit des contenus par un lien, sans compte ; l'adresse qui lui est réservée n'ouvre que cette page (guide *Faire relire par un client*). Une protection a ses limites : un programme lancé sous votre propre compte peut lire vos fichiers, dont la clé `data/.secret`.
 
 ## Base de données
 

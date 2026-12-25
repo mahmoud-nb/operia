@@ -2,11 +2,12 @@ import { adviceFor } from '../advice'
 import { scan, strategicReview } from '../advisor'
 import { db } from '../db'
 import { emit } from '../bus'
-import { APPROVAL_TYPES, decideApproval, isRevisable, releaseApproval } from '../governance'
+import { APPROVAL_TYPES, decideApproval, editApproval, isRevisable, releaseApproval } from '../governance'
 import { proposeAgentRevision, proposeFromWorkflow, requestRevision } from '../orchestrator'
 import { fail, t } from '../i18n'
 import { checkDue, recordOutcome, skipOutcome } from '../outcomes'
 import { collectResults, collectStatus, setCollectSettings } from '../collect'
+import { isReviewable, reviewsOf } from '../reviews'
 import { h, type Router } from './helpers'
 
 export function registerGovernance(r: Router): void {
@@ -26,8 +27,16 @@ export function registerGovernance(r: Router): void {
     ])
     const enabled = new Set(agents.filter(agent => agent.enabled).map(agent => agent.slug))
     const advice = await adviceFor(b.id, items.filter(item => item.status === 'pending').map(item => item.id))
+    const reviews = await reviewsOf(items)
     return {
-      items: items.map(item => ({ ...item, advice: advice.get(`approval:${item.id}`) ?? null, revisable: isRevisable(item) && enabled.has(item.agentSlug) })),
+      items: items.map(item => ({
+        ...item,
+        advice: advice.get(`approval:${item.id}`) ?? null,
+        revisable: isRevisable(item) && enabled.has(item.agentSlug),
+        /** Peut être envoyé à un client, et ce que les clients en ont dit. */
+        reviewable: isReviewable(item),
+        reviews: reviews.get(item.id) ?? [],
+      })),
       /** Contenus dont un agent prépare une nouvelle version. */
       revising,
       counts: Object.fromEntries(counts.map(c => [c.status, c._count])),
@@ -35,6 +44,8 @@ export function registerGovernance(r: Router): void {
       agents,
     }
   }))
+
+  r.patch('/approvals/:id', h(async ({ param, body }) => editApproval(param('id'), body.content)))
 
   r.post('/approvals/:id/decide', h(async ({ param, body }) => {
     if (!['approve', 'reject', 'manual_done'].includes(body.action)) fail('governance.unknownAction')

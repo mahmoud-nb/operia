@@ -3,6 +3,7 @@ import { db } from '../db'
 import { fail } from '../i18n'
 import { checkDue } from '../outcomes'
 import { can } from '../person'
+import { reviewsOf } from '../reviews'
 import { h, type Router } from './helpers'
 
 // Assistance de l'orchestrateur dans toute l'interface :
@@ -32,10 +33,11 @@ export function registerAssist(r: Router): void {
       db().agent.findMany({ where: { businessId: b.id }, select: { slug: true, name: true } }),
     ])
     const advice = await adviceFor(b.id, [...approvals.map(a => a.id), ...questions.map(q => q.id)])
+    const reviews = await reviewsOf(approvals)
     const agentName = (slug: string) => agents.find(a => a.slug === slug)?.name ?? slug
 
     const items = [
-      ...approvals.map(a => ({ kind: 'approval', id: a.id, title: a.title, detail: a.summary, type: a.type, agent: agentName(a.agentSlug), at: a.createdAt, advice: view(advice.get(`approval:${a.id}`)), ...(a.type === 'checkpoint' ? { conversationId: (a.payload as Record<string, any>)?.conversationId ?? null } : {}) })),
+      ...approvals.map(a => ({ kind: 'approval', id: a.id, title: a.title, detail: a.summary, type: a.type, agent: agentName(a.agentSlug), at: a.createdAt, advice: view(advice.get(`approval:${a.id}`)), reviews: reviews.get(a.id) ?? [], ...(a.type === 'checkpoint' ? { conversationId: (a.payload as Record<string, any>)?.conversationId ?? null } : {}) })),
       ...missions.map(m => ({ kind: 'mission', id: m.id, title: m.title, detail: m.objective, steps: m.tasks.length, conversationId: m.conversationId, at: m.createdAt, advice: null })),
       ...questions.map(q => ({ kind: 'question', id: q.id, title: q.question, detail: q.why, topic: q.topic, at: q.createdAt, advice: view(advice.get(`question:${q.id}`)) })),
       ...outcomes.map(o => ({ kind: 'outcome', id: o.id, title: o.title, detail: o.channel, type: o.kind, at: o.dueAt, advice: null })),

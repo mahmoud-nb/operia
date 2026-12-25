@@ -5,6 +5,7 @@ import { scoreboard } from './indicators'
 import { completeness } from './memory'
 import { can, type Role } from './person'
 import { stageOf } from './pipeline'
+import { awaitsClient, reviewsOf } from './reviews'
 import { worldView } from './simulation/world'
 
 // Guide : à tout moment, la prochaine action utile, avec le lien qui y mène. Calculé
@@ -55,7 +56,10 @@ export async function guide(businessId: string): Promise<{ next: GuideStep[], ch
   // Plafond atteint : plus aucun agent ne travaille, le reste passe après.
   if (budget.blocked) next.push({ id: 'budget', params: { n: budget.paused.length }, to: '/journal?tab=costs' })
   const deals = approvals.filter(a => (a.payload as any)?.execution?.kind === 'simulated_deal')
-  const contents = approvals.filter(a => !deals.includes(a))
+  // Un contenu parti chez un client attend sa réponse ; dès qu'elle arrive, il passe en premier.
+  const reviews = await reviewsOf(approvals)
+  const contents = approvals.filter(a => !deals.includes(a) && !awaitsClient(reviews.get(a.id)))
+    .sort((a, b) => Number(reviews.has(b.id)) - Number(reviews.has(a.id)))
   if (deals[0]) next.push({ id: 'deal', params: { title: deals[0].title }, to: `/approvals?open=${deals[0].id}` })
   if (contents[0]) next.push({ id: contents.length > 1 ? 'approvals' : 'approval', params: { n: contents.length, title: contents[0].title }, to: `/approvals?open=${contents[0].id}` })
   if (proposed[0]) next.push({ id: 'mission', params: { title: proposed[0].title }, to: `/chat${proposed[0].conversationId ? `?c=${proposed[0].conversationId}` : ''}` })

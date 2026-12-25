@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, BarChart3, ChevronRight, FastForward, Check, CheckCheck, Copy, PencilLine, Play, Sparkles, Square, X } from 'lucide-vue-next'
+import { ArrowRight, BarChart3, ChevronRight, FastForward, Check, CheckCheck, Copy, PencilLine, Play, Save, Send, Sparkles, Square, Users, X } from 'lucide-vue-next'
 
 // Validation humaine : rien ne sort du système sans passer par ici.
 const { api, currentId, toast } = useApp()
@@ -141,8 +141,43 @@ function open(item: any) {
   selected.value = item
   if (route.query.open) router.replace({ query: { ...route.query, open: undefined } })
   draft.value = item.payload?.content ?? ''
-  // Correction qui n'a pas abouti : la remarque est déjà là pour réessayer.
-  note.value = item.status === 'pending' ? item.note ?? '' : ''
+  // Correction qui n'a pas abouti, ou demandée par un client : la remarque est déjà là.
+  const asked = item.reviews?.find((review: Review) => review.answer === 'changes' && !review.changed)
+  asking.value = item.status === 'pending' ? item.note || (item.revisable && asked?.comment) || '' : ''
+  note.value = asking.value
+}
+/** Remarque proposée d'avance : elle sert à demander une correction, pas à commenter un accord. */
+const asking = ref('')
+
+// Relecture par un client : le texte envoyé est celui qui est enregistré, retouches comprises.
+const links = ref<{ openList: () => Promise<void>, openSend: (ids?: string[]) => Promise<void> } | null>(null)
+const edited = computed(() => selected.value?.status === 'pending' && draft.value !== (selected.value.payload?.content ?? ''))
+async function saveDraft(silent = false) {
+  busy.value = true
+  try {
+    const { id } = selected.value
+    const saved = await api(`/approvals/${id}`, { method: 'PATCH', body: { content: draft.value } })
+    if (selected.value?.id === id) selected.value = { ...selected.value, payload: saved.payload }
+    if (!silent) toast(t('approvals.review.textSaved'), 'success')
+    await load()
+  }
+  finally {
+    busy.value = false
+  }
+}
+async function sendToClient() {
+  const { id } = selected.value
+  if (edited.value) await saveDraft(true)
+  selected.value = null
+  await links.value?.openSend([id])
+}
+/** Valider avant la réponse d'un client, ou malgré sa remarque, se confirme. */
+async function goesAhead(): Promise<boolean> {
+  const reviews: Review[] = selected.value.reviews ?? []
+  const against = reviews.find(review => review.answer === 'changes')
+  const silent = reviews.find(review => review.open && !review.answer)
+  const review = against ?? silent
+  return !review || confirm({ title: t('approvals.review.aheadTitle'), text: t(against ? 'approvals.review.aheadAgainst' : 'approvals.review.aheadSilent', { name: review.recipient }), label: t('approvals.approve') })
 }
 
 // Point de validation d'une mission : continuer ou arrêter ; la consigne est facultative.
@@ -184,16 +219,16 @@ async function decide(action: 'approve' | 'revise' | 'reject' | 'manual_done') {
     noteField.value?.focus()
     return toast(t(action === 'revise' ? 'approvals.correctionRequired' : 'approvals.reasonRequired'), 'error')
   }
+  if (action === 'approve' && !(await goesAhead())) return
   busy.value = true
   try {
-    const edited = draft.value !== (selected.value.payload?.content ?? '')
     if (action === 'revise') {
-      await api(`/approvals/${selected.value.id}/revise`, { method: 'POST', body: { note: note.value, ...(edited ? { content: draft.value } : {}) } })
+      await api(`/approvals/${selected.value.id}/revise`, { method: 'POST', body: { note: note.value, ...(edited.value ? { content: draft.value } : {}) } })
     }
     else {
       await api(`/approvals/${selected.value.id}/decide`, {
         method: 'POST',
-        body: { action, note: note.value, ...(action === 'approve' && edited ? { payload: { content: draft.value, editedByUser: true } } : {}) },
+        body: { action, note: action === 'approve' && note.value === asking.value ? '' : note.value, ...(action === 'approve' && edited.value ? { payload: { content: draft.value, editedByUser: true } } : {}) },
       })
     }
     toast(isCheckpoint.value ? t(action === 'approve' ? 'approvals.checkpoint.continued' : 'approvals.checkpoint.stopped') : t(`approvals.toast.${action}`), 'success')
@@ -228,12 +263,14 @@ onMounted(load)
 watch([tab, currentId], load)
 onMounted(loadWorld)
 watch(currentId, loadWorld)
-useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
+useLive(['approval.', 'review.', 'outcome.', 'simulation.', 'advice.'], load)
 </script>
 
 <template>
   <div>
-    <PageHeader :title="t('nav.approvals')" :subtitle="t('approvals.subtitle')" />
+    <PageHeader :title="t('nav.approvals')" :subtitle="t('approvals.subtitle')">
+      <button v-if="can('manager')" class="btn" @click="links?.openList()"><Users class="size-4" /> {{ t('approvals.review.title') }}</button>
+    </PageHeader>
     <Tabs v-model="tab" :tabs="tabs" />
 
     <!-- Résultats réels des actions -->
@@ -305,6 +342,7 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
           <span v-if="item.payload?.channel && item.type !== 'email'" class="badge">{{ item.payload.channel }}</span>
           <StatusBadge :status="item.status" :label="item.status === 'approved' ? t('approvals.toDoManually') : undefined" />
           <span v-if="item.payload?.version" class="badge">{{ t('approvals.version', { n: item.payload.version }) }}</span>
+          <ReviewBadges :reviews="item.reviews" :pending="item.status === 'pending'" />
           <span class="muted ms-auto text-xs"><template v-if="item.agentSlug">{{ agentName(item.agentSlug) }} · </template><template v-if="item.decidedBy">{{ t('approvals.decidedBy', { name: originLabel(item.decidedBy) }) }} · </template>{{ timeAgo(item.createdAt) }}</span>
         </div>
         <p class="mt-1.5 text-sm font-medium">{{ item.title }}</p>
@@ -334,7 +372,9 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
           <span v-if="selected.agentSlug" class="badge">{{ t('approvals.preparedBy', { agent: agentName(selected.agentSlug) }) }}</span>
           <span v-if="selected.payload?.version" class="badge">{{ t('approvals.version', { n: selected.payload.version }) }}</span>
           <StatusBadge :status="selected.status" />
+          <ReviewBadges v-if="selected.status === 'pending'" :reviews="selected.reviews?.filter((review: Review) => !review.answer)" pending />
         </div>
+        <ReviewAnswers :reviews="selected.reviews ?? []" :pending="selected.status === 'pending'" :draft="selected.status === 'pending' ? draft : selected.payload?.content ?? ''" @restore="draft = $event" />
         <p v-if="selected.status === 'pending' && selected.result" class="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300" dir="auto">{{ selected.result }}</p>
         <div v-if="selected.payload?.correction" class="rounded-lg p-3 text-sm" style="background: var(--surface-2)">
           <p dir="auto">{{ t('approvals.correctionAsked', { note: selected.payload.correction }) }}</p>
@@ -367,8 +407,10 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
         </div>
 
         <div v-else>
-          <div class="mb-1 flex items-center justify-between">
-            <label class="label !mb-0" for="approval-content">{{ t('approvals.content') }} <span v-if="selected.status === 'pending' && can('contributor')">{{ t('approvals.editable') }}</span></label>
+          <div class="mb-1 flex flex-wrap items-center gap-1">
+            <label class="label !mb-0 me-auto" for="approval-content">{{ t('approvals.content') }} <span v-if="selected.status === 'pending' && can('contributor')">{{ t('approvals.editable') }}</span></label>
+            <button v-if="edited && !selected.payload?.execution && selected.type !== 'system' && can('contributor')" class="btn btn-ghost !py-1 text-xs" :disabled="busy || !draft.trim()" @click="saveDraft()"><Save class="size-3.5" /> {{ t('approvals.review.saveText') }}</button>
+            <button v-if="selected.reviewable && can('manager')" class="btn btn-ghost !py-1 text-xs" :disabled="busy || !draft.trim()" @click="sendToClient"><Send class="size-3.5 rtl:-scale-x-100" /> {{ t(selected.reviews.some((review: Review) => review.open) ? 'approvals.review.showLink' : 'approvals.review.send') }}</button>
             <button class="btn btn-ghost !py-1 text-xs" @click="copy()"><Copy class="size-3.5" /> {{ t('actions.copy') }}</button>
           </div>
           <textarea id="approval-content" v-model="draft" class="input leading-relaxed" :class="['system', 'tool', 'crm'].includes(selected.type) ? 'font-mono text-[13px]' : 'text-sm'" rows="12" dir="auto" :readonly="selected.status !== 'pending' || !can('contributor')" />
@@ -424,6 +466,8 @@ useLive(['approval.', 'outcome.', 'simulation.', 'advice.'], load)
         <button v-else class="btn" @click="selected = null">{{ t('actions.close') }}</button>
       </template>
     </Modal>
+
+    <ReviewLinks ref="links" @changed="load" />
 
     <!-- Saisie des résultats -->
     <Modal :open="Boolean(measuring)" size="lg" :title="t('approvals.results.formTitle')" @close="measuring = null">
