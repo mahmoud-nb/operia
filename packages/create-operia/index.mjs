@@ -23,7 +23,7 @@ write('package.json', `${JSON.stringify({
   name,
   private: true,
   version: '0.0.0',
-  scripts: { start: 'operia start', mcp: 'operia mcp' },
+  scripts: { start: 'operia start', open: 'operia open', mcp: 'operia mcp' },
   dependencies: { operia: '^0.1.0' },
 }, null, 2)}\n`)
 
@@ -44,7 +44,8 @@ Workspace [Operia](https://www.npmjs.com/package/operia) — le système d'explo
 npm run start
 \`\`\`
 
-Le serveur démarre en local et ouvre l'interface dans votre navigateur.
+Le serveur démarre en local et ouvre l'interface dans votre navigateur, sans mot de passe.
+Pour l'ouvrir dans un autre navigateur pendant qu'il tourne : \`npm run open\`.
 
 ## Contenu
 

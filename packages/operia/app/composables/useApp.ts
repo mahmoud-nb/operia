@@ -40,6 +40,10 @@ export function useApp() {
   /** Requêtes en cours lancées par l'utilisateur (les appels silencieux de fond ne comptent pas). */
   const requests = useState<number>('app.requests', () => 0)
 
+  /** Ce navigateur n'est pas (ou plus) reconnu : LockedScreen remplace la page. */
+  const locked = useState<boolean>('app.locked', () => false)
+  const linkRefused = useState<boolean>('app.linkRefused', () => false)
+
   const business = computed(() => state.value?.businesses.find(b => b.id === currentId.value) ?? null)
 
   function toast(text: string, kind: 'info' | 'success' | 'error' = 'info') {
@@ -61,7 +65,8 @@ export function useApp() {
     }
     catch (error: any) {
       const message = error?.data?.message ?? error?.message ?? tr('app.unexpectedError')
-      if (!opts.silent) toast(message, 'error')
+      if (error?.status === 401) locked.value = true
+      else if (!opts.silent) toast(message, 'error')
       throw new Error(message)
     }
     finally {
@@ -81,6 +86,13 @@ export function useApp() {
     return state.value
   }
 
+  /** Fait reconnaître ce navigateur avec le code du lien ouvert par « operia start ». */
+  async function openSession(code: string) {
+    const opened = await $fetch('/api/session', { method: 'POST', body: { code } }).then(() => true, () => false)
+    linkRefused.value = !opened
+    if (opened) locked.value = false
+  }
+
   function select(id: string) {
     currentId.value = id
     if (import.meta.client) localStorage.setItem(STORAGE_KEY, id)
@@ -96,7 +108,7 @@ export function useApp() {
     }
   }
 
-  return { state, business, currentId, toasts, requests, toast, api, refresh, select, setLocale }
+  return { state, business, currentId, toasts, requests, locked, linkRefused, openSession, toast, api, refresh, select, setLocale }
 }
 
 // ───────────── Événements en direct (SSE) ─────────────

@@ -9,7 +9,7 @@ import { dataDir } from './paths'
 
 let cached: Buffer | null = null
 
-function masterKey(): Buffer {
+export function masterKey(): Buffer {
   if (cached) return cached
   const file = path.join(dataDir(), '.secret')
   if (!fs.existsSync(file)) {

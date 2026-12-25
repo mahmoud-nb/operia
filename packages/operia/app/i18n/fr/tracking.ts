@@ -204,7 +204,7 @@ export default {
       memory: 'la mémoire métier, en Markdown : lisible, modifiable, versionnable avec git.',
       outputs: 'les livrables produits par les agents.',
       secret: 'clé de chiffrement des clés API. À sauvegarder avec la base, à ne jamais partager.',
-      local: "Le serveur n'écoute que sur cette machine et refuse les requêtes venant d'un autre hôte.",
+      local: "Le serveur n'écoute que sur cette machine et ne répond qu'aux navigateurs reconnus et aux assistants munis de votre jeton.",
     },
     updates: {
       title: 'Version et mises à jour',

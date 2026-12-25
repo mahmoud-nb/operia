@@ -18,6 +18,12 @@ export default {
     unexpected: 'Erreur inattendue.',
     interrupted: 'Interrompu par un arrêt du serveur.',
   },
+  access: {
+    locked: 'Ce navigateur n’est pas reconnu. Relancez Operia, ou lancez « {command} ».',
+    badLink: 'Ce lien d’ouverture a expiré ou a déjà servi.',
+    localOnly: 'L’interface ne s’ouvre que depuis l’ordinateur où Operia est installé.',
+    mcp: 'Jeton MCP absent ou incorrect. Copiez la commande affichée dans Operia, page Connecteurs.',
+  },
   checks: {
     identity_activity: {
       label: 'Description de l’activité',
@@ -373,6 +379,11 @@ export default {
     revisionNote: 'Indiquez la correction à apporter.',
     notRevisable: 'Aucun agent actif ne peut refaire cet élément : modifiez le texte vous-même, ou refusez-le.',
   },
+  balance: {
+    invalid: 'Saisissez un montant entre 0 et 1 000 000, ou laissez vide.',
+    unreadable: 'Le solde n’a pas pu être lu (erreur {status}).',
+    unreachable: 'Le fournisseur n’a pas répondu.',
+  },
   gateway: {
     connected: 'Connexion réussie.',
     reasonOverride: 'Modèle choisi explicitement pour cet agent.',
@@ -393,6 +404,7 @@ export default {
     permission: '{provider} a refusé l’accès : {detail}',
     notFound: 'Ressource introuvable chez {provider} : {detail}',
     rateLimit: 'Limite de débit atteinte chez {provider}.',
+    billing: 'Crédit épuisé chez {provider} : rechargez votre compte ou choisissez un autre modèle.',
     badRequest: 'Requête refusée par {provider} : {detail}',
     network: 'Impossible de joindre {provider}{detail}',
     apiError: 'Erreur {provider} {status} : {detail}',

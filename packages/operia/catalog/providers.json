@@ -9,6 +9,7 @@
     "kind": "anthropic",
     "baseUrl": "",
     "envKey": "ANTHROPIC_API_KEY",
+    "billingUrl": "https://platform.claude.com/settings/billing",
     "note": {
       "en": "Native web search for agents. Automatic fallback when a model refuses (\"refusalFallback\" option).",
       "fr": "Recherche web native pour les agents. Repli automatique en cas de refus d'un modèle (option « refusalFallback »).",
@@ -75,6 +76,7 @@
     "kind": "openai-compat",
     "baseUrl": "https://api.openai.com/v1",
     "envKey": "OPENAI_API_KEY",
+    "billingUrl": "https://platform.openai.com/settings/organization/billing/overview",
     "note": {
       "en": "Add the key, then \"Test\": available models are discovered automatically. Enter their prices to track costs.",
       "fr": "Ajoutez la clé puis « Tester » : les modèles disponibles sont découverts automatiquement. Renseignez leurs tarifs pour le suivi des coûts.",
@@ -109,6 +111,7 @@
     "kind": "openai-compat",
     "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
     "envKey": "GEMINI_API_KEY",
+    "billingUrl": "https://aistudio.google.com/billing",
     "note": {
       "en": "Through Gemini's OpenAI-compatible endpoint. Free tier available depending on the model.",
       "fr": "Via le point d'accès compatible OpenAI de Gemini. Offre gratuite disponible selon les modèles.",
@@ -134,6 +137,7 @@
     "kind": "openai-compat",
     "baseUrl": "https://api.mistral.ai/v1",
     "envKey": "MISTRAL_API_KEY",
+    "billingUrl": "https://admin.mistral.ai/organization/billing",
     "note": {
       "en": "European provider.",
       "fr": "Fournisseur européen.",
@@ -159,10 +163,12 @@
     "kind": "openai-compat",
     "baseUrl": "https://api.deepseek.com",
     "envKey": "DEEPSEEK_API_KEY",
+    "billingUrl": "https://platform.deepseek.com/usage",
+    "offPeak": { "factor": 0.5, "peakUtc": [[1, 4], [6, 10]] },
     "note": {
-      "en": "Prices shown are peak rates: outside 01:00–04:00 and 06:00–10:00 UTC on weekdays, DeepSeek charges half. Prompt cache hits cost about 30 times less.",
-      "fr": "Les tarifs affichés sont ceux des heures pleines : en dehors de 01:00–04:00 et 06:00–10:00 UTC en semaine, DeepSeek facture moitié prix. Les tokens servis par le cache coûtent environ 30 fois moins.",
-      "ar": "الأسعار المعروضة هي أسعار أوقات الذروة: خارج الفترتين 01:00–04:00 و06:00–10:00 بتوقيت UTC في أيام العمل، يحتسب DeepSeek نصف السعر. وتكلّف الرموز المقدَّمة من الذاكرة المؤقتة أقل بنحو 30 مرة."
+      "en": "Prices shown are peak rates: outside 01:00–04:00 and 06:00–10:00 UTC on weekdays, DeepSeek charges half, and Operia counts it that way. Prompt cache hits cost about 30 times less.",
+      "fr": "Les tarifs affichés sont ceux des heures pleines : en dehors de 01:00–04:00 et 06:00–10:00 UTC en semaine, DeepSeek facture moitié prix, et Operia le compte ainsi. Les tokens servis par le cache coûtent environ 30 fois moins.",
+      "ar": "الأسعار المعروضة هي أسعار أوقات الذروة: خارج الفترتين 01:00–04:00 و06:00–10:00 بتوقيت UTC في أيام العمل، يحتسب DeepSeek نصف السعر، وتحسبه Operia كذلك. وتكلّف الرموز المقدَّمة من الذاكرة المؤقتة أقل بنحو 30 مرة."
     },
     "models": [
       {
@@ -196,6 +202,7 @@
     "kind": "openai-compat",
     "baseUrl": "https://api.groq.com/openai/v1",
     "envKey": "GROQ_API_KEY",
+    "billingUrl": "https://console.groq.com/settings/billing",
     "note": {
       "en": "Very fast open models, with a free tier.",
       "fr": "Modèles ouverts très rapides, avec une offre gratuite.",
@@ -213,6 +220,7 @@
     "kind": "openai-compat",
     "baseUrl": "https://openrouter.ai/api/v1",
     "envKey": "OPENROUTER_API_KEY",
+    "billingUrl": "https://openrouter.ai/settings/credits",
     "note": {
       "en": "A single key for hundreds of models, some of them free.",
       "fr": "Une seule clé pour des centaines de modèles, dont certains gratuits.",
@@ -230,6 +238,7 @@
     "kind": "openai-compat",
     "baseUrl": "https://opencode.ai/inference/openai/v1",
     "envKey": "OPENCODE_API_KEY",
+    "billingUrl": "https://opencode.ai/console",
     "note": {
       "en": "Key from the OpenCode console. Big Pickle is free for a limited time; during that period, the data sent may be used to improve the model.",
       "fr": "Clé à créer dans la console OpenCode. Big Pickle est gratuit pour une durée limitée ; pendant cette période, les données envoyées peuvent servir à améliorer le modèle.",

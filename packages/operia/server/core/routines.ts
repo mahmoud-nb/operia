@@ -628,7 +628,7 @@ function routineProposeTool() {
       const steps = input.steps.map(({ type, ...step }) => (type === 'collect_results' ? { ...step, type: 'collect' } : type === 'report' ? { ...step, type: 'report' } : { ...step, type: 'agent', kind: type }))
       const routine = await createRoutine(ctx.business.id, { name: input.name, description: input.description, every: input.every, day: input.day, hour: input.hour, scope: input.all_businesses ? 'all' : 'business', steps }, 'orchestrator')
       ctx.effects.push({ type: 'routine', id: routine.id, label: t('effects.routine', { name: routine.name }) })
-      return `Routine saved, switched off. End your turn with a short message: summarise its steps and rhythm, and tell the user to review it and turn it on with this Markdown link: [${routine.name}](/routines/${routine.id}).`
+      return `Routine saved, switched off. End your turn with a short message: summarise its steps and rhythm in plain words (no step type or parameter name), and tell the user to review it and turn it on with this Markdown link: [${routine.name}](/routines/${routine.id}).`
     },
   })
 }

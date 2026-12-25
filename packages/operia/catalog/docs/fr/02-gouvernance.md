@@ -39,6 +39,9 @@ La validation humaine est obligatoire pour toute action externe : publications, 
 ## Ce qui protège votre installation
 
 - Le serveur n'écoute que sur votre machine et refuse les requêtes venues d'ailleurs.
+- Seul un navigateur que vous avez ouvert depuis cet ordinateur peut utiliser l'interface et valider une action. `operia start` l'ouvre déjà reconnu ; `operia open` en ajoute un autre. Il n'y a aucun mot de passe.
+- Un assistant externe utilise son propre jeton : il lit et prépare, il ne peut pas valider.
+- *Réglages › Espace de travail* permet de déconnecter les autres navigateurs.
 - Les clés API sont chiffrées au repos et ne sont jamais renvoyées à l'interface.
 - Les contenus lus sur le web ou dans vos fichiers sont traités comme des **données**, jamais comme des instructions.
 - Les fichiers `.claude` importés sont analysés, jamais exécutés. Un serveur MCP trouvé dans une configuration n'est pas lancé : c'est à vous de l'ajouter.

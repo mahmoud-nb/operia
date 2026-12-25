@@ -1,6 +1,22 @@
 import type en from '../en/shell'
 
 export default {
+  // Navigateur pas encore reconnu, et navigateurs reconnus.
+  access: {
+    title: 'Ouvrez Operia depuis cet ordinateur',
+    why: 'Ce navigateur n’est pas encore reconnu. Operia vérifie qu’il s’agit bien de vous avant de montrer vos données ou de valider une action. Il n’y a pas de mot de passe : ouvrir Operia une fois suffit.',
+    restart: 'Fermez Operia, puis relancez-le : il s’ouvre dans votre navigateur, déjà reconnu.',
+    command: 'Ou laissez-le tourner et lancez cette commande dans son dossier :',
+    refused: 'Ce lien d’ouverture a expiré ou a déjà servi. Demandez-en un nouveau.',
+    retry: 'Réessayer',
+    panelTitle: 'Navigateurs reconnus',
+    browsers: '{n} navigateur peut ouvrir Operia sur cet ordinateur. | {n} navigateurs peuvent ouvrir Operia sur cet ordinateur.',
+    panelText: 'Un navigateur inutilisé pendant 180 jours est oublié.',
+    close: 'Déconnecter les autres',
+    closeTitle: 'Déconnecter les autres navigateurs ?',
+    closeText: 'Seul celui-ci restera reconnu. Pour rouvrir Operia dans un autre, relancez-le ou utilisez la commande « operia open ».',
+    closed: 'Les autres navigateurs sont déconnectés.',
+  },
   nav: {
     groups: { pilot: 'Pilotage', business: 'Business' },
     dashboard: 'Tableau de bord',
@@ -49,7 +65,7 @@ export default {
       results: { label: 'Résultats des publications et emails', keywords: 'performance rendement statistiques réactions likes réponses marche rapporte rentable mesurer' },
       goals: { label: 'Objectifs', keywords: 'but cible progression kpi avancement' },
       deliverables: { label: 'Études et rapports produits', keywords: 'étude rapport livrable analyse document retrouver travail fini mission' },
-      costs: { label: 'Coûts et dépenses', keywords: 'budget argent facture tokens consommation prix ia' },
+      costs: { label: 'Coûts et dépenses', keywords: 'budget argent facture tokens consommation prix ia solde crédit recharger' },
       questions: { label: "Questions de l'orchestrateur", keywords: 'répondre réponse manquante compléter' },
       templates: { label: 'Modèles de mission', keywords: 'workflow plan type refaire répéter' },
       orgchart: { label: 'Organigramme des agents', keywords: 'architecture structure départements' },

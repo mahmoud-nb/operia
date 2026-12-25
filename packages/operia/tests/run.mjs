@@ -1,7 +1,7 @@
 // Lance les scénarios de bout en bout contre le serveur construit (pnpm build), dans un
 // workspace temporaire, en mode simulation. Utilisé par l'intégration continue et en local.
 //
-//   node tests/run.mjs                         e2e, extras, feedback, simulation, adapters, updates sur SQLite
+//   node tests/run.mjs                         access, e2e, extras, feedback, simulation, adapters, updates sur SQLite
 //   node tests/run.mjs e2e extras              suites choisies
 //   node tests/run.mjs --db postgresql://…     même chose sur PostgreSQL ou MySQL / MariaDB (base vide)
 //   node tests/run.mjs e2e database --target mysql://…
@@ -17,7 +17,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SUITES = ['e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'migration', 'database']
+const SUITES = ['access', 'e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'migration', 'database']
 
 const args = { suites: [], port: 4830, keep: false, db: '', target: '' }
 for (let i = 2; i < process.argv.length; i++) {
@@ -36,7 +36,7 @@ const shift = args.port - 4830
 const FAKE_REGISTRY_PORT = 4796 + shift
 const FAKE_MCP_PORT = 4797 + shift
 const FAKE_LLM_PORT = 4799 + shift
-if (!args.suites.length) args.suites = ['e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'migration']
+if (!args.suites.length) args.suites = ['access', 'e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'migration']
 if (args.suites.includes('database') && (!args.target || args.db)) {
   console.error('La suite « database » demande --target <adresse d’une base vide> et un serveur sur SQLite (sans --db).')
   process.exit(2)
@@ -96,7 +96,7 @@ async function waitReady(server) {
   for (let i = 0; i < 120; i++) {
     if (server.exitCode !== null) break
     try {
-      const response = await fetch(`${base}/state`)
+      const response = await fetch(`${base}/session`)
       if (response.ok) return true
       if (response.status === 503) {
         const body = await response.json().catch(() => ({}))
@@ -124,6 +124,7 @@ function runSuite(suite) {
   const env = {
     ...clean,
     BASE: base,
+    OPERIA_TEST_HOME: home,
     FAKE_LLM_PORT: String(FAKE_LLM_PORT),
     FAKE_MCP_PORT: String(FAKE_MCP_PORT),
     ...(suite === 'adapters' ? { FAKE_PRICES: '1' } : {}),

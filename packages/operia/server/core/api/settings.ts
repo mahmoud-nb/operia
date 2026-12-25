@@ -5,6 +5,7 @@ import { encrypt, mask, decrypt } from '../crypto'
 import { db, getSetting, setSetting } from '../db'
 import { emit } from '../bus'
 import { LOCAL_MODEL, embeddingOptions, getEmbeddingSetting, resolveEmbedding, setEmbeddingSetting } from '../embeddings'
+import { enterBalance, providerBalances } from '../gateway/balance'
 import { compareModels, invalidateObservations } from '../gateway/compare'
 import { routingPlan } from '../gateway/plan'
 import { setPolicy } from '../gateway/router'
@@ -13,6 +14,7 @@ import { TIERS, getRouting, listProviders, setRouting, testProvider, updateProvi
 import { LEVELS } from '../governance'
 import { HOOK_ACTIONS, HOOK_EVENTS, hookActionLabel, hookEventLabel } from '../hooks'
 import { fail, isLocale, setUiLocaleCache, uiLocale } from '../i18n'
+import { accessView, closeOtherSessions, renewMcpToken } from '../access'
 import { disconnect, refreshConnector } from '../mcp/client'
 import { SECTIONS } from '../memory'
 import { BRAND, homeDir } from '../paths'
@@ -28,6 +30,10 @@ export function registerSettings(r: Router): void {
   // ───────────── Fournisseurs LLM ─────────────
 
   r.get('/providers', h(async () => ({ providers: await listProviders(), routing: await getRouting(), tierOrder: TIERS })))
+
+  // Solde chez les fournisseurs : lu avec la clé quand c'est possible, sinon saisi.
+  r.get('/providers/balances', h(async ({ query }) => ({ items: await providerBalances(query.fresh === '1') })))
+  r.put('/providers/:id/balance', h(async ({ param, body }) => ({ items: await enterBalance(param('id'), body.amount) })))
 
   r.patch('/providers/:id', h(async ({ param, body }) => {
     await updateProvider(param('id'), body)
@@ -199,6 +205,20 @@ export function registerSettings(r: Router): void {
       await emit('settings.updated', { locale }, { businessId: business.id, actor: 'user' })
     }
     return { locale }
+  }))
+
+  // ───────────── Accès à cette installation ─────────────
+
+  r.get('/access', h(async () => accessView()))
+
+  r.post('/access/close-others', h(async ({ event }) => {
+    closeOtherSessions(event)
+    return accessView()
+  }))
+
+  r.post('/access/mcp-token', h(async () => {
+    renewMcpToken()
+    return accessView()
   }))
 
   // ───────────── Documentation vivante ─────────────

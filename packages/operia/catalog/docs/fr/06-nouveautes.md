@@ -10,9 +10,14 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 
 **Suivre chaque client.**
 - *Budget par client* : un plafond mensuel par business, un avertissement avant de l'atteindre, puis l'arrêt des agents de ce business. Les missions en cours se mettent en pause et reprennent sans rien perdre.
+- *Crédit des fournisseurs* : le solde de votre compte DeepSeek ou OpenRouter, lu directement ; pour les autres, une estimation à partir du montant que vous saisissez.
 - *Rapports* : l'activité d'une période dans un document à relire, à adapter et à exporter en PDF.
 - *Routines* : des étapes qui s'enchaînent chaque jour, chaque semaine ou chaque mois (recherche, emails, publications, lecture des résultats, rapport), pour un business, une sélection ou tous. Cinq modèles prêts à l'emploi.
 - Une mise à jour de la base ne peut plus effacer les données liées à une table modifiée.
+
+**Un accès protégé, sans mot de passe.**
+- Operia ne répond plus qu'aux navigateurs ouverts depuis votre ordinateur. `operia start` ouvre le vôtre déjà reconnu ; `operia open` en ajoute un autre.
+- Les assistants branchés par MCP ont besoin d'un jeton : recopiez la commande de la page *Connecteurs*. Ils préparent, vous seul validez.
 
 **Un menu plus simple.**
 - Deux groupes : *Pilotage* pour le quotidien, *Business* pour l'entreprise, ses agents et ses outils. Les *Réglages* sont en bas du menu, à côté de la version, et la documentation s'ouvre par une icône à côté de la recherche.

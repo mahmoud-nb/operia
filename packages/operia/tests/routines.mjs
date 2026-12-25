@@ -1,9 +1,10 @@
 // Routines : rythme, enchaînement des étapes, pause, arrêt, portée (un business, tous, une
 // sélection), déclenchement par le temps, demande en langage naturel.
 // Usage : serveur démarré et `node tests/fake-llm.mjs` lancé, puis `node tests/routines.mjs`.
+import './session.mjs'
 import { createJiti } from 'jiti'
 
-const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
+const BASE = process.env.BASE || 'http://127.0.0.1:4830/api'
 const FAKE = `http://127.0.0.1:${process.env.FAKE_LLM_PORT ?? 4799}`
 let business = ''
 async function api(method, path, body) {
@@ -60,6 +61,15 @@ for (const [every, day, hour, now, last, next] of [
 check(occurrences({ every: 'manual', day: 1, hour: 8 }) === null, 'une routine à la demande n’a pas d’occurrence')
 ok('occurrences : jour, semaine, mois, dernier jour du mois')
 
+// Tarifs d'heures creuses : DeepSeek facture moitié prix hors 01–04 h et 06–10 h UTC, en semaine.
+const { priceFactor } = await createJiti(import.meta.url).import(new URL('../server/core/gateway/peak.ts', import.meta.url).href)
+const { default: providers } = await import('../catalog/providers.json', { with: { type: 'json' } })
+const deepseek = providers.find(p => p.id === 'deepseek').offPeak
+for (const [at, factor] of [['2026-12-24T01:00Z', 1], ['2026-12-24T03:59Z', 1], ['2026-12-24T04:00Z', 0.5], ['2026-12-24T09:59Z', 1], ['2026-12-24T14:15Z', 0.5], ['2026-12-26T08:00Z', 0.5], ['2026-12-27T02:00Z', 0.5]])
+  check(priceFactor(deepseek, new Date(at)) === factor, `tarif du ${at}`, priceFactor(deepseek, new Date(at)))
+check(priceFactor(undefined, new Date()) === 1, 'un fournisseur sans heures creuses garde son tarif')
+ok('tarif réduit en heures creuses')
+
 // ── Définition ──
 await api('PUT', '/settings/locale', { locale: 'fr' })
 const one = await newBusiness('Client Un', 'Je crée des sites web pour les restaurants à Lille.')
@@ -94,6 +104,11 @@ check(run.steps[3].reportId && (await api('GET', `/reports/${run.steps[3].report
 check(run.pending >= 1, 'la publication devrait attendre une validation', run)
 const outgoing = (await api('GET', '/approvals')).items.filter(a => a.type !== 'checkpoint')
 check(outgoing.length && outgoing.every(a => a.status === 'pending'), 'quelque chose est sorti sans validation', outgoing.map(a => [a.type, a.status]))
+// Le bilan de fin sait ce que les livrables ne disent pas : accord donné, étapes faites par Operia.
+const review = (await api('GET', '/journal?days=1')).runs.find(r => r.purpose === 'mission.consolidate' && r.missionId === mission.id)
+const { input } = await api('GET', `/runs/${review.id}`)
+check(/agreed to start step 2 \("Écrire la publication"\).*Parle du printemps/.test(input), 'le bilan ignore l’accord de l’utilisateur', input.slice(0, 900))
+check(/recurring routine "Semaine type".*They are not missing/.test(input), 'le bilan ignore les étapes faites par Operia', input.slice(0, 900))
 ok('routine complète', { étapes: states(run), à_valider: run.pending })
 
 // Chaque passage garde la même conversation.
@@ -113,13 +128,18 @@ check((await api('GET', `/missions/${run.steps[0].missionId}`)).status === 'canc
 ok('passage arrêté avec sa mission')
 
 // ── Le temps déclenche les routines actives, sans empiler les occurrences manquées ──
-await api('PATCH', `/routines/${routine.id}`, { steps: [work('research', 'Chercher')], enabled: true })
+await api('PATCH', `/routines/${routine.id}`, { steps: [work('research', 'Semaine type')], enabled: true })
 let view = await api('GET', `/routines/${routine.id}`)
 check(view.enabled && new Date(view.next) > new Date(), 'prochaine occurrence absente', view.next)
 const count = view.runs.length
 await api('POST', '/simulation/advance', { days: 30 })
 view = await until('passage automatique', async () => { const v = await api('GET', `/routines/${routine.id}`); return v.runs.length > count && !v.active ? v : null })
 check(view.runs.length === count + 1 && view.runs[0].trigger === 'schedule', 'quatre semaines manquées devraient donner un seul passage', view.runs.map(r => r.trigger))
+// Une mission d'une seule étape du même nom n'est écrite qu'une fois dans le rapport.
+const summary = await api('POST', '/reports', { period: 'quarter' })
+const sheet = await (await fetch(`${BASE}/reports/${summary.id}/view`, { headers: { 'x-business': business } })).text()
+check(/<h3>Semaine type <time>[^<]*<\/time><\/h3><\/article>/.test(sheet), 'le titre de la mission est répété dans le rapport', sheet.match(/<article>.*?<\/article>/g))
+await api('DELETE', `/reports/${summary.id}`)
 await api('PATCH', `/routines/${routine.id}`, { enabled: false })
 await api('POST', '/simulation/advance', { days: 7 })
 await sleep(500)
@@ -159,6 +179,14 @@ const proposed = (await api('GET', '/routines')).items.find(r => r.origin === 'o
 check(proposed && !proposed.enabled && proposed.every === 'week' && proposed.steps.map(s => s.type).join() === 'collect,agent,agent', 'routine demandée mal enregistrée', proposed ?? reply)
 check(reply.meta.effects.some(e => e.type === 'routine' && e.id === proposed.id), 'la réponse ne mène pas à la routine', reply.meta)
 ok('routine demandée en langage naturel', { nom: proposed.name, active: proposed.enabled })
+
+// Un travail qui revient ne doit pas empiler la même tâche de suivi.
+const followUp = await api('POST', '/chat', { text: 'Note ce qu’il reste à vérifier. TASK-TEST' })
+await until('réponse', async () => (await api('GET', `/conversations/${followUp.conversationId}`)).messages.at(-1).role === 'orchestrator')
+const board = await api('GET', '/tasks')
+const checks = (board.items ?? board.tasks ?? board).filter(task => /article 29/i.test(task.title))
+check(checks.length === 1, 'la même tâche a été créée deux fois', checks.map(task => task.title))
+ok('tâche de suivi non répétée')
 await api('PATCH', '/providers/custom', { apiKey: '', baseUrl: '', enabled: false, models: [] })
 
 // ── Suppression ──

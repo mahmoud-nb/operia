@@ -155,18 +155,18 @@ async function remoteEmbeddings(choice: EmbeddingChoice, inputs: string[], purpo
     })
   }
   catch (error: any) {
-    throw new GatewayError(t('gateway.network', { provider: provider.id, detail: ` (${base}): ${error?.message ?? error}` }), 'network', true)
+    throw new GatewayError(t('gateway.network', { provider: provider.name, detail: ` (${base}): ${error?.message ?? error}` }), 'network', true)
   }
   if (!response.ok) {
     const detail = (await response.text().catch(() => '')).slice(0, 300)
-    if (response.status === 401 || response.status === 403) throw new GatewayError(t('gateway.authInvalid', { provider: provider.id }), 'auth')
-    if (response.status === 404) throw new GatewayError(t('gateway.notFound', { provider: provider.id, detail: detail || String(choice.model) }), 'not_found')
-    if (response.status === 429) throw new GatewayError(t('gateway.rateLimit', { provider: provider.id }), 'rate_limit', true)
-    throw new GatewayError(t('gateway.apiError', { provider: provider.id, status: response.status, detail }), 'api', response.status >= 500)
+    if (response.status === 401 || response.status === 403) throw new GatewayError(t('gateway.authInvalid', { provider: provider.name }), 'auth')
+    if (response.status === 404) throw new GatewayError(t('gateway.notFound', { provider: provider.name, detail: detail || String(choice.model) }), 'not_found')
+    if (response.status === 429) throw new GatewayError(t('gateway.rateLimit', { provider: provider.name }), 'rate_limit', true)
+    throw new GatewayError(t('gateway.apiError', { provider: provider.name, status: response.status, detail }), 'api', response.status >= 500)
   }
   const data: any = await response.json()
   const rows: any[] = Array.isArray(data?.data) ? [...data.data].sort((a, b) => (a.index ?? 0) - (b.index ?? 0)) : []
-  if (rows.length !== inputs.length || !rows.every(r => Array.isArray(r.embedding))) throw new GatewayError(t('gateway.empty', { provider: provider.id }), 'api', true)
+  if (rows.length !== inputs.length || !rows.every(r => Array.isArray(r.embedding))) throw new GatewayError(t('gateway.empty', { provider: provider.name }), 'api', true)
   return {
     vectors: rows.map(r => normalize(Float32Array.from(r.embedding as number[]))),
     tokens: Number(data?.usage?.prompt_tokens ?? data?.usage?.total_tokens ?? 0),

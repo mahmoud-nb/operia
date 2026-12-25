@@ -104,6 +104,7 @@ export async function anthropicChat(provider: ProviderRuntime, req: ChatRequest,
     if (error instanceof Anthropic.PermissionDeniedError) throw new GatewayError(t('gateway.permission', { provider: 'Anthropic', detail: error.message }), 'permission')
     if (error instanceof Anthropic.NotFoundError) throw new GatewayError(t('gateway.notFound', { provider: 'Anthropic', detail: req.model }), 'not_found')
     if (error instanceof Anthropic.RateLimitError) throw new GatewayError(t('gateway.rateLimit', { provider: 'Anthropic' }), 'rate_limit', true)
+    if (error instanceof Anthropic.APIError && (error.status === 402 || /credit balance is too low/i.test(error.message))) throw new GatewayError(t('gateway.billing', { provider: 'Anthropic' }), 'billing')
     if (error instanceof Anthropic.BadRequestError) throw new GatewayError(t('gateway.badRequest', { provider: 'Anthropic', detail: error.message }), 'bad_request')
     if (error instanceof Anthropic.APIConnectionError) throw new GatewayError(t('gateway.network', { provider: 'Anthropic', detail: '' }), 'network', true)
     if (error instanceof Anthropic.APIError) throw new GatewayError(t('gateway.apiError', { provider: 'Anthropic', status: error.status ?? '', detail: error.message }), 'api', (error.status ?? 0) >= 500)

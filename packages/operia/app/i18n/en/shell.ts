@@ -1,5 +1,21 @@
 // Navigation and shared components.
 export default {
+  // Navigateur pas encore reconnu, et navigateurs reconnus.
+  access: {
+    title: 'Open Operia from this computer',
+    why: 'This browser is not recognised yet. Operia checks that it is really you before showing your data or approving an action. There is no password: opening Operia once is enough.',
+    restart: 'Close Operia, then start it again: it opens in your browser, already recognised.',
+    command: 'Or leave it running and run this command in its folder:',
+    refused: 'This opening link has expired or has already been used. Ask for a new one.',
+    retry: 'Try again',
+    panelTitle: 'Recognised browsers',
+    browsers: '{n} browser can open Operia on this computer. | {n} browsers can open Operia on this computer.',
+    panelText: 'A browser left unused for 180 days is forgotten.',
+    close: 'Disconnect the others',
+    closeTitle: 'Disconnect the other browsers?',
+    closeText: 'Only this one will stay recognised. To open Operia in another one, restart it or use the “operia open” command.',
+    closed: 'The other browsers are disconnected.',
+  },
   nav: {
     groups: { pilot: 'Steering', business: 'Business' },
     dashboard: 'Dashboard',
@@ -48,7 +64,7 @@ export default {
       results: { label: 'Results of posts and emails', keywords: 'performance statistics reactions likes replies works working profitable measure' },
       goals: { label: 'Goals', keywords: 'objective target progress kpi' },
       deliverables: { label: 'Studies and reports produced', keywords: 'study report deliverable analysis document find finished work mission' },
-      costs: { label: 'Costs and spending', keywords: 'budget money bill tokens usage price ai' },
+      costs: { label: 'Costs and spending', keywords: 'budget money bill tokens usage price ai balance credit top up' },
       questions: { label: 'Questions from the orchestrator', keywords: 'answer reply missing complete' },
       templates: { label: 'Mission templates (workflows)', keywords: 'workflow standard plan reuse repeat' },
       orgchart: { label: 'Agent organisation chart', keywords: 'architecture structure departments' },

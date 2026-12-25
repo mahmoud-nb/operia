@@ -154,7 +154,7 @@ async function collectData(business: { id: string, name: string, language: strin
     previous: comparable ? { from: before.from.toISOString(), to: before.to.toISOString() } : null,
     figures,
     // Les étapes réalisées, pas la synthèse : elle s'adresse à l'utilisateur (validations en attente…), pas à son client.
-    missions: missions.map(m => ({ title: m.title, steps: m.tasks.map(task => task.title), at: m.finishedAt!.toISOString() })),
+    missions: missions.map(m => ({ title: m.title, steps: m.tasks.map(task => task.title).filter(step => step !== m.title), at: m.finishedAt!.toISOString() })),
     tasks: tasks.map(task => ({ title: task.title, at: task.completedAt!.toISOString() })),
     content: outcomes.filter(o => o.kind !== 'email').map(o => ({ title: o.title, channel: o.channel, kind: o.kind, at: o.createdAt.toISOString(), metrics: metricsOf(o) })),
     emails: outcomes.filter(o => o.kind === 'email').map(o => ({ title: o.title, at: o.createdAt.toISOString(), metrics: metricsOf(o) })),

@@ -32,8 +32,10 @@ order: 4
 Operia هو أيضًا **خادم MCP**. ما دام يعمل، يستطيع مساعدك قراءة ذاكرة النشاط والمساهمة فيها:
 
 ```bash
-claude mcp add --transport http operia http://localhost:4747/mcp
+claude mcp add --transport http operia http://localhost:4747/mcp --header "Authorization: Bearer <token>"
 ```
+
+انسخ الأمر الكامل مع رمزك من صفحة «الموصلات»، أو اعرضه بالأمر `operia mcp`. يتيح الرمز القراءة والتحضير، ولا يتيح الموافقة أبدًا. ويستبدله زر «رمز جديد» ويقطع فورًا وصول المساعدين المرتبطين بالرمز القديم.
 
 الأدوات المتاحة: `get_business_brief` و`search_memory` و`read_memory` و`list_tasks` و`create_task` و`save_entity` و`list_approvals` و`submit_for_approval` و`record_decision` و`list_results_to_measure` و`record_result` و`list_pipeline` و`update_prospect_stage` و`list_indicators` و`record_indicator`.
 

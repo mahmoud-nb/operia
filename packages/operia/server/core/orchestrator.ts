@@ -630,6 +630,7 @@ async function executeMission(missionId: string): Promise<void> {
   const all = await db().task.findMany({ where: { missionId }, orderBy: { order: 'asc' } })
   const done = all.filter(task => task.status === 'done')
   const pending = await db().approval.count({ where: { missionId, status: 'pending' } })
+  const facts = await settledFacts(business.id, missionId, all)
   const consolidation = await runAgent({
     businessId: business.id,
     agentSlug: 'orchestrator',
@@ -639,12 +640,13 @@ async function executeMission(missionId: string): Promise<void> {
     conversationId: mission.conversationId,
     task: [
       `The mission "${mission.title}" is complete. Objective: ${mission.objective}`,
+      ...facts,
       'Here are the deliverables of each step.',
       ...all.map((t, i) => t.status === 'skipped'
         ? `## Step ${i + 1} — ${t.title}\nSkipped: its condition was not met (${t.output.slice(0, 300)}).`
         : `## Step ${i + 1} — ${t.title}\n(task id: ${t.id} · agent: ${t.agentSlug})\n\n${t.output.slice(0, 6000)}`),
-      pending ? `${pending} item(s) are awaiting the user's approval.` : '',
-      'Expected work: 1) assess each step with step_review (score 1 to 5 against the quality criteria: accuracy, usefulness, consistency with the memory); 2) save durable facts and create useful follow-up tasks; 3) write a short summary for the user: key results, priorities, what awaits their approval, recommended next actions.',
+      pending ? `${pending} item(s) are awaiting the user's approval. The app already lists them for the user: mention them, but never create a task to approve, send or publish them.` : '',
+      'Expected work: 1) assess each step with step_review (score 1 to 5 against the quality criteria: accuracy, usefulness, consistency with the memory); 2) save durable facts and create the follow-up tasks that are really useful, two at most; 3) write a short summary for the user: key results, priorities, what awaits their approval, recommended next actions.',
     ].filter(Boolean).join('\n\n'),
     extraTools: [stepReviewTool(missionId), questionAskTool()],
     onlyTools: ['step_review', 'task_create', 'insight_suggest', 'memory_write', 'entity_save', 'decision_record', 'question_ask'],
@@ -658,6 +660,29 @@ async function executeMission(missionId: string): Promise<void> {
   await db().mission.update({ where: { id: missionId }, data: { status: 'done', summary, finishedAt: new Date() } })
   await announce(business.id, mission.conversationId, 'result', summary, { missionId })
   await emit('mission.completed', { id: missionId, title: mission.title, workflow: mission.workflow }, { businessId: business.id, actor: 'orchestrator' })
+}
+
+/**
+ * Ce que les livrables ne disent pas à l'orchestrateur : les pauses déjà acceptées par
+ * l'utilisateur, les étapes d'une routine qu'Operia exécute lui-même et les tâches déjà
+ * ouvertes. Sans cela, il croit l'accord oublié, ou crée une tâche en double.
+ */
+async function settledFacts(businessId: string, missionId: string, tasks: TaskRow[]): Promise<string[]> {
+  const [agreed, run, open] = await Promise.all([
+    db().approval.findMany({ where: { missionId, type: 'checkpoint', status: { in: ['approved', 'executed'] } }, orderBy: { createdAt: 'asc' }, select: { taskId: true, note: true } }),
+    db().routineRun.findFirst({ where: { missionId }, orderBy: { createdAt: 'desc' }, include: { routine: { select: { name: true } } } }),
+    db().task.findMany({ where: { businessId, missionId: null, status: { in: ['todo', 'in_progress'] } }, orderBy: { createdAt: 'desc' }, take: 40, select: { title: true } }),
+  ])
+  const facts = agreed.map(({ taskId, note }) => {
+    const index = tasks.findIndex(task => task.id === taskId)
+    return `The user reviewed the previous results and agreed to start step ${index + 1} ("${tasks[index]?.title ?? ''}") before it ran${note ? `, with this instruction: "${note}"` : ''}.`
+  })
+  if (run) {
+    const own = (run.steps as unknown as { type: string, title: string }[]).filter(step => step.type === 'collect' || step.type === 'report').map(step => `"${step.title}"`)
+    facts.push(`This mission is one run of the recurring routine "${run.routine.name}", which starts again by itself: do not create a task to repeat it.${own.length ? ` Operia carries out these other steps itself, outside this mission: ${own.join(', ')}. They are not missing.` : ''}`)
+  }
+  if (open.length) facts.push(`Follow-up tasks already open, some created by the agents during this mission: ${open.map(task => `"${task.title}"`).join('; ')}. Do not create one that says the same thing in other words.`)
+  return facts
 }
 
 // ───────────── Conversation ─────────────

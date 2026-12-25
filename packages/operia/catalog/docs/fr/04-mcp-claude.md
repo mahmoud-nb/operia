@@ -32,8 +32,10 @@ Pour publier sur LinkedIn ou Reddit, aucun accès à vos comptes n'est nécessai
 Operia est aussi un **serveur MCP**. Tant qu'il tourne, votre assistant peut lire la mémoire du business et y contribuer :
 
 ```bash
-claude mcp add --transport http operia http://localhost:4747/mcp
+claude mcp add --transport http operia http://localhost:4747/mcp --header "Authorization: Bearer <votre jeton>"
 ```
+
+La commande complète, avec votre jeton, se copie depuis la page *Connecteurs* ou s'affiche avec `operia mcp`. Le jeton permet de lire et de préparer, jamais de valider. « Nouveau jeton » le remplace et coupe aussitôt l'accès des assistants branchés avec l'ancien.
 
 Outils exposés : `get_business_brief`, `search_memory`, `read_memory`, `list_tasks`, `create_task`, `save_entity`, `list_approvals`, `submit_for_approval`, `record_decision`, `list_results_to_measure`, `record_result`, `list_pipeline`, `update_prospect_stage`, `list_indicators`, `record_indicator`.
 

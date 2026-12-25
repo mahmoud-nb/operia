@@ -203,7 +203,7 @@ export default {
       memory: 'the business memory, in Markdown: readable, editable, versionable with git.',
       outputs: 'the deliverables produced by the agents.',
       secret: 'encryption key of the API keys. Back it up with the database, never share it.',
-      local: 'The server only listens on this machine and refuses requests coming from another host.',
+      local: 'The server only listens on this machine and only answers recognised browsers and assistants holding your token.',
     },
     updates: {
       title: 'Version and updates',

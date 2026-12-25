@@ -81,6 +81,15 @@ Each business can have its own monthly budget, in *Activity log › Costs and bu
 - At the limit, **the agents of that business stop**; those of the other businesses carry on. A mission in progress pauses without losing anything and resumes when you raise the budget, or the following month. The agent at work when the limit is reached finishes its answer, so spending can go slightly over.
 - You can choose to be **warned only**.
 - A model without a known price counts as zero: the page points it out, with the link to enter its price.
+- DeepSeek charges half outside its peak hours: Operia takes this into account.
+
+## Credit with your providers
+
+The same page, and *Settings › Models*, show what is left on your account with each AI provider. This credit is shared by all the provider's models and all your businesses.
+
+- **DeepSeek** and **OpenRouter** share their balance: Operia reads it with your key, at most once every five minutes. With OpenRouter, an ordinary key only gives what is left of its own limit, if it has one.
+- The **other providers** do not allow it with a key: enter the balance shown on their site, and Operia then subtracts the estimated cost of its calls. A call made outside Operia is therefore not counted.
+- A warning appears when the credit covers less than your last seven days.
 
 ## Reports for your clients
 

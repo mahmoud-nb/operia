@@ -1,8 +1,9 @@
 // Chemins secondaires : boucle d'amélioration, versions, revue stratégique, hooks,
 // workflows, tâche du roadmap, client MCP, relations, suppression.
+import { mcpHeaders } from './session.mjs'
 import { spawn } from 'node:child_process'
 
-const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
+const BASE = process.env.BASE || 'http://127.0.0.1:4830/api'
 let business = ''
 async function api(method, path, body) {
   const res = await fetch(BASE + path, { method, headers: { 'content-type': 'application/json', ...(business ? { 'x-business': business } : {}) }, body: body ? JSON.stringify(body) : undefined })
@@ -201,7 +202,7 @@ ok('complétude après ajouts', (await api('GET', '/memory')).completeness.score
 
 // Client MCP : Operia se connecte à son propre serveur MCP
 const origin = new URL(BASE).origin
-await api('POST', '/connectors', { name: 'Operia (auto-test)', transport: 'http', url: `${origin}/mcp` })
+await api('POST', '/connectors', { name: 'Operia (auto-test)', transport: 'http', url: `${origin}/mcp`, secret: mcpHeaders() })
 const refreshed = await api('POST', '/connectors/operia-auto-test-/refresh').catch(async () => api('POST', `/connectors/${(await api('GET', '/connectors')).find(c => c.name === 'Operia (auto-test)').slug}/refresh`))
 ok('client MCP : outils découverts', refreshed.tools.map(t => `${t.name}:${t.level}`).slice(0, 5))
 if (!['list_pipeline', 'update_prospect_stage'].every(name => refreshed.tools.some(t => t.name === name))) throw new Error('outils MCP du pipeline absents')

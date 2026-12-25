@@ -56,6 +56,8 @@ export interface ChatResponse {
 
 export interface ProviderRuntime {
   id: string
+  /** Nom affiché dans les messages. */
+  name: string
   kind: 'anthropic' | 'openai-compat' | 'simulation'
   baseUrl: string
   apiKey: string
@@ -63,8 +65,8 @@ export interface ProviderRuntime {
 }
 
 /** Erreur de fournisseur avec un message exploitable par l'utilisateur. */
-/** Erreurs qui concernent tout un fournisseur (panne, clé, débit), et pas la qualité d'un modèle. */
-export const PROVIDER_WIDE_ERRORS = new Set(['network', 'auth', 'permission', 'rate_limit'])
+/** Erreurs qui concernent tout un fournisseur (panne, clé, débit, crédit épuisé), et pas la qualité d'un modèle. */
+export const PROVIDER_WIDE_ERRORS = new Set(['network', 'auth', 'permission', 'rate_limit', 'billing'])
 
 export class GatewayError extends Error {
   constructor(message: string, public readonly code: string = 'provider_error', public readonly retryable = false) {

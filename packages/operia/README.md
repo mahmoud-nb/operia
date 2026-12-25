@@ -45,10 +45,11 @@ L'interface est disponible en **anglais** (par défaut), **français** et **arab
 | Commande | Rôle |
 |---|---|
 | `operia start [--dir <chemin>] [--port <n>] [--no-open]` | Démarre le serveur et ouvre l'interface |
+| `operia open [--dir <chemin>] [--port <n>] [--no-open]` | Ouvre l'interface d'un Operia déjà démarré et fait reconnaître le navigateur |
 | `operia init [dossier] [--db <adresse>]` | Crée un workspace et demande quelle base de données utiliser |
 | `operia db` | Indique la base de données du workspace |
 | `operia update [--check]` | Vérifie la dernière version publiée et l'installe dans le workspace (ou indique la commande) |
-| `operia mcp` | Indique comment brancher Claude Code ou un autre client MCP |
+| `operia mcp` | Affiche la commande, avec le jeton, qui branche Claude Code ou un autre client MCP |
 
 Le workspace est le dossier courant s'il contient `operia.json`, sinon `~/.operia`.
 
@@ -61,11 +62,12 @@ Tout reste sur votre machine, dans le workspace :
 | `data/operia.db` | Base SQLite par défaut : business, agents, tâches, journal |
 | `data/database.json` | Adresse de la base PostgreSQL ou MySQL / MariaDB, si vous en utilisez une (chiffrée) |
 | `data/.secret` | Clé de chiffrement des clés API — à sauvegarder avec la base |
+| `data/access.json` | Empreintes des navigateurs reconnus. Supprimez-le pour tous les déconnecter et changer le jeton MCP |
 | `data/backups/` | Copies de la base SQLite faites avant chaque migration (les cinq dernières) |
 | `businesses/<code>/memory/*.md` | La mémoire métier, en Markdown |
 | `businesses/<code>/outputs/` | Les livrables des agents |
 
-Le serveur n'écoute que sur `127.0.0.1` et refuse les requêtes venant d'un autre hôte.
+Le serveur n'écoute que sur `127.0.0.1`. Il ne répond qu'aux navigateurs ouverts par `operia start` ou `operia open` (aucun mot de passe) et, pour MCP, aux assistants munis du jeton du workspace. Ce jeton permet de préparer, jamais de valider. Une protection a ses limites : un programme lancé sous votre propre compte peut lire vos fichiers, dont la clé `data/.secret`.
 
 ## Base de données
 

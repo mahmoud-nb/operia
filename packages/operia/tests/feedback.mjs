@@ -2,9 +2,10 @@
 // généré est un succès), correction demandée → nouvelle version, et agents de prospection
 // proposés d'après l'objectif.
 // Usage : serveur démarré et `node tests/fake-llm.mjs` lancé, puis `node tests/feedback.mjs`.
+import './session.mjs'
 import { createJiti } from 'jiti'
 
-const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
+const BASE = process.env.BASE || 'http://127.0.0.1:4830/api'
 const FAKE = `http://127.0.0.1:${process.env.FAKE_LLM_PORT ?? 4799}`
 let business = ''
 async function api(method, path, body) {

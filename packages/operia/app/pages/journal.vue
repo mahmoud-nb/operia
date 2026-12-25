@@ -114,6 +114,7 @@ useLive(['run.started', 'run.finished', 'decision.'], load, 800)
 
     <template v-else-if="tab === 'costs'">
       <BudgetCard />
+      <ProviderBalances class="mb-5" />
       <div class="grid gap-5 lg:grid-cols-2">
         <section v-for="block in blocks" :key="block.title" class="card p-4">
           <h2 class="mb-3 text-sm font-semibold">{{ block.title }}</h2>

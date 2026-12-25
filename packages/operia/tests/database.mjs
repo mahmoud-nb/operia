@@ -3,7 +3,9 @@
 //   BASE=http://127.0.0.1:4810/api TARGET_URL=postgresql://… node tests/database.mjs
 // Le serveur doit utiliser sa base par défaut (SQLite, sans OPERIA_DATABASE_URL) et contenir
 // des données (lancez avant « node tests/e2e.mjs »). La base cible doit être vide.
-const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
+import './session.mjs'
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4830/api'
 const TARGET = process.env.TARGET_URL
 if (!TARGET) throw new Error('TARGET_URL manquant : adresse d’une base vide (postgresql://, mysql://, mariadb://).')
 

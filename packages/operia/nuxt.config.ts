@@ -24,6 +24,9 @@ export default defineNuxtConfig({
     optimizeDeps: { include: ['vue-i18n', 'd3-force', 'dompurify', 'lucide-vue-next', 'marked'] },
   },
   nitro: {
+    // Code partagé avec la ligne de commande, hors du dossier server : à intégrer au serveur.
+    // Sans cela, le mode développement l'importe avec un chemin faux.
+    externals: { inline: [/[\\/]bin[\\/]access\.mjs$/] },
     // Dossier de sortie séparé pour construire une version de test sans toucher à .output.
     ...(process.env.OPERIA_OUTPUT_DIR ? { output: { dir: process.env.OPERIA_OUTPUT_DIR } } : {}),
     // Le catalogue (agents, skills, templates…) et les migrations SQL sont embarqués

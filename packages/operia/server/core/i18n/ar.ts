@@ -18,6 +18,12 @@ export default {
     unexpected: 'خطأ غير متوقع.',
     interrupted: 'توقف بسبب إيقاف الخادم.',
   },
+  access: {
+    locked: 'هذا المتصفح غير معروف. أعد تشغيل Operia، أو نفّذ الأمر «{command}».',
+    badLink: 'انتهت صلاحية رابط الفتح هذا أو سبق استخدامه.',
+    localOnly: 'لا تُفتح الواجهة إلا من الحاسوب المثبَّت عليه Operia.',
+    mcp: 'رمز MCP مفقود أو غير صحيح. انسخ الأمر المعروض في صفحة «الموصلات» داخل Operia.',
+  },
   checks: {
     identity_activity: {
       label: 'وصف النشاط',
@@ -373,6 +379,11 @@ export default {
     revisionNote: 'اذكر التصحيح المطلوب.',
     notRevisable: 'لا يوجد وكيل مفعّل يستطيع إعادة إعداد هذا العنصر: عدّل النص بنفسك أو ارفضه.',
   },
+  balance: {
+    invalid: 'أدخل مبلغًا بين 0 و1,000,000 أو اتركه فارغًا.',
+    unreadable: 'تعذّرت قراءة الرصيد (خطأ {status}).',
+    unreachable: 'لم يستجب المزوّد.',
+  },
   gateway: {
     connected: 'تم الاتصال بنجاح.',
     reasonOverride: 'نموذج اختير صراحةً لهذا الوكيل.',
@@ -393,6 +404,7 @@ export default {
     permission: 'رفض {provider} الوصول: {detail}',
     notFound: 'المورد غير موجود لدى {provider}: {detail}',
     rateLimit: 'بلغت حدّ المعدل لدى {provider}.',
+    billing: 'نفد رصيدك لدى {provider}: اشحن حسابك أو اختر نموذجًا آخر.',
     badRequest: 'رفض {provider} الطلب: {detail}',
     network: 'تعذّر الوصول إلى {provider}{detail}',
     apiError: 'خطأ من {provider} ‏{status}: {detail}',

@@ -39,6 +39,9 @@ Human approval is mandatory for every external action: posts, emails, CRM update
 ## What protects your installation
 
 - The server only listens on your machine and refuses requests coming from elsewhere.
+- Only a browser you opened from this computer can use the interface and approve an action. `operia start` opens it already recognised; `operia open` adds another one. There is no password.
+- An external assistant uses its own token: it reads and prepares, it cannot approve.
+- *Settings › Workspace* lets you disconnect the other browsers.
 - API keys are encrypted at rest and never sent back to the interface.
 - Content read on the web or in your files is treated as **data**, never as instructions.
 - Imported `.claude` files are analysed, never executed. An MCP server found in a configuration is not started: adding it is up to you.

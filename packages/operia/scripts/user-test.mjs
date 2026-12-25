@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createLaunchCode, readKey } from '../bin/access.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dir = path.join(root, '.user-tests')
@@ -41,7 +42,7 @@ const stop = (message) => {
 /** Empreinte du code de l'application : la même avant et après un commit. */
 function fingerprint() {
   const hash = createHash('sha256')
-  for (const source of ['app', 'server', 'catalog', 'prisma', 'nuxt.config.ts']) {
+  for (const source of ['app', 'bin', 'server', 'catalog', 'prisma', 'nuxt.config.ts']) {
     const target = path.join(root, source)
     const files = fs.statSync(target).isDirectory()
       ? fs.readdirSync(target, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => path.join(entry.parentPath, entry.name))
@@ -95,10 +96,15 @@ async function serve(home, port, pace) {
   })
   for (let i = 0; i < 120; i++) {
     if (server.exitCode !== null) break
-    if (await fetch(`http://127.0.0.1:${port}/api/state`).then(r => r.ok, () => false)) return async (method, url, body, business = '') => {
-      const response = await fetch(`http://127.0.0.1:${port}/api${url}`, { method, headers: { 'content-type': 'application/json', 'x-business': business }, body: body ? JSON.stringify(body) : undefined })
-      if (!response.ok) stop(`${method} ${url} : ${response.status} ${await response.text()}`)
-      return response.json()
+    if (await fetch(`http://127.0.0.1:${port}/api/session`).then(r => r.ok, () => false)) {
+      // Le script s'identifie comme le ferait un navigateur, par un lien à usage unique.
+      const opened = await fetch(`http://127.0.0.1:${port}/api/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: createLaunchCode(readKey(home)) }) })
+      const cookie = opened.headers.getSetCookie()[0]?.split(';')[0] ?? ''
+      return async (method, url, body, business = '') => {
+        const response = await fetch(`http://127.0.0.1:${port}/api${url}`, { method, headers: { 'content-type': 'application/json', 'x-business': business, cookie }, body: body ? JSON.stringify(body) : undefined })
+        if (!response.ok) stop(`${method} ${url} : ${response.status} ${await response.text()}`)
+        return response.json()
+      }
     }
     await new Promise(resolve => setTimeout(resolve, 250))
   }
@@ -148,7 +154,7 @@ if (!previous || has('--reset')) {
   // Un port par essai : le navigateur n'y retrouve ni menu ouvert ni choix du précédent.
   session = { port: (previous?.port ?? BASE_PORT + Number(person[1]) - 10) + 10, startedAt: new Date().toISOString() }
   fs.rmSync(home, { recursive: true, force: true })
-  fs.cpSync(model, home, { recursive: true, filter: source => !/(ready\.txt|server\.log)$/.test(source) })
+  fs.cpSync(model, home, { recursive: true, filter: source => !/(ready\.txt|server\.log|access\.json)$/.test(source) })
   fs.writeFileSync(sessionFile, `${JSON.stringify(session, null, 2)}\n`)
 }
 const call = await serve(home, session.port)
@@ -173,7 +179,8 @@ if (!fs.existsSync(sheet)) {
   const template = fs.readFileSync(path.join(root, 'scripts', 'user-test-notes.md'), 'utf8')
   fs.writeFileSync(sheet, template.replace(/\{\{(\w+)\}\}/g, (_, key) => facts[key]))
 }
-const url = `http://localhost:${session.port}`
+// Le navigateur est reconnu par ce lien, comme avec « operia start » : rien à saisir pour la personne.
+const url = `http://localhost:${session.port}/#launch=${createLaunchCode(readKey(home))}`
 console.log(`\n  Essai ${person} — ${previous && !has('--reset') ? 'reprise' : 'nouveau'}\n  Interface : ${url}\n  Fiche     : ${sheet}\n\n  Ctrl+C pour arrêter. Les actions de ${person} restent dans .user-tests/${person}.\n`)
 if (!has('--no-open')) {
   const [command, argv] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]]

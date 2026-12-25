@@ -17,6 +17,12 @@ export default {
     unexpected: 'Unexpected error.',
     interrupted: 'Interrupted by a server shutdown.',
   },
+  access: {
+    locked: 'This browser is not recognised. Restart Operia, or run “{command}”.',
+    badLink: 'This opening link has expired or has already been used.',
+    localOnly: 'The interface only opens on the computer where Operia is installed.',
+    mcp: 'Missing or incorrect MCP token. Copy the command shown in Operia, on the Connectors page.',
+  },
   checks: {
     identity_activity: {
       label: 'Description of the activity',
@@ -372,6 +378,11 @@ export default {
     revisionNote: 'Say what has to be corrected.',
     notRevisable: 'No enabled agent can rework this item: edit the text yourself, or reject it.',
   },
+  balance: {
+    invalid: 'Enter an amount between 0 and 1,000,000, or leave it empty.',
+    unreadable: 'The balance could not be read (error {status}).',
+    unreachable: 'The provider did not answer.',
+  },
   gateway: {
     connected: 'Connection successful.',
     reasonOverride: 'Model chosen explicitly for this agent.',
@@ -392,6 +403,7 @@ export default {
     permission: '{provider} refused access: {detail}',
     notFound: 'Resource not found at {provider}: {detail}',
     rateLimit: 'Rate limit reached at {provider}.',
+    billing: 'No credit left at {provider}: top up your account or choose another model.',
     badRequest: 'Request rejected by {provider}: {detail}',
     network: 'Cannot reach {provider}{detail}',
     apiError: '{provider} error {status}: {detail}',

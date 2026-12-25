@@ -1,7 +1,9 @@
 // Suivi d'un business comme client : budget mensuel (alerte, arrêt, pause et reprise d'une
 // mission) et rapport d'activité (chiffres, textes, sections, échappement, PDF).
 // Usage : serveur démarré et `node tests/fake-llm.mjs` lancé, puis `node tests/clients.mjs`.
-const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
+import './session.mjs'
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4830/api'
 const FAKE = `http://127.0.0.1:${process.env.FAKE_LLM_PORT ?? 4799}`
 let business = ''
 
@@ -174,6 +176,57 @@ ok('plafond propre à chaque client', rows.map(r => [r.name, r.state]))
 await api('PATCH', '/providers/custom', { models: models(300).map(({ in: _in, out: _out, ...model }) => model) })
 check((await api('GET', '/budget')).unpriced.length >= 1, 'modèles sans tarif non signalés')
 ok('modèles sans tarif signalés')
+
+// ── Solde chez les fournisseurs ──
+await api('PATCH', '/providers/custom', { models: models(300) })
+const balance = async (id, fresh = '') => (await api('GET', `/providers/balances${fresh}`)).items.find(item => item.id === id)
+let credit = await balance('custom')
+check(credit.source === 'none' && credit.amounts.length === 0 && credit.spent7 > 0, 'un fournisseur sans solde lisible doit le dire', credit)
+await refused('solde négatif', api('PUT', '/providers/custom/balance', { amount: '-1' }))
+await refused('solde en lettres', api('PUT', '/providers/custom/balance', { amount: 'dix' }))
+await api('PUT', '/providers/custom/balance', { amount: '50,5' })
+credit = await balance('custom')
+check(credit.source === 'manual' && credit.amounts[0].amount === 50.5 && credit.state === 'ok', 'solde saisi mal enregistré', credit)
+const spentBefore = (await api('GET', '/budget')).spent
+await api('PUT', '/budget', { limit: null })
+await ask('Une question de plus ?')
+credit = await balance('custom')
+const spentSince = (await api('GET', '/budget')).spent - spentBefore
+check(spentSince > 0 && Math.abs(50.5 - spentSince - credit.amounts[0].amount) < 1e-6, 'le solde saisi doit baisser avec les dépenses', [credit, spentSince])
+await api('PUT', '/providers/custom/balance', { amount: '' })
+check((await balance('custom')).source === 'none', 'solde non oublié')
 await api('PATCH', '/providers/custom', { apiKey: '', baseUrl: '', enabled: false, models: [] })
+ok('solde saisi puis décompté', { avant: 50.5, après: Math.round(credit.amounts[0].amount * 100) / 100 })
+
+const initial = (await api('GET', '/providers')).providers
+const reset = id => api('PATCH', `/providers/${id}`, { apiKey: '', baseUrl: initial.find(p => p.id === id).baseUrl, enabled: false })
+await api('PATCH', '/providers/deepseek', { apiKey: 'sk-good', baseUrl: `${FAKE}/ds`, enabled: true })
+credit = await balance('deepseek')
+check(credit.source === 'api' && credit.amounts.length === 1 && credit.amounts[0].amount === 1.3 && credit.amounts[0].currency === 'USD' && credit.state === 'ok', 'solde DeepSeek mal lu', credit)
+const reads = async () => (await (await fetch(`${FAKE}/__log`)).json()).filter(entry => entry.api === 'balance').length
+const count = await reads()
+await balance('deepseek')
+check(await reads() === count, 'le solde ne doit pas être relu à chaque affichage')
+await balance('deepseek', '?fresh=1')
+check(await reads() === count + 1, '« Actualiser » doit relire le solde')
+await api('PATCH', '/providers/deepseek', { apiKey: 'sk-empty' })
+check((await balance('deepseek')).state === 'empty', 'crédit épuisé non signalé', await balance('deepseek'))
+await api('PUT', '/routing', { reasoning: 'deepseek:deepseek-v4-pro', balanced: '', fast: '' })
+const broke = await ask('Tu m’entends ?')
+check(/crédit épuisé chez DeepSeek/i.test(broke.content) && broke.content.includes('DeepSeek'), 'le refus faute de crédit doit être clair', broke.content)
+await api('PATCH', '/providers/deepseek', { apiKey: 'sk-bad' })
+credit = await balance('deepseek')
+check(credit.source === 'none' && /clé/i.test(credit.error) && !JSON.stringify(credit).includes('sk-bad'), 'clé refusée mal signalée', credit)
+await reset('deepseek')
+check(!(await balance('deepseek')), 'un fournisseur éteint ne doit pas apparaître')
+ok('solde DeepSeek : lu, gardé cinq minutes, épuisé, clé refusée', broke.content.slice(0, 90))
+
+for (const [key, expected] of [['sk-management', [12.5, false]], ['sk-capped', [4.25, true]], ['sk-plain', null]]) {
+  await api('PATCH', '/providers/openrouter', { apiKey: key, baseUrl: `${FAKE}/or`, enabled: true })
+  credit = await balance('openrouter')
+  check(expected ? credit.source === 'api' && credit.amounts[0].amount === expected[0] && credit.keyLimit === expected[1] : credit.source === 'none' && !credit.error, `solde OpenRouter (${key})`, credit)
+}
+await reset('openrouter')
+ok('solde OpenRouter : compte, plafond de la clé, ou rien')
 await api('PUT', '/routing', { reasoning: '', balanced: '', fast: '' })
 console.log('\nBudget et rapports : tout est conforme.')

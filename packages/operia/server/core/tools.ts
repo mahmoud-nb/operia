@@ -171,6 +171,10 @@ export const TOOLS: ToolImpl[] = [
     }),
     async run({ title, description, assignee, priority, horizon, due_date }, ctx) {
       const due = due_date ? new Date(due_date) : null
+      // Un travail qui revient chaque semaine ne doit pas empiler la même tâche.
+      const same = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+      const open = await db().task.findMany({ where: { businessId: ctx.business.id, missionId: null, status: { in: ['todo', 'in_progress'] } }, select: { title: true } })
+      if (open.some(task => same(task.title) === same(title))) return `This task is already open: ${title}. Nothing was created.`
       const task = await db().task.create({
         data: { businessId: ctx.business.id, title, description, agentSlug: assignee === 'user' ? '' : assignee, priority, horizon, dueDate: due && !Number.isNaN(due.getTime()) ? due : null },
       })

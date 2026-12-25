@@ -1,7 +1,9 @@
 // Simulation d'un business, sans modèle IA : objectifs de l'utilisateur, mission, validations
 // en série, temps qui avance, guide « prochaine étape », démonstration et nettoyage.
 // Usage : serveur démarré sans clé de fournisseur, puis `node tests/simulation.mjs`.
-const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
+import './session.mjs'
+
+const BASE = process.env.BASE || 'http://127.0.0.1:4830/api'
 let business = ''
 
 async function api(method, path, body) {

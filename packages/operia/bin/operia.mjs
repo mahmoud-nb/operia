@@ -8,6 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import readline from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
+import { createLaunchCode, readKey, readMcpToken, workspaceId } from './access.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
@@ -18,19 +19,22 @@ Operia ${pkg.version} — le système d'exploitation de votre business
 
 Usage
   operia start [options]     Démarre le serveur local et ouvre l'interface
+  operia open [options]      Ouvre l'interface d'un Operia déjà démarré, et fait
+                             reconnaître ce navigateur (aucun mot de passe)
   operia init [dossier]      Crée un workspace dans le dossier indiqué
                              (demande quelle base de données utiliser)
   operia db                  Indique la base de données du workspace
   operia update [--check]    Vérifie la dernière version publiée et l'installe
                              (workspace créé par create-operia), ou indique la commande
-  operia mcp                 Explique comment brancher Claude Code / Cowork
+  operia mcp                 Affiche la commande qui branche Claude Code / Cowork
   operia --version
 
-Options de « start »
+Options de « start » et « open »
   --dir <chemin>   Workspace à utiliser (défaut : dossier courant s'il contient
                    ${CONFIG}, sinon ~/.operia)
   --port <n>       Port souhaité (défaut : 4747, ou le premier port libre suivant)
-  --no-open        Ne pas ouvrir le navigateur
+  --no-open        Ne pas ouvrir le navigateur : affiche le lien d'ouverture,
+                   valable cinq minutes et une seule fois
 
 Base de données (« init » et « start »)
   --db <adresse>   SQLite intégrée par défaut. Sinon, une base vide sur un serveur :
@@ -191,6 +195,41 @@ function openBrowser(url) {
   catch { /* pas de navigateur disponible : l'adresse est affichée */ }
 }
 
+/** Lien qui fait reconnaître le navigateur : signé avec la clé du workspace, à usage unique. */
+const launchUrl = (home, port) => `http://localhost:${port}/#launch=${createLaunchCode(readKey(home))}`
+
+const portFile = home => path.join(home, 'data', 'server.json')
+
+/** Port d'un Operia démarré sur ce workspace, ou 0. */
+async function findRunning(home, wanted) {
+  const key = readKey(home)
+  if (!key) return 0
+  const id = workspaceId(key)
+  // Dernier port utilisé (noté par « start »), puis la plage que « start » parcourt lui-même.
+  let last = 0
+  try {
+    last = Number(JSON.parse(fs.readFileSync(portFile(home), 'utf8')).port) || 0
+  }
+  catch { /* jamais lancé par « operia start » */ }
+  const ports = wanted ? [wanted] : [...(last ? [last] : []), ...Array.from({ length: 51 }, (_, i) => 4747 + i)]
+  const found = await Promise.all(ports.map(port => fetch(`http://127.0.0.1:${port}/api/session`, { signal: AbortSignal.timeout(5000) })
+    .then(response => response.json()).then(session => (session.workspace === id ? port : 0)).catch(() => 0)))
+  return found.find(Boolean) ?? 0
+}
+
+async function open(args) {
+  const home = resolveHome(args.dir)
+  const port = await findRunning(home, Number(args.port) || 0)
+  if (!port) {
+    console.error(`Aucun Operia démarré sur le workspace ${home}.\nDémarrez-le avec « operia start », ou indiquez son dossier (--dir) ou son port (--port).`)
+    process.exit(1)
+  }
+  const url = launchUrl(home, port)
+  if (args.open === false) return console.log(url)
+  openBrowser(url)
+  console.log(`Operia s'ouvre dans votre navigateur : http://localhost:${port}`)
+}
+
 /** Attend que le serveur réponde ; renvoie '' s'il est prêt, sinon la raison connue (base injoignable…). */
 async function waitFor(url, attempts = 60) {
   for (let i = 0; i < attempts; i++) {
@@ -328,6 +367,7 @@ async function start(args) {
   const port = await freePort(Number(args.port) || 4747)
   const url = `http://localhost:${port}`
   const info = installation()
+  fs.writeFileSync(portFile(home), `${JSON.stringify({ port }, null, 2)}\n`)
 
   // Le serveur tourne dans un processus enfant : après une mise à jour installée depuis
   // l'interface, il se termine avec le code 75 et la ligne de commande le relance.
@@ -368,13 +408,15 @@ async function start(args) {
         child.kill(name)
       })
     }
-    waitFor(`http://127.0.0.1:${port}/api/state`).then((problem) => {
+    waitFor(`http://127.0.0.1:${port}/api/session`).then((problem) => {
       if (!first) return
       first = false
-      if (!problem) console.log(`  Interface : ${url}\n  MCP       : ${url}/mcp\n\n  Ctrl+C pour arrêter.\n`)
+      if (!problem) {
+        console.log(`  Interface : ${args.open === false ? launchUrl(home, port) : url}\n  MCP       : ${url}/mcp (voir « operia mcp »)\n\n  Autre navigateur : « operia open ». Ctrl+C pour arrêter.\n`)
+      }
       else if (problem === 'timeout') console.log(`  Le serveur ne répond pas encore sur ${url}.\n`)
       else console.log(`\n  Base de données : ${problem}\n  Corrigez l'adresse (operia start --db <adresse>, ou OPERIA_DATABASE_URL), puis relancez Operia.\n`)
-      if (!problem && args.open !== false) openBrowser(url)
+      if (!problem && args.open !== false) openBrowser(launchUrl(home, port))
     })
   }
   launch()
@@ -407,19 +449,27 @@ function showDatabase(args) {
   console.log('\nPour changer de base, avec copie des données : Réglages › Espace de travail › Base de données.')
 }
 
-function mcp() {
+async function mcp(args) {
+  const home = resolveHome(args.dir)
+  const token = readMcpToken(home)
+  if (!token) {
+    console.error(`Le workspace ${home} n'a pas encore de jeton : démarrez Operia une première fois (« operia start »).`)
+    process.exit(1)
+  }
+  const url = `http://localhost:${Number(args.port) || await findRunning(home) || 4747}/mcp`
   console.log(`
 Operia expose un serveur MCP tant qu'il est démarré (operia start).
 
   Claude Code :
-    claude mcp add --transport http operia http://localhost:4747/mcp
+    claude mcp add --transport http operia ${url} --header "Authorization: Bearer ${token}"
 
   Client limité à stdio (pont générique) :
-    npx mcp-remote http://localhost:4747/mcp
+    npx mcp-remote ${url} --header "Authorization: Bearer ${token}"
 
 Outils : get_business_brief, search_memory, read_memory, list_tasks, create_task,
 save_entity, list_approvals, submit_for_approval, record_decision.
-La gouvernance s'applique : un client externe prépare, vous validez dans Operia.
+Ce jeton permet de lire et de préparer, jamais de valider : vous validez dans Operia.
+Pour le remplacer : page Connecteurs › Nouveau jeton.
 `)
 }
 
@@ -429,8 +479,9 @@ const command = args._[0] ?? (args.help || args.version ? '' : 'start')
 if (args.version) console.log(pkg.version)
 else if (args.help || command === 'help') console.log(HELP)
 else if (command === 'start') start(args).catch((error) => { console.error(error.message); process.exit(1) })
+else if (command === 'open') open(args).catch((error) => { console.error(error.message); process.exit(1) })
 else if (command === 'init') init(args).catch((error) => { console.error(error.message); process.exit(1) })
 else if (command === 'db') showDatabase(args)
 else if (command === 'update') update(args).catch((error) => { console.error(error.message); process.exit(1) })
-else if (command === 'mcp') mcp()
+else if (command === 'mcp') mcp(args).catch((error) => { console.error(error.message); process.exit(1) })
 else { console.error(`Commande inconnue : ${command}\n${HELP}`); process.exit(1) }

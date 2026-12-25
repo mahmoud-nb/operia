@@ -4,6 +4,7 @@ import { db, getSetting, setSetting } from '../db'
 import { t, uiLocale } from '../i18n'
 import { anthropicChat, anthropicModels } from './anthropic'
 import { openaiChat, openaiModels } from './openai-compat'
+import { priceFactor } from './peak'
 import { applyCatalogPrices, refreshPrices, withProvenance, type PriceSummary } from './prices'
 import type { CandidateStats, RoutingSource, Strategy } from './router'
 import { simulationChat } from './simulation'
@@ -63,9 +64,10 @@ async function envKeyOf(id: string): Promise<string> {
   return name ? (process.env[name] ?? '') : ''
 }
 
-export async function runtimeOf(row: { id: string, kind: string, baseUrl: string, apiKey: string, options: unknown }): Promise<ProviderRuntime> {
+export async function runtimeOf(row: { id: string, name: string, kind: string, baseUrl: string, apiKey: string, options: unknown }): Promise<ProviderRuntime> {
   return {
     id: row.id,
+    name: row.name || row.id,
     kind: row.kind as ProviderRuntime['kind'],
     baseUrl: row.baseUrl,
     apiKey: decrypt(row.apiKey) || (await envKeyOf(row.id)),
@@ -115,6 +117,7 @@ export async function updateProvider(id: string, patch: { apiKey?: string, baseU
   }
   if (patch.options !== undefined) data.options = patch.options
   await db().provider.update({ where: { id }, data })
+  if (patch.apiKey !== undefined || patch.baseUrl !== undefined) (await import('./balance')).forgetBalance(id)
 }
 
 function guessTier(id: string): Tier {
@@ -216,13 +219,21 @@ export function costOf(usage: ChatResponse['usage'], info?: CatalogModel): numbe
   return (input + usage.output * info.out) / 1_000_000
 }
 
+/** Heures creuses : seulement pour un tarif du catalogue, un tarif saisi à la main est pris tel quel. */
+async function factorOf(resolved: Resolved, at: Date): Promise<number> {
+  if (resolved.info?.priceSource !== 'catalog') return 1
+  const { providers } = await catalog('en')
+  return priceFactor(providers.find(p => p.id === resolved.provider.id)?.offPeak, at)
+}
+
 export async function chat(resolved: Resolved, req: Omit<ChatRequest, 'model'>): Promise<ChatResponse & { cost: number }> {
+  const at = new Date()
   const full: ChatRequest = { ...req, model: resolved.model }
   let response: ChatResponse
   if (resolved.provider.kind === 'anthropic') response = await anthropicChat(resolved.provider, full, resolved.info)
   else if (resolved.provider.kind === 'openai-compat') response = await openaiChat(resolved.provider, full)
   else response = await simulationChat(full)
-  return { ...response, cost: costOf(response.usage, resolved.info) }
+  return { ...response, cost: costOf(response.usage, resolved.info) * await factorOf(resolved, at) }
 }
 
 /** Le fournisseur sait-il chercher sur le web nativement pour ce modèle ? */

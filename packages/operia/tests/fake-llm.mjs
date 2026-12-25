@@ -74,6 +74,12 @@ const server = http.createServer((req, res) => {
       ])
     }
 
+    // Compte sans crédit, comme DeepSeek.
+    if (url === '/ds/chat/completions') {
+      res.writeHead(402, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ error: { message: 'Insufficient Balance' } }))
+    }
+
     if (url.endsWith('/chat/completions')) {
       log.push({ api: 'openai', url, model: body.model, auth: req.headers.authorization, tools: (body.tools ?? []).map(t => t.function.name), roles: body.messages.map(m => m.role), results: body.messages.filter(m => m.role === 'system').map(m => String(m.content)).join('\n').match(/## Measured results of past actions[\s\S]*?(?=\n## |$)/)?.[0], max_tokens: body.max_tokens, max_completion_tokens: body.max_completion_tokens })
       // Modèle toujours en panne : sert à vérifier le repli automatique.
@@ -101,6 +107,15 @@ const server = http.createServer((req, res) => {
           model: body.model,
           choices: [{ finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: [{ id: 'call_routine', type: 'function', function: { name: 'routine_propose', arguments: JSON.stringify(routine) } }] } }],
           usage: { prompt_tokens: 900, completion_tokens: 120 },
+        }))
+      }
+      // La même tâche demandée deux fois, à la ponctuation près.
+      if (!hasToolResult(body.messages) && (body.tools ?? []).some(t => t.function.name === 'task_create') && JSON.stringify(body.messages.at(-1)).includes('TASK-TEST')) {
+        const titles = ['Vérifier l’article 29', 'vérifier l’article 29 !']
+        return res.end(JSON.stringify({
+          model: body.model,
+          choices: [{ finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: titles.map((title, i) => ({ id: `call_task_${i}`, type: 'function', function: { name: 'task_create', arguments: JSON.stringify({ title }) } })) } }],
+          usage: { prompt_tokens: 900, completion_tokens: 60 },
         }))
       }
       const canSearch = (body.tools ?? []).some(t => t.function.name === 'memory_search')
@@ -142,6 +157,18 @@ const server = http.createServer((req, res) => {
         usage: { prompt_tokens: Math.ceil(inputs.join(' ').length / 4) },
       }))
     }
+
+    // Soldes : /ds imite DeepSeek, /or OpenRouter (la clé décide de ce qu'elle a le droit de lire).
+    const key = String(req.headers.authorization ?? '').replace('Bearer ', '')
+    const json = (status, data) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(data)) }
+    if (url === '/ds/user/balance') {
+      log.push({ api: 'balance', url, auth: key })
+      if (key === 'sk-bad') return json(401, { error: { message: 'invalid' } })
+      const total = key === 'sk-empty' ? '0.00' : '1.30'
+      return json(200, { is_available: key !== 'sk-empty', balance_infos: [{ currency: 'CNY', total_balance: '0.00', granted_balance: '0.00', topped_up_balance: '0.00' }, { currency: 'USD', total_balance: total, granted_balance: '0.00', topped_up_balance: total }] })
+    }
+    if (url === '/or/credits') return key === 'sk-management' ? json(200, { data: { total_credits: 20, total_usage: 7.5 } }) : json(403, { error: { message: 'Only management keys can perform this operation' } })
+    if (url === '/or/key') return json(200, { data: { limit: key === 'sk-capped' ? 10 : null, limit_remaining: key === 'sk-capped' ? 4.25 : null, usage: 5.75 } })
 
     if (url.endsWith('/models')) {
       res.writeHead(200, { 'content-type': 'application/json' })

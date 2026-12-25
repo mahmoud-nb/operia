@@ -68,7 +68,7 @@ async function restart() {
   }
   await new Promise(resolve => setTimeout(resolve, 1500))
   for (let i = 0; i < 120; i++) {
-    const ok = await $fetch('/api/state').then(() => true).catch(() => false)
+    const ok = await $fetch('/api/session').then(() => true).catch(() => false)
     if (ok) {
       window.location.reload()
       return

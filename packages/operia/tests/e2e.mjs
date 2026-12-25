@@ -1,9 +1,10 @@
 // Parcours de bout en bout par l'API, en mode simulation.
 // Usage : serveur démarré (pnpm dev), puis `node tests/e2e.mjs`.
 // BASE=http://127.0.0.1:<port>/api pour viser une autre instance.
+import './session.mjs'
 import { fileURLToPath } from 'node:url'
 
-const BASE = process.env.BASE || 'http://127.0.0.1:4747/api'
+const BASE = process.env.BASE || 'http://127.0.0.1:4830/api'
 let business = ''
 
 async function api(method, path, body) {

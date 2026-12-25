@@ -49,6 +49,11 @@ export function formatCost(value: number | null | undefined): string {
   return currency(cost)
 }
 
+/** Montant dans la devise du fournisseur (un compte DeepSeek peut être en yuans). */
+export function formatMoney(value: number, currency = 'USD'): string {
+  return value.toLocaleString(intlLocale(), { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 /** Montant précis (tarifs, coût d'une exécution) : trois chiffres significatifs sous 1 $. */
 export function formatUnitPrice(value: number | null | undefined): string {
   const amount = value ?? 0

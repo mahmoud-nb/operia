@@ -29,6 +29,7 @@
     "generate": "node scripts/generate.mjs",
     "build": "pnpm generate && nuxt build",
     "start": "node bin/operia.mjs start",
+    "open": "node bin/operia.mjs open --dir .operia",
     "prepack": "pnpm build",
     "db:migration": "node scripts/new-migration.mjs",
     "typecheck": "nuxt typecheck",

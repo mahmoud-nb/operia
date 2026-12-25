@@ -81,6 +81,15 @@ Chaque business peut avoir son budget mensuel, dans *Journal d'activités › Co
 - Au plafond, **les agents de ce business s'arrêtent** ; ceux des autres business continuent. Une mission en cours se met en pause sans rien perdre et reprend quand vous augmentez le budget, ou le mois suivant. L'agent au travail quand le plafond est atteint termine sa réponse : la dépense peut donc le dépasser légèrement.
 - Vous pouvez préférer être **seulement averti**.
 - Un modèle sans tarif connu compte pour zéro : la page le signale, avec le lien pour saisir son tarif.
+- DeepSeek facture moitié prix en dehors de ses heures pleines : Operia en tient compte.
+
+## Crédit chez les fournisseurs
+
+La même page, et *Réglages › Modèles*, affichent ce qu'il reste sur votre compte chez chaque fournisseur d'IA. Ce crédit est commun à tous les modèles du fournisseur et à tous vos business.
+
+- **DeepSeek** et **OpenRouter** donnent leur solde : Operia le lit avec votre clé, au plus une fois toutes les cinq minutes. Chez OpenRouter, une clé ordinaire ne donne que le reste de son propre plafond, si elle en a un.
+- Les **autres fournisseurs** ne le permettent pas avec une clé : saisissez le solde affiché sur leur site, Operia en retire ensuite le coût estimé de ses appels. Un appel fait en dehors d'Operia n'est donc pas compté.
+- Un avertissement apparaît quand le crédit couvre moins que vos sept derniers jours.
 
 ## Rapports pour vos clients
 

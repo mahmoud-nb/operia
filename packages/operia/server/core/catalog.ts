@@ -1,4 +1,5 @@
 import { parse as parseYaml } from 'yaml'
+import type { OffPeak } from './gateway/peak'
 import type { CatalogRoutine } from './routines'
 import { DEFAULT_LOCALE, LOCALES, contentLocale, type Locale } from './i18n'
 
@@ -117,6 +118,10 @@ export interface CatalogProvider {
   keyless?: boolean
   /** Fournisseur dédié aux embeddings : aucun modèle de conversation. */
   embeddingsOnly?: boolean
+  /** Page du fournisseur où lire et recharger son crédit. */
+  billingUrl?: string
+  /** Tarif réduit en dehors des heures pleines (les tarifs affichés sont ceux des heures pleines). */
+  offPeak?: OffPeak
   /** Date de vérification des tarifs du catalogue sur la page du fournisseur (AAAA-MM-JJ). */
   pricesAsOf?: string
   note?: string

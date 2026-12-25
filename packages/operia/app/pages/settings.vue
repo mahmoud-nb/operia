@@ -331,6 +331,8 @@ watch(currentId, load)
         </div>
       </section>
 
+      <ProviderBalances class="mb-6" />
+
       <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <button v-for="provider in data.providers" :key="provider.id" class="card p-4 text-start transition hover:border-brand-400" @click="open(provider)">
           <div class="flex items-center justify-between gap-2">
@@ -461,6 +463,7 @@ watch(currentId, load)
         </ul>
         <p class="muted">{{ t('settings.workspace.local') }}</p>
       </div>
+      <AccessPanel class="mt-5" />
       <UpdatesPanel class="mt-5" />
       <DatabasePanel class="mt-5" />
     </template>
