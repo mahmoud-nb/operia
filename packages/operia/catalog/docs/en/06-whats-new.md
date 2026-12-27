@@ -11,7 +11,7 @@ What changes from one version to the next. After an update, *Settings › Worksp
 **Following each client.**
 - *Budget per client*: a monthly limit for each business, a warning before it is reached, then the agents of that business stop. Missions in progress pause and resume without losing anything.
 - *Provider credit*: the balance of your DeepSeek or OpenRouter account, read directly; for the others, an estimate based on the amount you enter.
-- *Reports*: the activity of a period in a document to review, adapt and export to PDF.
+- *Reports*: the activity of a period in a document to review, adapt and export to PDF. With your agency's logo, name and colour if you wish.
 - *Routines*: steps that follow one another every day, week or month (research, emails, posts, reading the results, report), for one business, a selection or all of them. Five templates ready to use.
 - A database update can no longer erase the data linked to a table it changes.
 

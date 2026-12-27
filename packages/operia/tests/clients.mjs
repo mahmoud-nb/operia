@@ -1,6 +1,7 @@
 // Suivi d'un business comme client : budget mensuel (alerte, arrêt, pause et reprise d'une
 // mission) et rapport d'activité (chiffres, textes, sections, échappement, PDF).
 // Usage : serveur démarré et `node tests/fake-llm.mjs` lancé, puis `node tests/clients.mjs`.
+import zlib from 'node:zlib'
 import './session.mjs'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4830/api'
@@ -48,7 +49,10 @@ await api('PUT', '/settings/locale', { locale: 'fr' })
 // ───────────── Rapports (en simulation) ─────────────
 const demo = await api('POST', '/simulation/demo', { language: 'fr' })
 business = demo.id
+await api('PUT', '/report-brand', { name: 'Agence Horizon' })
 const report = await api('POST', '/reports', { period: 'quarter' })
+check(report.author === 'Agence Horizon', '« Préparé par » ne reprend pas le nom de l’agence', report.author)
+await api('PUT', '/report-brand', {})
 const shown = Object.fromEntries(report.sections.map(s => [s.id, s]))
 check(report.simulated, 'un rapport sur des données simulées doit le dire', report)
 check(shown.figures.count > 0 && shown.work.count > 0 && shown.emails.count > 0, 'rapport vide malgré l’activité', report.sections)
@@ -76,6 +80,57 @@ await refused('dates inversées', api('POST', '/reports', { period: 'custom', fr
 await refused('période à venir', api('POST', '/reports', { period: 'custom', from: '2999-01-01', to: '2999-02-01' }))
 ok('textes échappés et conservés')
 
+// Marque de l'agence : sur tous les rapports, sans toucher aux textes ni aux chiffres.
+/** Petit PNG uni, fabriqué ici : signature, en-tête, pixels et fin. */
+function png(width, height) {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data])
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)]
+    size.writeUInt32BE(data.length)
+    sum.writeUInt32BE(zlib.crc32(body))
+    return Buffer.concat([size, body, sum])
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width)
+  header.writeUInt32BE(height, 4)
+  header.set([8, 2], 8)
+  const row = Buffer.concat([Buffer.from([0]), Buffer.concat(Array.from({ length: width }, () => Buffer.from([200, 40, 90])))])
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), chunk('IHDR', header), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))), chunk('IEND', Buffer.alloc(0))])
+}
+const image = (type, content) => `data:image/${type};base64,${Buffer.from(content).toString('base64')}`
+check((await page(second.id)).includes('Généré avec Operia') && !(await page(second.id)).includes('<img'), 'sans marque, le document a changé')
+const logo = image('png', png(120, 40))
+const brand = await api('PUT', '/report-brand', { name: ' Agence "Horizon" <b> ', color: '#FFD400', contact: 'horizon.test · 01 23 45 67 89', logo })
+check(brand.name === 'Agence "Horizon" <b>' && brand.color === '#ffd400' && brand.logo === logo && (await api('GET', '/report-brand')).logo === logo, 'marque mal enregistrée', { ...brand, logo: brand.logo.length })
+html = await page(second.id)
+check(html.includes(`<img class="logo" src="${logo}" alt="Agence &quot;Horizon&quot; &lt;b&gt;">`) && html.includes('horizon.test · 01 23 45 67 89'), 'logo ou coordonnées absents du document')
+check(!html.includes('Operia') && !html.includes('<b>'), 'le document cite encore Operia, ou la marque n’est pas échappée')
+const [, accent, ink] = html.match(/--accent:(#\w{6});--ink:(#\w{6})/)
+const contrast = (color) => {
+  const [r, g, b] = [1, 3, 5].map(at => Number.parseInt(color.slice(at, at + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)
+}
+check(accent === '#ffd400' && contrast(ink) >= 4.5 && contrast(ink) < 6, 'couleur claire illisible dans les textes', [accent, ink, contrast(ink)])
+const policy = (await call('GET', `/reports/${second.id}/view`)).headers.get('content-security-policy')
+check(policy.includes('img-src data:') && policy.includes('default-src \'none\''), 'le document peut charger autre chose que son logo', policy)
+check((await api('GET', `/reports/${second.id}`)).author === 'Agence "Test"', 'la marque a changé un texte du rapport')
+// Aperçu : ce qui est en cours de saisie, sans rien enregistrer.
+const sample = (await api('POST', '/report-brand/preview', { name: 'Essai', color: '#0a7d5a' })).html
+check(sample.includes('Essai') && sample.includes('--accent:#0a7d5a') && !sample.includes('<img') && (await api('GET', '/report-brand')).name === brand.name, 'aperçu faux, ou enregistré')
+// Seules de vraies images passent, quel que soit le type annoncé.
+const svg = '<?xml version="1.0"?>\n<!-- logo -->\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><rect width="120" height="40"/></svg>'
+check((await api('PUT', '/report-brand', { logo: image('png', svg) })).logo === image('svg+xml', svg), 'SVG refusé, ou type non corrigé')
+for (const [label, body] of Object.entries({
+  'page web': { logo: image('png', '<html><svg></svg></html>') },
+  'adresse extérieure': { logo: 'https://example.com/logo.png' },
+  'attribut ajouté': { logo: `${logo}" onerror="alert(1)` },
+  'logo trop lourd': { logo: image('png', Buffer.concat([png(4, 4), Buffer.alloc(400_001)])) },
+  'couleur inconnue': { color: 'red;}body{display:none' },
+})) await refused(`marque, ${label}`, api('PUT', '/report-brand', body))
+check((await api('GET', '/report-brand')).logo.startsWith('data:image/svg+xml'), 'un refus a modifié la marque')
+await api('PUT', '/report-brand', { name: 'Agence Horizon', color: '#c8285a', contact: 'horizon.test', logo })
+ok('marque de l’agence', { teinte: `${accent} → ${ink}` })
+
 const { pdf } = await api('GET', '/reports')
 if (!pdf) {
   await refused('PDF sans navigateur', api('GET', `/reports/${report.id}/pdf`))
@@ -85,6 +140,7 @@ else {
   const response = await call('GET', `/reports/${report.id}/pdf`)
   const file = Buffer.from(await response.arrayBuffer())
   check(response.ok && response.headers.get('content-type') === 'application/pdf' && file.subarray(0, 5).toString() === '%PDF-', 'PDF invalide', response.status)
+  check(/\/Subtype\s*\/Image/.test(file.toString('latin1')), 'logo absent du PDF')
   check(!/[<>"]/.test(decodeURIComponent(response.headers.get('content-disposition').split("''")[1])), 'nom de fichier invalide', response.headers.get('content-disposition'))
   ok('PDF exporté', `${Math.round(file.length / 1024)} Ko`)
 }

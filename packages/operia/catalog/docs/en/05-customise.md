@@ -97,6 +97,11 @@ The same page, and *Settings › Models*, show what is left on your account with
 
 Review the summary and the next steps, choose the sections, then export to PDF. Decisions and the cost of models are hidden at first, because they concern you more than your client. “Refresh the figures” keeps the texts you edited. The export uses Edge or Chrome, already installed on your computer: the document goes through no service. Without either, use the browser's print function.
 
+**With your branding.** *Reports › Logo and colour* adds your agency's logo, name, colour and contact details; the mention of Operia then disappears from the document. The preview updates as you type. The branding is the same for every business and also applies to reports already created, without touching their figures or texts: a PDF you have already sent does not change. In a team, only an administrator can edit it.
+
+- **Logo**: PNG, JPEG, WebP or SVG, on a transparent or white background. A large image is reduced automatically.
+- **Colour**: used for the line and the bars. If it is very light, Operia darkens it in texts so that they stay readable.
+
 ## Costs
 
 The *Activity log* details each piece of work: agent, skill, model, tokens, estimated cost. To reduce spending: put agents on the "Balanced" or "Fast" tier when quality holds, prefer workflows to tailored plans, and keep scheduled rules you do not use disabled.

@@ -69,6 +69,7 @@ export default {
       templates: { label: 'Mission templates (workflows)', keywords: 'workflow standard plan reuse repeat' },
       orgchart: { label: 'Agent organisation chart', keywords: 'architecture structure departments' },
       models: { label: 'AI models and keys', keywords: 'claude openai chatgpt gemini mistral ollama deepseek provider api key' },
+      reportBrand: { label: 'Report logo and colour', keywords: 'brand agency branding customise visual identity image header color' },
       team: { label: 'Team and access', keywords: 'member user account role right permission invite invitation colleague password share' },
       language: { label: 'Interface language', keywords: 'french english arabic translation' },
     },

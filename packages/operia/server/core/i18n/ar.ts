@@ -157,6 +157,10 @@ export default {
   reports: {
     invalidPeriod: 'اختر تاريخ بداية في الماضي وتاريخ نهاية مساويًا له أو بعده.',
     titleRequired: 'لا يمكن أن يكون عنوان التقرير فارغًا.',
+    sampleClient: 'عميلك',
+    logoInvalid: 'هذا الملف ليس صورة صالحة. اختر شعارًا بصيغة PNG أو JPEG أو WebP أو SVG.',
+    logoTooBig: 'هذا الشعار كبير جدًا: {max} كيلوبايت كحد أقصى.',
+    colorInvalid: 'لون غير معروف. أدخله بالصيغة #1a73e8.',
     pdfFailed: 'تعذّر إنشاء ملف PDF على هذا الحاسوب. استخدم «طباعة» ثم «حفظ بتنسيق PDF».',
     titleMonth: 'تقرير النشاط، {month}',
     titleRange: 'تقرير النشاط، {range}',

@@ -97,6 +97,11 @@ La même page, et *Réglages › Modèles*, affichent ce qu'il reste sur votre c
 
 Relisez le résumé et les prochaines étapes, choisissez les sections, puis exportez en PDF. Les décisions et le coût des modèles sont masqués au départ, car ils vous concernent plus que votre client. « Actualiser les chiffres » garde les textes que vous avez modifiés. L'export utilise Edge ou Chrome, déjà installé sur votre ordinateur : le document ne passe par aucun service. Sans l'un d'eux, utilisez l'impression du navigateur.
 
+**À votre marque.** *Rapports › Logo et couleur* ajoute le logo, le nom, la couleur et les coordonnées de votre agence ; la mention d'Operia disparaît alors du document. L'aperçu se met à jour pendant la saisie. La marque est la même pour tous les business et s'applique aussi aux rapports déjà créés, sans toucher à leurs chiffres ni à leurs textes : un PDF déjà envoyé, lui, ne change pas. En équipe, seul un administrateur peut la modifier.
+
+- **Logo** : PNG, JPEG, WebP ou SVG, sur fond transparent ou blanc. Une grande image est réduite automatiquement.
+- **Couleur** : celle du trait et des barres. Si elle est très claire, Operia la fonce dans les textes pour qu'ils restent lisibles.
+
 ## Coûts
 
 Le *Journal d'activités* détaille chaque travail : agent, compétence, modèle, tokens, coût estimé. Pour réduire la dépense : confiez les agents au niveau « Équilibré » ou « Rapide » quand la qualité tient, préférez les modèles de mission aux plans sur mesure, et laissez désactivées les règles planifiées dont vous n'avez pas l'usage.

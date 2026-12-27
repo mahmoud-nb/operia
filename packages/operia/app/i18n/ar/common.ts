@@ -138,6 +138,7 @@ export default {
     budget_updated: 'تعديل الميزانية',
     report_created: 'تم إنشاء تقرير',
     report_deleted: 'تم حذف تقرير',
+    report_brand_updated: 'تغيير هوية التقارير',
     routine_created: 'تم إنشاء إجراء دوري',
     routine_updated: 'تم تعديل إجراء دوري',
     routine_deleted: 'تم حذف إجراء دوري',

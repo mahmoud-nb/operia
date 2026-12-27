@@ -137,6 +137,7 @@ export default {
     budget_updated: 'Budget updated',
     report_created: 'Report created',
     report_deleted: 'Report deleted',
+    report_brand_updated: 'Report branding changed',
     routine_created: 'Routine created',
     routine_updated: 'Routine updated',
     routine_deleted: 'Routine deleted',

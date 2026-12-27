@@ -156,6 +156,10 @@ export default {
   reports: {
     invalidPeriod: 'Choose a start date in the past and an end date on or after it.',
     titleRequired: 'The report title cannot be empty.',
+    sampleClient: 'Your client',
+    logoInvalid: 'This file is not an image we can use. Choose a logo in PNG, JPEG, WebP or SVG.',
+    logoTooBig: 'This logo is too large: {max} KB at most.',
+    colorInvalid: 'Unknown colour. Enter it in the form #1a73e8.',
     pdfFailed: 'The PDF could not be created on this computer. Use “Print”, then “Save as PDF”.',
     titleMonth: 'Activity report, {month}',
     titleRange: 'Activity report, {range}',

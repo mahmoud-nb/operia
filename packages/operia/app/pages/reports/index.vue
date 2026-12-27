@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, FileText, LoaderCircle, Plus, Repeat, Trash2 } from 'lucide-vue-next'
+import { Download, FileText, LoaderCircle, Palette, Plus, Repeat, Trash2 } from 'lucide-vue-next'
 
 // Rapports d'activité : un document clair à remettre au client, fait des seuls chiffres
 // enregistrés. Un clic crée le rapport du mois ; les textes se retouchent ensuite.
@@ -13,6 +13,7 @@ const PERIODS = ['month', 'last_month', 'week', 'quarter', 'custom'] as const
 const data = ref<{ items: any[], pdf: boolean } | null>(null)
 const creating = ref<{ period: string, from: string, to: string } | null>(null)
 const busy = ref(false)
+const branding = ref(false)
 const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 async function load() {
@@ -48,6 +49,9 @@ onMounted(async () => {
   await load()
   if (route.query.new) start()
 })
+// Ouvert aussi depuis la recherche. Au premier chargement, le rôle n'est connu qu'un instant après la page.
+watch(() => Boolean(route.query.brand) && can('admin'), (value) => { if (value) branding.value = true }, { immediate: true })
+watch(branding, (shown) => { if (!shown && route.query.brand) void navigateTo('/reports', { replace: true }) })
 watch(currentId, load)
 useLive(['report.'], load, 400)
 </script>
@@ -55,6 +59,7 @@ useLive(['report.'], load, 400)
 <template>
   <div>
     <PageHeader :title="t('nav.reports')" :subtitle="t('reports.subtitle')">
+      <button v-if="can('admin')" class="btn" @click="branding = true"><Palette class="size-4" /> {{ t('reports.brand.action') }}</button>
       <NuxtLink v-if="can('manager')" to="/routines/new?template=client_report" class="btn"><Repeat class="size-4" /> {{ t('reports.automate') }}</NuxtLink>
       <button v-if="can('contributor')" class="btn btn-primary" @click="start"><Plus class="size-4" /> {{ t('reports.create') }}</button>
     </PageHeader>
@@ -80,6 +85,8 @@ useLive(['report.'], load, 400)
         </span>
       </div>
     </div>
+
+    <BrandEditor v-model:open="branding" />
 
     <Modal :open="Boolean(creating)" size="sm" :title="t('reports.new.title')" @close="creating = null">
       <div v-if="creating" class="space-y-4">

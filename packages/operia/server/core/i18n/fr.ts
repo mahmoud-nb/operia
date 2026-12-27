@@ -157,6 +157,10 @@ export default {
   reports: {
     invalidPeriod: 'Choisissez une date de début passée et une date de fin postérieure ou égale.',
     titleRequired: 'Le titre du rapport ne peut pas être vide.',
+    sampleClient: 'Votre client',
+    logoInvalid: 'Ce fichier n’est pas une image utilisable. Choisissez un logo en PNG, JPEG, WebP ou SVG.',
+    logoTooBig: 'Ce logo est trop lourd : {max} Ko au maximum.',
+    colorInvalid: 'Couleur inconnue. Indiquez-la sous la forme #1a73e8.',
     pdfFailed: 'Le PDF n’a pas pu être créé sur cet ordinateur. Utilisez « Imprimer », puis « Enregistrer au format PDF ».',
     titleMonth: 'Rapport d’activité, {month}',
     titleRange: 'Rapport d’activité, {range}',

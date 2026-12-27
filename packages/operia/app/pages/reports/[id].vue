@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Check, Download, LoaderCircle, Printer, RefreshCw } from 'lucide-vue-next'
+import { ArrowLeft, Check, Download, LoaderCircle, Palette, Printer, RefreshCw } from 'lucide-vue-next'
 
 // Un rapport : ses textes et ses sections à gauche, le document tel qu'il sera remis à
 // droite. Chaque modification est enregistrée et l'aperçu se met à jour.
@@ -14,6 +14,7 @@ const form = reactive({ title: '', author: '', intro: '', next: '' })
 const version = ref(0)
 const saving = ref(false)
 const refreshing = ref(false)
+const branding = ref(false)
 const frame = ref<HTMLIFrameElement | null>(null)
 const height = ref(900)
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -120,12 +121,14 @@ onBeforeUnmount(() => { void flush() })
             </label>
             <p class="muted mt-2 text-xs">{{ t('reports.sectionsHint') }}</p>
           </section>
+          <button v-if="can('admin')" class="btn w-full justify-center" @click="branding = true"><Palette class="size-4" /> {{ t('reports.brand.action') }}</button>
         </div>
 
         <div class="card overflow-hidden bg-white">
           <iframe ref="frame" :key="version" :src="`/api/reports/${id}/view`" class="block w-full border-0" :style="{ height: `${height}px` }" sandbox="allow-same-origin allow-modals" :title="t('reports.preview')" @load="fit" />
         </div>
       </div>
+      <BrandEditor v-model:open="branding" @saved="version++" />
     </template>
   </div>
 </template>

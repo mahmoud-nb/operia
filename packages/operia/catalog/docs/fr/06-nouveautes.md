@@ -11,7 +11,7 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 **Suivre chaque client.**
 - *Budget par client* : un plafond mensuel par business, un avertissement avant de l'atteindre, puis l'arrêt des agents de ce business. Les missions en cours se mettent en pause et reprennent sans rien perdre.
 - *Crédit des fournisseurs* : le solde de votre compte DeepSeek ou OpenRouter, lu directement ; pour les autres, une estimation à partir du montant que vous saisissez.
-- *Rapports* : l'activité d'une période dans un document à relire, à adapter et à exporter en PDF.
+- *Rapports* : l'activité d'une période dans un document à relire, à adapter et à exporter en PDF. Avec le logo, le nom et la couleur de votre agence si vous le souhaitez.
 - *Routines* : des étapes qui s'enchaînent chaque jour, chaque semaine ou chaque mois (recherche, emails, publications, lecture des résultats, rapport), pour un business, une sélection ou tous. Cinq modèles prêts à l'emploi.
 - Une mise à jour de la base ne peut plus effacer les données liées à une table modifiée.
 
