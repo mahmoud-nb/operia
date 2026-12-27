@@ -9,6 +9,8 @@ const dialog = ref<HTMLElement | null>(null)
 // Fenêtres empilées (une confirmation par-dessus une fiche) : seule la dernière répond au clavier.
 const stack = useState<string[]>('ui.modals', () => [])
 const id = useId()
+// La confirmation est créée avec la mise en page, donc avant les fiches : sans niveau à elle, elle s'ouvrirait dessous.
+const level = computed(() => 65 + Math.max(0, stack.value.indexOf(id)))
 let opener: HTMLElement | null = null
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
@@ -61,7 +63,7 @@ onBeforeUnmount(() => {
 
 <template>
   <Teleport to="body">
-    <div v-if="open" class="lm-fade fixed inset-0 z-[65] flex items-end justify-center overflow-y-auto bg-black/50 backdrop-blur-[2px] sm:items-start sm:p-8" @mousedown.self="emit('close')">
+    <div v-if="open" class="lm-fade fixed inset-0 flex items-end justify-center overflow-y-auto bg-black/50 backdrop-blur-[2px] sm:items-start sm:p-8" :style="{ zIndex: level }" @mousedown.self="emit('close')">
       <div ref="dialog" class="card lm-pop flex max-h-[92dvh] w-full flex-col outline-none max-sm:rounded-b-none sm:max-h-[calc(100dvh-4rem)]" :class="width" style="box-shadow: var(--shadow-pop)" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
         <div class="flex items-center justify-between gap-4 border-b px-5 py-3" style="border-color: var(--border)">
           <h2 class="min-w-0 truncate text-base font-semibold" dir="auto" :title="title">

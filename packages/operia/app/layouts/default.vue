@@ -304,7 +304,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
     <ConfirmDialog />
     <CommandPalette @toggle-theme="applyTheme(!dark)" />
 
-    <div class="pointer-events-none fixed bottom-4 left-1/2 z-[60] flex w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-stretch gap-2" aria-live="polite">
+    <div class="pointer-events-none fixed bottom-4 left-1/2 z-[90] flex w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-stretch gap-2" aria-live="polite">
       <div
         v-for="item in toasts"
         :key="item.id"

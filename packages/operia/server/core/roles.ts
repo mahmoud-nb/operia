@@ -97,6 +97,11 @@ const RULES: Record<string, Rule> = {
   'POST /access/mcp-token': 'viewer',
   'PATCH /me': 'viewer',
   'POST /me/password': 'viewer',
+  'GET /me/two-factor': 'viewer',
+  'POST /me/two-factor': 'viewer',
+  'POST /me/two-factor/setup': 'viewer',
+  'POST /me/two-factor/recovery': 'viewer',
+  'POST /me/two-factor/disable': 'viewer',
 
   // ── Travailler
   'PUT /goals/:id/link': 'contributor',
@@ -223,12 +228,14 @@ const RULES: Record<string, Rule> = {
   'POST /team': 'admin',
   'DELETE /team': 'admin',
   'PUT /team/address': 'admin',
+  'PUT /team/two-factor': 'admin',
   'GET /review-address': 'admin',
   'PUT /review-address': 'admin',
   'POST /team/members': 'admin',
   'PATCH /team/members/:id': 'admin',
   'DELETE /team/members/:id': 'admin',
   'POST /team/members/:id/invite': 'admin',
+  'DELETE /team/members/:id/two-factor': 'admin',
 }
 
 export const roleRefused = (role: Role) => createError({ statusCode: 403, statusMessage: 'Forbidden', message: t('team.forbidden', { role: t(`team.roles.${role}`) }) })

@@ -51,6 +51,13 @@ export default {
     localToLeave: 'Désactivez le mode équipe depuis l’ordinateur où Operia est installé : sans compte, l’accès à distance s’arrête.',
     addressInvalid: 'Adresse non valide. Exemple : https://operia.mon-agence.fr',
     addressHttps: 'L’adresse doit commencer par https:// pour que les mots de passe circulent chiffrés.',
+    second: {
+      badCode: 'Code incorrect ou déjà utilisé. Attendez le suivant, puis réessayez.',
+      expired: 'Cette étape a expiré. Recommencez depuis le début.',
+      required: 'Votre équipe exige la double authentification : vous pouvez changer de téléphone, pas la désactiver.',
+      ownFirst: 'Activez d’abord la double authentification sur votre propre compte.',
+      inactive: 'La double authentification n’est pas activée sur ce compte.',
+    },
   },
   checks: {
     identity_activity: {

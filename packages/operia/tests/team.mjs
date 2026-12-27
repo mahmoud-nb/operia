@@ -141,7 +141,7 @@ check(rules.length > 150, 'table des droits illisible', rules.length)
 const LOCKED = {
   'POST /approvals/:id/decide': 'manager', 'POST /approvals/:id/release': 'manager', 'POST /missions/:id/continue': 'manager',  'PUT /budget': 'manager', 'POST /reviews': 'manager', 'POST /reviews/:id/items': 'manager', 'POST /reviews/:id/invite': 'manager', 'PUT /review-address': 'admin', 'PATCH /agents/:slug': 'manager', 'POST /hooks': 'manager',
   'POST /connectors': 'admin', 'PATCH /connectors/:slug': 'admin', 'PATCH /providers/:id': 'admin', 'POST /database/switch': 'admin', 'GET /database': 'admin', 'POST /updates/install': 'admin', 'POST /businesses': 'admin', 'DELETE /business': 'admin',
-  'GET /team': 'admin', 'POST /team/members': 'admin', 'PATCH /team/members/:id': 'admin', 'PUT /team/address': 'admin', 'DELETE /team': 'admin',
+  'GET /team': 'admin', 'POST /team/members': 'admin', 'PATCH /team/members/:id': 'admin', 'PUT /team/address': 'admin', 'DELETE /team': 'admin', 'PUT /team/two-factor': 'admin', 'DELETE /team/members/:id/two-factor': 'admin',
 }
 for (const [route, role] of Object.entries(LOCKED)) check(rules.find(rule => `${rule.method} ${rule.url}` === route)?.role === role, `droit modifié pour ${route}`)
 for (const rule of rules) if (rule.method !== 'GET') check(rule.role !== 'viewer' || /^\/(access|me|settings\/locale)/.test(rule.url), `un lecteur peut modifier : ${rule.method} ${rule.url}`)
@@ -195,7 +195,7 @@ for (const { method, url, kind } of rules.filter(rule => rule.kind)) {
 check([...missing].every(kind => ['routineRun', 'question', 'outcome', 'insight'].includes(kind)), 'objets de test manquants', [...missing])
 for (const { method, url } of rules.filter(rule => rule.method === 'GET' && rule.role !== 'admin' && !rule.url.includes(':'))) {
   const { status, data } = await contributor.send(url, { method, on: B.id })
-  if (['/state', '/templates', '/providers', '/connectors', '/settings', '/access', '/docs', '/budgets', '/onboarding/config', '/guide'].includes(url)) check(!JSON.stringify(data).includes(B.id), `${url} cite un autre business`)
+  if (['/state', '/templates', '/providers', '/connectors', '/settings', '/access', '/docs', '/budgets', '/onboarding/config', '/guide', '/me/two-factor'].includes(url)) check(!JSON.stringify(data).includes(B.id), `${url} cite un autre business`)
   else check(status === 404 || status === 403, `${method} ${url} lit un autre business`, [status, data])
 }
 for (const [url, body] of [[`/goals/${foreign.entity}/link`, { measure: null }], [`/indicators/${foreign.entity}/link`, { measure: null }]]) check((await contributor.send(url, { method: 'PUT', body })).status >= 400, `${url} modifie un autre business`)

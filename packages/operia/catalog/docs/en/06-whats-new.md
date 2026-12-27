@@ -21,6 +21,7 @@ What changes from one version to the next. After an update, *Settings › Worksp
 - Every approval, rejection and action carries the person's name.
 - Each person has their own token to connect their assistant.
 - An internal HTTPS address opens Operia from the other computers of the company.
+- *Two-factor authentication*: a code from the phone on top of the password, with recovery codes. An administrator can require it from the whole team.
 
 **Having your clients review content.**
 - A link is enough: the client reads the posts and emails you choose, without an account, then accepts them or asks for a change. The decision stays yours.

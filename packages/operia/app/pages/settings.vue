@@ -492,7 +492,7 @@ watch(currentId, load)
           <div v-if="!selected.keyless || selected.id === 'custom'">
             <label class="label" for="provider-key">{{ t('settings.apiKey') }}<span v-if="selected.keyPreview"> — {{ t('settings.currentKey', { key: selected.keyPreview }) }}</span></label>
             <input id="provider-key" v-model="form.apiKey" type="password" class="input" dir="ltr" autocomplete="off" :placeholder="selected.hasKey ? t('connectors.keepKey') : t('settings.pasteKey')">
-            <p class="muted mt-1 text-xs">{{ t('settings.keyHint') }}<template v-if="selected.envKey"> {{ t('settings.envHint', { name: selected.envKey }) }}</template></p>
+            <p class="muted mt-1 text-xs">{{ t('settings.keyHint') }}<template v-if="selected.envKey">{{ ` ${t('settings.envHint', { name: selected.envKey })}` }}</template></p>
           </div>
           <div v-if="selected.kind === 'openai-compat'">
             <label class="label" for="provider-url">{{ t('settings.apiUrl') }}</label>

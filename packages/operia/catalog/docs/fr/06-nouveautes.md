@@ -21,6 +21,7 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 - Chaque validation, refus et action porte le nom de la personne.
 - Chacun a son propre jeton pour brancher son assistant.
 - Une adresse HTTPS interne permet d'ouvrir Operia depuis les autres postes de l'entreprise.
+- *Double authentification* : un code du téléphone en plus du mot de passe, avec des codes de secours. Un administrateur peut l'exiger de toute l'équipe.
 
 **Faire relire par vos clients.**
 - Un lien suffit : le client lit les publications et les emails que vous choisissez, sans compte, puis les accepte ou demande une correction. Vous gardez la décision.

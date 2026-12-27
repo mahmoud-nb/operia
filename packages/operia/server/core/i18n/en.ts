@@ -50,6 +50,13 @@ export default {
     localToLeave: 'Turn team mode off from the computer where Operia is installed: without accounts, remote access stops.',
     addressInvalid: 'Invalid address. Example: https://operia.my-agency.com',
     addressHttps: 'The address must start with https:// so that passwords travel encrypted.',
+    second: {
+      badCode: 'Wrong or already used code. Wait for the next one, then try again.',
+      expired: 'This step has expired. Start again from the beginning.',
+      required: 'Your team requires two-factor authentication: you can change phones, not turn it off.',
+      ownFirst: 'First turn on two-factor authentication for your own account.',
+      inactive: 'Two-factor authentication is not on for this account.',
+    },
   },
   checks: {
     identity_activity: {

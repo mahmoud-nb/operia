@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Copy, Globe, KeyRound, Pencil, Trash2, UserPlus, Users } from 'lucide-vue-next'
+import { Check, Copy, Globe, KeyRound, Pencil, ShieldCheck, ShieldOff, Trash2, UserPlus, Users } from 'lucide-vue-next'
 
 // Équipe : passer du mode solo (sans compte) aux comptes nommés, inviter, donner un rôle et
 // des business à chacun. Operia n'envoie aucun email : le lien d'invitation est à transmettre.
@@ -8,8 +8,8 @@ const { me } = usePerson()
 const { confirm } = useConfirm()
 const { t } = useI18n()
 
-interface Member { id: string, name: string, email: string, role: Role, businesses: string[] | null, owner: boolean, state: 'active' | 'invited' | 'expired', seenAt: number }
-const team = ref<{ active: boolean, address: string, members: Member[], events: any[] } | null>(null)
+interface Member { id: string, name: string, email: string, role: Role, businesses: string[] | null, owner: boolean, state: 'active' | 'invited' | 'expired', twoFactor: boolean, seenAt: number }
+const team = ref<{ active: boolean, address: string, required: boolean, members: Member[], events: any[] } | null>(null)
 const owner = ref({ name: '', email: '', password: '' })
 const address = ref('')
 const editing = ref<any>(null)
@@ -53,10 +53,34 @@ const saveAddress = () => during(async () => {
   toast(t('team.address.saved'), 'success')
 })
 
+const protectedCount = computed(() => team.value?.members.filter(member => member.twoFactor).length ?? 0)
+const selfProtected = computed(() => Boolean(team.value?.members.find(member => member.id === me.value.id)?.twoFactor))
+
+async function setRequired(required: boolean) {
+  const others = team.value!.members.length - protectedCount.value
+  if (!await confirm(required
+    ? { title: t('team.policy.confirmTitle'), text: others ? t('team.policy.confirmText', { n: others }, others) : t('team.policy.confirmAll'), label: t('team.policy.require') }
+    : { title: t('team.policy.stopTitle'), text: t('team.policy.stopText'), label: t('team.policy.stop'), danger: true })) return
+  await during(async () => {
+    show(await api('/team/two-factor', { method: 'PUT', body: { required } }))
+    toast(t(required ? 'team.policy.on' : 'team.policy.off'), 'success')
+  })
+}
+
+async function resetTwoFactor() {
+  const { id, name } = editing.value
+  if (!await confirm({ title: t('team.second.resetTitle'), text: t('team.second.resetText', { name }), label: t('team.second.reset'), danger: true })) return
+  await during(async () => {
+    show(await api(`/team/members/${id}/two-factor`, { method: 'DELETE' }))
+    editing.value = null
+    toast(t('team.second.resetDone', { name }), 'success')
+  })
+}
+
 function open(member?: Member) {
   editing.value = member
-    ? { id: member.id, name: member.name, email: member.email, role: member.role, all: member.businesses === null, businesses: [...member.businesses ?? []], state: member.state }
-    : { id: '', name: '', email: '', role: 'contributor', all: businesses.value.length < 2, businesses: [], state: '' }
+    ? { id: member.id, name: member.name, email: member.email, role: member.role, all: member.businesses === null, businesses: [...member.businesses ?? []], state: member.state, twoFactor: member.twoFactor }
+    : { id: '', name: '', email: '', role: 'contributor', all: businesses.value.length < 2, businesses: [], state: '', twoFactor: false }
 }
 
 const payload = () => {
@@ -149,12 +173,27 @@ useLive(['team.'], load)
               <p class="truncate text-sm font-medium"><bdi>{{ member.name }}</bdi> <span v-if="member.id === me.id" class="muted font-normal">({{ t('app.you') }})</span></p>
               <p class="muted truncate text-xs"><bdi dir="ltr">{{ member.email }}</bdi> · <bdi>{{ scopeOf(member) }}</bdi></p>
             </div>
+            <ShieldCheck v-if="member.twoFactor" class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" role="img" :aria-label="t('team.second.memberOn')" :title="t('team.second.memberOn')" />
             <span class="badge">{{ member.owner ? t('team.owner') : t(`team.roles.${member.role}.name`) }}</span>
             <StatusBadge v-if="member.state !== 'active'" :label="t(`team.states.${member.state}`)" :tone="STATE_TONES[member.state]" />
             <span v-else class="muted text-xs">{{ t('team.seen', { when: timeAgo(new Date(member.seenAt).toISOString()) }) }}</span>
             <button v-if="!member.owner && member.id !== me.id" class="btn btn-ghost btn-icon" :aria-label="t('team.edit', { name: member.name })" :title="t('actions.edit')" @click="open(member)"><Pencil class="size-4" /></button>
           </li>
         </ul>
+      </section>
+
+      <section class="card p-5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="flex items-center gap-2 text-sm font-semibold"><ShieldCheck class="size-4 text-brand-500" /> {{ t('team.policy.title') }}</h2>
+          <StatusBadge :label="t(team.required ? 'team.policy.required' : 'team.policy.optional')" :tone="team.required ? 'green' : 'gray'" />
+        </div>
+        <p class="muted mt-1 text-sm">{{ t('team.policy.text') }}</p>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm">{{ t('team.policy.count', { n: protectedCount, total: team.members.length }, protectedCount) }}</p>
+          <button v-if="team.required" class="btn" :disabled="busy" @click="setRequired(false)">{{ t('team.policy.stop') }}</button>
+          <button v-else-if="selfProtected" class="btn btn-primary" :disabled="busy" @click="setRequired(true)">{{ t('team.policy.require') }}</button>
+          <NuxtLink v-else to="/settings?tab=account" class="btn">{{ t('team.policy.ownFirst') }}</NuxtLink>
+        </div>
       </section>
 
       <section class="card p-5">
@@ -217,6 +256,7 @@ useLive(['team.'], load)
         </fieldset>
         <div v-if="editing.id" class="flex flex-wrap gap-2 border-t pt-4" style="border-color: var(--border)">
           <button type="button" class="btn" :disabled="busy" @click="invite"><KeyRound class="size-4" /> {{ t(editing.state === 'active' ? 'team.resetPassword' : 'team.newLink') }}</button>
+          <button v-if="editing.twoFactor" type="button" class="btn" :disabled="busy" @click="resetTwoFactor"><ShieldOff class="size-4" /> {{ t('team.second.reset') }}</button>
           <button type="button" class="btn btn-ghost text-red-500" :disabled="busy" @click="remove"><Trash2 class="size-4" /> {{ t('team.remove') }}</button>
         </div>
       </form>

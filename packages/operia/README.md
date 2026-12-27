@@ -61,10 +61,10 @@ Tout reste sur votre machine, dans le workspace :
 |---|---|
 | `data/operia.db` | Base SQLite par défaut : business, agents, tâches, journal |
 | `data/database.json` | Adresse de la base PostgreSQL ou MySQL / MariaDB, si vous en utilisez une (chiffrée) |
-| `data/.secret` | Clé de chiffrement des clés API — à sauvegarder avec la base |
+| `data/.secret` | Clé de chiffrement des clés API et de la double authentification — à sauvegarder avec la base |
 | `data/access.json` | Empreintes des navigateurs reconnus. Supprimez-le pour tous les déconnecter et changer le jeton MCP |
 | `data/reviews.json` | Adresse publique des liens de relecture envoyés aux clients |
-| `data/team.json` | Mode équipe seulement : comptes, rôles et business accessibles. Les mots de passe n’y figurent que sous forme d’empreintes |
+| `data/team.json` | Mode équipe seulement : comptes, rôles et business accessibles. Mots de passe et codes de secours n’y figurent que sous forme d’empreintes ; les clés de double authentification y sont chiffrées |
 | `data/backups/` | Copies de la base SQLite faites avant chaque migration (les cinq dernières) |
 | `businesses/<code>/memory/*.md` | La mémoire métier, en Markdown |
 | `businesses/<code>/outputs/` | Les livrables des agents |

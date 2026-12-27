@@ -54,13 +54,27 @@ operia.myagency.lan {
 
 With `tls internal`, Caddy makes its own certificate: install its authority on each computer, or use a certificate from the company. With another web server, pass on the original name (`Host`) and turn buffering off, otherwise the interface no longer updates live.
 
-Operia refuses any address you have not saved, any connection without HTTPS from another computer, and any remote access while team mode is off. We advise against opening it to the internet: there is no two-factor authentication yet. For your clients, use the client address, which only opens one page.
+Operia refuses any address you have not saved, any connection without HTTPS from another computer, and any remote access while team mode is off. Prefer the company network or its VPN. If Operia has to be reachable from the internet, first require two-factor authentication from the whole team and install updates without delay. For your clients, use the client address, which only opens one page.
+
+## Two-factor authentication
+
+On top of the password, the person enters a 6-digit code shown by an app on their phone: Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden… A stolen password is no longer enough to get in. Operia works out these codes on the spot: no outside service, no text message.
+
+1. Open *Settings › My account › Two-factor authentication* and click *Turn on*.
+2. Scan the QR code with the app, then enter the code it shows.
+3. Keep the **10 recovery codes** somewhere other than this phone. They are shown only once; each one works once in place of the phone.
+
+**Requiring it from everyone.** An administrator who already uses two-factor authentication can make it mandatory in *Settings › Team*. People who do not have it are signed out at once and set it up the next time they sign in; their external assistant stops until then.
+
+**New phone.** *Change phone*, in *My account*, asks for the password and a code, from the app or a recovery one.
+
+**Phone and codes lost.** An administrator opens the person's entry and clicks *Reset two-factor authentication*, after checking by voice that the request really comes from them. A link to change password is not enough: the code is still asked for.
 
 ## Passwords and departures
 
 - **Forgotten password**: an administrator opens the person's entry and creates a *link to change password*.
-- **The owner forgot theirs**: on the computer where Operia is installed, `operia open` signs them in without a password.
-- **Too many attempts**: after 5 errors, you wait 30 seconds, then longer and longer, up to 15 minutes.
+- **The owner forgot theirs, or lost their phone**: on the computer where Operia is installed, `operia open` signs them in without a password or a code. For the next 15 minutes, *My account* lets them choose a new password or a new phone without giving the old ones.
+- **Too many attempts**: after 5 errors, you wait 30 seconds, then longer and longer, up to 15 minutes. Codes are counted separately, with the same rule.
 - **Departure**: *Remove from the team* signs the person out at once and cuts off the assistant they had connected.
 - **Change of role or business**: it applies immediately, without signing in again.
 

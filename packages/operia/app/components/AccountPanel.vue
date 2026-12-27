@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Check, KeyRound, LogOut } from 'lucide-vue-next'
+import type { Security } from './TwoFactorCard.vue'
 
-// Mon compte (mode équipe) : nom, mot de passe, assistant et navigateurs de la personne connectée.
+// Mon compte (mode équipe) : nom, mot de passe, double authentification, assistant et
+// navigateurs de la personne connectée.
 const { api, toast, refresh, signOut } = useApp()
 const { me } = usePerson()
 const { t } = useI18n()
@@ -10,6 +12,11 @@ const name = ref(me.value.name)
 const password = ref({ current: '', next: '' })
 const busy = ref(false)
 const browsers = ref(0)
+const security = ref<Security | null>(null)
+/** Juste après « operia open », l'ancien mot de passe n'est pas demandé : il est peut-être oublié. */
+const trusted = computed(() => Boolean(security.value?.trusted))
+
+const load = async () => { security.value = await api('/me/two-factor') }
 
 async function during(work: () => Promise<void>) {
   busy.value = true
@@ -29,11 +36,17 @@ const saveName = () => during(async () => {
 })
 
 const savePassword = () => during(async () => {
-  await api('/me/password', { method: 'POST', body: { current: password.value.current, password: password.value.next } })
+  await api('/me/password', { method: 'POST', body: { current: password.value.current, password: password.value.next } }).catch(async (error) => {
+    await load()
+    throw error
+  })
   password.value = { current: '', next: '' }
   browsers.value++
   toast(t('team.account.passwordChanged'), 'success')
 })
+
+onMounted(load)
+watch(() => security.value?.active, () => { browsers.value++ })
 </script>
 
 <template>
@@ -55,17 +68,18 @@ const savePassword = () => during(async () => {
 
     <section class="card p-5">
       <h2 class="flex items-center gap-2 text-sm font-semibold"><KeyRound class="size-4 text-brand-500" /> {{ t('team.account.password') }}</h2>
-      <p class="muted mt-1 text-sm">{{ t('team.account.passwordText') }}</p>
+      <p class="muted mt-1 text-sm">{{ t('team.account.passwordText') }}<template v-if="trusted">{{ ` ${t('team.second.trusted')}` }}</template></p>
       <form class="mt-3" @submit.prevent="savePassword">
         <input class="hidden" type="email" autocomplete="username" :value="me.email" readonly tabindex="-1" aria-hidden="true">
         <div class="grid gap-3 sm:grid-cols-2">
-          <PasswordField id="account-current" v-model="password.current" :label="t('team.account.current')" />
+          <PasswordField v-if="!trusted" id="account-current" v-model="password.current" :label="t('team.account.current')" />
           <PasswordField id="account-next" v-model="password.next" fresh :label="t('team.account.next')" />
         </div>
-        <div class="mt-3 flex justify-end"><button class="btn btn-primary" :disabled="busy || !password.current || password.next.length < 12">{{ t('team.account.change') }}</button></div>
+        <div class="mt-3 flex justify-end"><button class="btn btn-primary" :disabled="busy || !(trusted || password.current) || password.next.length < 12">{{ t('team.account.change') }}</button></div>
       </form>
     </section>
 
+    <TwoFactorCard v-if="security" v-model="security" />
     <McpCommand />
     <AccessPanel :key="browsers" />
   </div>

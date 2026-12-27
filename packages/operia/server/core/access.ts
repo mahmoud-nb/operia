@@ -5,7 +5,7 @@ import { masterKey } from './crypto'
 import { jsonFile } from './json-file'
 import { homeDir } from './paths'
 import { SOLO, type Person } from './person'
-import { activeMembers, findMember, ownerId, personOfMember, renewMemberToken, teamActive } from './team'
+import { activeMembers, findMember, mustEnrol, ownerId, personOfMember, renewMemberToken, teamActive } from './team'
 
 // Qui appelle Operia. Deux droits distincts :
 //   - un navigateur reconnu (cookie) agit au nom d'une personne, dans la limite de son rôle ;
@@ -14,7 +14,8 @@ import { activeMembers, findMember, ownerId, personOfMember, renewMemberToken, t
 // En solo, un navigateur est reconnu par un lien à usage unique, ouvert par « operia start »
 // ou « operia open » (voir bin/access.mjs) ; il n'y a pas de compte. En mode équipe (voir
 // team.ts), chacun se connecte avec son compte, et ce lien reste l'accès du propriétaire
-// depuis l'ordinateur où Operia est installé, même s'il a perdu son mot de passe.
+// depuis l'ordinateur où Operia est installé, même s'il a perdu son mot de passe ou son
+// téléphone : qui peut lancer cette commande peut déjà lire toutes les données.
 //
 // Tout vit dans un fichier du workspace, et non dans la base : l'accès reste vérifié même
 // si la base est injoignable. Ce fichier ne contient que des empreintes ; il est
@@ -25,9 +26,11 @@ const DAY = 86_400_000
 const ttl = () => (teamActive() ? 30 : 180) * DAY
 const MAX_SESSIONS = 30
 const MAX_PER_MEMBER = 10
+/** Durée pendant laquelle un navigateur ouvert depuis cet ordinateur peut refaire ses accès sans les anciens. */
+const TRUST_TTL = 15 * 60_000
 
-/** `user` : compte connecté ; absent en solo. */
-interface Session { hash: string, openedAt: number, seenAt: number, user?: string }
+/** `user` : compte connecté ; absent en solo. `local` : ouverte par le lien de cet ordinateur. */
+interface Session { hash: string, openedAt: number, seenAt: number, user?: string, local?: boolean }
 interface Access { mcp: string, sessions: Session[] }
 
 const startedAt = Date.now()
@@ -65,10 +68,15 @@ function giveCookie(event: H3Event, token: string, maxAge = ttl() / 1000): void 
   setCookie(event, cookieName(), token, { httpOnly: true, sameSite: 'strict', path: '/', maxAge, secure })
 }
 
-/** Une session vaut pour le mode où elle a été ouverte : sans compte en solo, avec un compte présent en équipe. */
+/**
+ * Une session vaut pour le mode où elle a été ouverte : sans compte en solo, avec un compte présent
+ * en équipe. Si la double authentification devient obligatoire, qui ne l'a pas se reconnecte.
+ */
 function valid(session: Session): boolean {
   if (Date.now() - session.seenAt > ttl()) return false
-  return teamActive() ? Boolean(session.user && findMember(session.user)) : !session.user
+  if (!teamActive()) return !session.user
+  const member = session.user ? findMember(session.user) : null
+  return Boolean(member && (session.local || !mustEnrol(member)))
 }
 
 /** Session du navigateur qui appelle, ou null. Elle se prolonge à l'usage, une fois par jour. */
@@ -95,15 +103,19 @@ export function personOf(event: H3Event): Person | null {
   return session.user ? personOfMember(findMember(session.user)!) : SOLO
 }
 
+const isLocalSession = (event: H3Event): boolean => Boolean(sessionOf(event)?.local)
+/** Navigateur que « operia open » vient d'ouvrir : l'accès à l'ordinateur remplace mot de passe et code. */
+export const isTrusted = (event: H3Event): boolean => isLocalSession(event) && Date.now() - sessionOf(event)!.openedAt < TRUST_TTL
+
 /** Ouvre une session pour ce navigateur ; la sienne, s'il en avait une, est remplacée. */
-export function startSession(event: H3Event, user?: string): void {
+export function startSession(event: H3Event, user?: string, local = false): void {
   const now = Date.now()
   const token = crypto.randomBytes(32).toString('base64url')
   const access = load()
   const previous = getCookie(event, cookieName())
   const others = access.sessions.filter(item => valid(item) && item.hash !== digest(previous ?? '')).sort((a, b) => b.seenAt - a.seenAt)
   const own = others.filter(item => item.user === user).slice(0, (user ? MAX_PER_MEMBER : MAX_SESSIONS) - 1)
-  save({ ...access, sessions: [{ hash: digest(token), openedAt: now, seenAt: now, ...(user ? { user } : {}) }, ...own, ...others.filter(item => item.user !== user)] })
+  save({ ...access, sessions: [{ hash: digest(token), openedAt: now, seenAt: now, ...(user ? { user } : {}), ...(local ? { local } : {}) }, ...own, ...others.filter(item => item.user !== user)] })
   giveCookie(event, token)
 }
 
@@ -115,8 +127,7 @@ export function openSession(event: H3Event, code: unknown): boolean {
   // Un code d'avant le démarrage a pu servir : le serveur ne s'en souvient plus, il le refuse.
   if (at === null || at < startedAt || at > now + 60_000 || now - at > LAUNCH_TTL || used.has(String(code))) return false
   used.set(String(code), at + LAUNCH_TTL)
-  const person = personOf(event)
-  if (!person?.owner) startSession(event, teamActive() ? ownerId() : undefined)
+  if (!personOf(event)?.owner || (teamActive() && !isTrusted(event))) startSession(event, teamActive() ? ownerId() : undefined, true)
   return true
 }
 
@@ -126,6 +137,13 @@ export function endSession(event: H3Event): void {
   const access = load()
   save({ ...access, sessions: access.sessions.filter(item => item.hash !== hash) })
   giveCookie(event, '', 0)
+}
+
+/** Rouvre la session de cette personne ici, et ferme toutes ses autres. */
+export function renewSession(event: H3Event, user: string): void {
+  const local = isLocalSession(event)
+  closeSessionsOf(user)
+  startSession(event, user, local)
 }
 
 /** Ferme toutes les sessions d'un compte. */
