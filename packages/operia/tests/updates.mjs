@@ -6,12 +6,13 @@
 //   NPM_CONFIG_CACHE=<dossier temporaire> (le faux paquet ne va pas dans le cache npm habituel)
 // et WORKSPACE=<même dossier> pour ce script.
 import './session.mjs'
-import { execSync } from 'node:child_process'
+import { exec } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { promisify } from 'node:util'
 
 const BASE = process.env.BASE || 'http://127.0.0.1:4830/api'
 const WORKSPACE = process.env.WORKSPACE
@@ -38,7 +39,9 @@ fs.writeFileSync(path.join(WORKSPACE, 'package.json'), `${JSON.stringify({ name:
 const pkgDir = fs.mkdtempSync(path.join(os.tmpdir(), 'operia-fake-'))
 fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ name: 'operia', version: FAKE, description: 'faux paquet de test' }))
 fs.writeFileSync(path.join(pkgDir, 'index.js'), 'module.exports = {}\n')
-const tgzName = execSync('npm pack --silent', { cwd: pkgDir, encoding: 'utf8' }).trim().split('\n').at(-1)
+// Sans bloquer : npm peut prendre plusieurs secondes, et une connexion que le serveur ferme
+// entre-temps doit être vue comme fermée avant la requête suivante.
+const tgzName = (await promisify(exec)('npm pack --silent', { cwd: pkgDir })).stdout.trim().split('\n').at(-1)
 const tarball = fs.readFileSync(path.join(pkgDir, tgzName))
 const integrity = `sha512-${crypto.createHash('sha512').update(tarball).digest('base64')}`
 const shasum = crypto.createHash('sha1').update(tarball).digest('hex')
