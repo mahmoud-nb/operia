@@ -20,3 +20,6 @@ packages/operia/server/generated
 
 # Essais avec des utilisateurs : installations et notes, jamais versionnées
 packages/operia/.user-tests
+
+# Mentions des paquets tiers, écrites par le build
+packages/operia/THIRD-PARTY-NOTICES.txt

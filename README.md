@@ -151,7 +151,7 @@ La commande met les trois `package.json` à jour, enregistre et crée le tag, sa
 
 **Avant la première version :**
 
-1. Joindre à `packages/operia` les mentions de licence des paquets tiers que le build embarque.
+1. Relire les mentions des paquets tiers. `pnpm build` les écrit dans `packages/operia/THIRD-PARTY-NOTICES.txt`, joint au paquet npm : nom, version, licence, dépôt et texte de licence de chaque paquet embarqué. Si le build annonce un texte introuvable, l'ajouter dans `packages/operia/scripts/licences/` ; sans lui, ou sans le fichier, le workflow refuse de publier.
 2. Pousser le tag `v0.1.0`. Le workflow construit et essaie les paquets, puis s'arrête : npm n'accepte de reconnaître un workflow que pour un paquet qui existe déjà.
 3. Télécharger les deux fichiers construits et les publier à la main :
 

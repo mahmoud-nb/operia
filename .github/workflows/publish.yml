@@ -46,6 +46,10 @@ jobs:
             (cd "$dir" && npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/paquets")
           done
           ls -l "$RUNNER_TEMP/paquets"
+      - name: Mentions des paquets tiers, présentes et complètes
+        run: |
+          tar -xzOf "$RUNNER_TEMP"/paquets/operia-*.tgz package/THIRD-PARTY-NOTICES.txt > "$RUNNER_TEMP/mentions.txt" || { echo "::error::THIRD-PARTY-NOTICES.txt manque dans le paquet operia."; exit 1; }
+          if grep -A 20 "LICENCE TEXT NOT FOUND /" "$RUNNER_TEMP/mentions.txt"; then echo "::error::Texte de licence introuvable pour au moins un paquet embarqué."; exit 1; fi
       - name: Essai du paquet, installé comme chez un utilisateur
         run: node scripts/try-package.mjs "$RUNNER_TEMP"/paquets/operia-*.tgz
       - uses: actions/upload-artifact@v7

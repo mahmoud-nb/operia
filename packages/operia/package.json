@@ -29,7 +29,8 @@
   "files": [
     "bin",
     ".output",
-    "README.md"
+    "README.md",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "engines": {
     "node": ">=22.16"
@@ -37,7 +38,7 @@
   "scripts": {
     "dev": "nuxt dev --port 4747 --host 127.0.0.1",
     "generate": "node scripts/generate.mjs",
-    "build": "pnpm generate && nuxt build",
+    "build": "pnpm generate && nuxt build && node scripts/third-party-notices.mjs",
     "start": "node bin/operia.mjs start",
     "open": "node bin/operia.mjs open --dir .operia",
     "prepack": "pnpm build",
