@@ -2,6 +2,7 @@
 import Icon from './Icon.astro'
 import Logo from './Logo.astro'
 import { docHref } from '~/lib/docs'
+import { REPO_URL } from '~/lib/repo'
 import { LANGS, LANG_NAMES, langOf, pick, routes, type Text } from '~/i18n'
 interface Props { home?: boolean, paths: Text }
 const { home = false, paths } = Astro.props
@@ -10,12 +11,12 @@ const other = lang === 'fr' ? 'en' : 'fr'
 const t = pick(lang, {
   fr: {
     brand: 'Operia, accueil', nav: 'Navigation principale', mobile: 'Menu mobile', menu: 'Menu', open: 'Ouvrir le menu', close: 'Fermer le menu',
-    search: 'Rechercher dans la documentation', searchKey: 'Rechercher (Ctrl K)', theme: 'Changer de thème', install: 'Installer', installFull: 'Installer Operia', language: 'Langue', switch: 'Read this page in English',
+    search: 'Rechercher dans la documentation', searchKey: 'Rechercher (Ctrl K)', theme: 'Changer de thème', source: 'Code source sur GitHub', install: 'Installer', installFull: 'Installer Operia', language: 'Langue', switch: 'Read this page in English',
     mission: 'Une mission', approvals: 'Vos validations', agents: 'Les agents', data: 'Vos données', pricing: 'Tarifs', docs: 'Documentation',
   },
   en: {
     brand: 'Operia, home', nav: 'Main navigation', mobile: 'Mobile menu', menu: 'Menu', open: 'Open the menu', close: 'Close the menu',
-    search: 'Search the documentation', searchKey: 'Search (Ctrl K)', theme: 'Change theme', install: 'Install', installFull: 'Install Operia', language: 'Language', switch: 'Lire cette page en français',
+    search: 'Search the documentation', searchKey: 'Search (Ctrl K)', theme: 'Change theme', source: 'Source code on GitHub', install: 'Install', installFull: 'Install Operia', language: 'Language', switch: 'Lire cette page en français',
     mission: 'A mission', approvals: 'Your approvals', agents: 'The agents', data: 'Your data', pricing: 'Pricing', docs: 'Documentation',
   },
 })
@@ -23,7 +24,7 @@ const top = routes.home[lang]
 const links = [
   { href: `${top}#mission`, label: t.mission },
   { href: `${top}#${pick(lang, { fr: 'validation', en: 'approvals' })}`, label: t.approvals },
-  { href: `${top}#${pick(lang, { fr: 'equipe', en: 'agents' })}`, label: t.agents },
+  { href: `${top}#${pick(lang, { fr: 'equipe', en: 'agents' })}`, label: t.agents, narrow: true },
   { href: `${top}#${pick(lang, { fr: 'donnees', en: 'data' })}`, label: t.data, extra: true },
   { href: routes.pricing[lang], label: t.pricing },
   { href: routes.docs[lang], label: t.docs },
@@ -35,12 +36,13 @@ const install = docHref(lang, 'install')
   <div class="inner">
     <a class="brand" href={top} aria-label={t.brand}><Logo /><span>operia</span></a>
     <nav aria-label={t.nav}>
-      {links.map(link => <a class:list={{ extra: link.extra }} href={link.href} aria-current={here(link.href)}>{link.label}</a>)}
+      {links.map(link => <a class:list={{ extra: link.extra, narrow: link.narrow }} href={link.href} aria-current={here(link.href)}>{link.label}</a>)}
     </nav>
     <div class="actions">
       <a class="lang" href={paths[other]} hreflang={other} lang={other} aria-label={t.switch} title={LANG_NAMES[other]}>{other.toUpperCase()}</a>
       <button class="icon-btn" type="button" data-search-open aria-label={t.search} title={t.searchKey}><Icon name="search" /></button>
       <button class="icon-btn theme" type="button" data-theme-toggle aria-label={t.theme}><Icon name="sun" /><Icon name="moon" /></button>
+      <a class="icon-btn github" href={REPO_URL} aria-label={t.source} title={t.source}><Icon name="github" /></a>
       <a class="btn is-small install" href={install}>{t.install}</a>
       <button class="icon-btn burger" type="button" popovertarget="menu" aria-label={t.open}><Icon name="menu" size={24} /></button>
     </div>
@@ -58,6 +60,7 @@ const install = docHref(lang, 'install')
   <p class="langs" role="group" aria-label={t.language}>
     {LANGS.map(l => <a href={paths[l]} hreflang={l} lang={l} aria-current={l === lang ? 'true' : undefined}>{LANG_NAMES[l]}</a>)}
   </p>
+  <a class="source" href={REPO_URL}><Icon name="github" /> {t.source}</a>
   <a class="btn is-you" href={install}>{t.installFull}</a>
 </div>
 
@@ -183,6 +186,23 @@ const install = docHref(lang, 'install')
     background: var(--surface-2);
     color: var(--text-strong);
   }
+  /* Sur un petit écran, le lien est dans le menu. */
+  .github {
+    display: none;
+  }
+  .source {
+    display: inline-flex;
+    align-items: center;
+    align-self: start;
+    gap: 10px;
+    min-height: 44px;
+    margin-bottom: 14px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .source:hover {
+    color: var(--text-strong);
+  }
   .install {
     display: none;
     margin-left: 10px;
@@ -244,6 +264,11 @@ const install = docHref(lang, 'install')
       display: inline-grid;
     }
   }
+  @media (min-width: 480px) {
+    .github {
+      display: inline-grid;
+    }
+  }
   @media (min-width: 960px) {
     .topbar nav {
       display: flex;
@@ -258,12 +283,18 @@ const install = docHref(lang, 'install')
       display: none;
     }
   }
-  @media (min-width: 960px) and (max-width: 1219px) {
+  @media (min-width: 960px) and (max-width: 1279px) {
     .topbar nav .extra {
       display: none;
     }
   }
-  @media (min-width: 960px) and (max-width: 1119px) {
+  /* Barre serrée : cette partie de l'accueil reste accessible en faisant défiler. */
+  @media (min-width: 960px) and (max-width: 1059px) {
+    .topbar nav .narrow {
+      display: none;
+    }
+  }
+  @media (min-width: 960px) and (max-width: 1179px) {
     .inner {
       gap: 10px;
     }

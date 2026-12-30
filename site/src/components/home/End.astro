@@ -3,18 +3,19 @@ import Icon from '../Icon.astro'
 import CopyCommand from '../CopyCommand.astro'
 import { docGroups, docHref } from '~/lib/docs'
 import { LICENSE_URL } from '~/lib/offres'
+import { REPO_URL } from '~/lib/repo'
 import { langOf, pick, routes } from '~/i18n'
 const lang = langOf(Astro.url)
 const t = pick(lang, {
   fr: {
     id: 'commencer', title: 'Essayez-le sur votre activité, sans clé ni carte bancaire.',
     text: 'Node.js 22.16 ou plus récent suffit. Sans clé API, Operia passe en simulation : les agents travaillent d’après votre description, et vous faites avancer le temps pour voir un marché fictif réagir.',
-    more: 'Lire le guide d’installation', pricing: 'Tarifs', docs: 'Toute la documentation', license: 'Licence', other: 'This site in English',
+    more: 'Lire le guide d’installation', pricing: 'Tarifs', docs: 'Toute la documentation', source: 'Code source', license: 'Licence', other: 'This site in English',
   },
   en: {
     id: 'start', title: 'Try it on your own business, with no key and no card.',
     text: 'All you need is Node.js 22.16 or later. Without an API key, Operia runs in simulation: the agents work from your description, and you move time forward to watch a fictional market react.',
-    more: 'Read the installation guide', pricing: 'Pricing', docs: 'All the documentation', license: 'Licence', other: 'Ce site en français',
+    more: 'Read the installation guide', pricing: 'Pricing', docs: 'All the documentation', source: 'Source code', license: 'Licence', other: 'Ce site en français',
   },
 })
 const other = lang === 'fr' ? 'en' : 'fr'
@@ -41,6 +42,7 @@ const other = lang === 'fr' ? 'en' : 'fr'
       <ul class="links">
         <li><a href={routes.pricing[lang]}>{t.pricing}</a></li>
         <li><a href={routes.docs[lang]}>{t.docs}</a></li>
+        <li><a href={REPO_URL}>{t.source}</a></li>
         <li><a href={LICENSE_URL}>{t.license}</a></li>
         <li><a href={routes.home[other]} hreflang={other} lang={other}>{t.other}</a></li>
       </ul>

@@ -1,4 +1,5 @@
 import type { Lang, Text } from '~/i18n'
+import { REPO_URL } from './repo'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // OFFRES ET PRIX : le seul endroit à modifier.
@@ -16,7 +17,7 @@ export const PERIODS: Record<'month' | 'year', Text> = {
 }
 
 /** Texte de la licence : les conditions gratuites y sont fixées, à garder d'accord avec les offres. */
-export const LICENSE_URL = 'https://github.com/mahmoud-nb/operia/blob/main/LICENSE'
+export const LICENSE_URL = `${REPO_URL}/blob/main/LICENSE`
 
 export type OfferId = 'community' | 'pro' | 'agency'
 export interface Offer { id: OfferId, name: Text, audience: Text, businesses: number, users: number, month: number, year: number, buy: string }
