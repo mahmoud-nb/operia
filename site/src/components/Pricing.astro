@@ -6,7 +6,7 @@ import Offers from './Offers.astro'
 import Stage from './Stage.astro'
 import End from './home/End.astro'
 import { docHref } from '~/lib/docs'
-import { FEATURES, includes, OFFERS, price } from '~/lib/offres'
+import { FEATURES, includes, LICENSE_URL, OFFERS, price } from '~/lib/offres'
 import { langOf, pick, routes } from '~/i18n'
 const lang = langOf(Astro.url)
 const doc = (id: string) => docHref(lang, id)
@@ -22,6 +22,7 @@ const t = pick(lang, {
       { q: 'Qu’est-ce qu’un business actif ?', a: 'Une entreprise suivie dans Operia : la vôtre, ou celle d’un client. Chacune a sa mémoire, ses agents, ses prospects et ses résultats, séparés des autres.' },
       { q: 'Où sont rangées les données ?', a: `Chez vous, quelle que soit l’offre : sur votre ordinateur, ou sur le serveur de votre équipe. Tout tient dans un dossier que vous pouvez copier. Voir <a href="${doc('data')}">Vos données</a>.` },
       { q: 'Que faut-il prévoir pour l’offre Agence ?', a: `Une machine qui reste allumée, sur votre réseau. Pour faire relire vos clients, elle doit aussi avoir une adresse qu’ils peuvent ouvrir. Les guides <a href="${doc('team')}">Travailler en équipe</a> et <a href="${doc('review')}">Faire relire par un client</a> détaillent l’installation.` },
+      { q: 'Quelle est la licence d’Operia ?', a: `Le code source est public, sous <a href="${LICENSE_URL}">Business Source License 1.1</a>. L’usage est gratuit pour une personne qui gère une seule entreprise, la sienne. Il faut une licence commerciale pour gérer des clients ou plusieurs entreprises, ou pour travailler à plusieurs. Chaque version passe sous licence Apache 2.0 trois ans après sa publication.` },
     ],
   },
   en: {
@@ -35,6 +36,7 @@ const t = pick(lang, {
       { q: 'What is an active business?', a: 'A company you follow in Operia: your own, or a client’s. Each has its own memory, agents, prospects and results, kept apart from the others.' },
       { q: 'Where is the data kept?', a: `With you, whatever the plan: on your computer, or on your team’s server. It all fits in one folder that you can copy. See <a href="${doc('data')}">Your data</a>.` },
       { q: 'What does the Agency plan require?', a: `A machine that stays on, on your network. For your clients to review content, it also needs an address they can open. The guides <a href="${doc('team')}">Work as a team</a> and <a href="${doc('review')}">Have a client review content</a> cover the set-up.` },
+      { q: 'What licence does Operia use?', a: `The source code is public, under the <a href="${LICENSE_URL}">Business Source License 1.1</a>. It is free for one person running a single business, their own. A commercial licence is needed to run clients or several businesses, or to work with other people. Each version moves to the Apache 2.0 licence three years after its release.` },
     ],
   },
 })

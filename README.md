@@ -151,7 +151,7 @@ La commande met les trois `package.json` à jour, enregistre et crée le tag, sa
 
 **Avant la première version :**
 
-1. Choisir la licence : champ `license` et fichier `LICENSE` dans `packages/operia` et `packages/create-operia`. Tant qu'il vaut `UNLICENSED`, la publication est refusée.
+1. Joindre à `packages/operia` les mentions de licence des paquets tiers que le build embarque.
 2. Pousser le tag `v0.1.0`. Le workflow construit et essaie les paquets, puis s'arrête : npm n'accepte de reconnaître un workflow que pour un paquet qui existe déjà.
 3. Télécharger les deux fichiers construits et les publier à la main :
 
@@ -171,3 +171,14 @@ Chaque envoi sur `main` vérifie et construit `site/`, puis le met en ligne sur 
 ## Renommer le produit
 
 Le nom est centralisé : `BRAND` dans `packages/operia/server/core/paths.ts`, le champ `name` et la clé `bin` des deux `package.json`, et le nom du fichier `bin/operia.mjs`.
+
+## Licence
+
+Le code source d'Operia est public, sous [Business Source License 1.1](LICENSE) (`BUSL-1.1`). Ce n'est pas une licence open source. En résumé :
+
+- lire, modifier, redistribuer et essayer Operia est libre, simulation comprise ;
+- l'utiliser pour de vrai est **gratuit pour une personne qui gère une seule entreprise, la sienne** ;
+- il faut une licence commerciale pour gérer des clients ou plusieurs entreprises, travailler à plusieurs, proposer Operia comme service hébergé, ou utiliser une fonction que la documentation réserve à une clé de licence (aucune aujourd'hui) ;
+- chaque version passe sous licence Apache 2.0 trois ans après sa publication.
+
+Ce résumé n'a pas de valeur juridique : seul le fichier [LICENSE](LICENSE) fait foi. Licences commerciales : licensing@surgeup.org.

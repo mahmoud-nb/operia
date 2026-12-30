@@ -84,3 +84,14 @@ MongoDB n'est pas pris en charge (Prisma 7 ne le propose pas).
 ## Mises à jour
 
 Operia vérifie chaque jour si une nouvelle version est publiée sur npm et le signale dans l'interface. Dans un workspace créé par `npx create-operia`, *Réglages › Espace de travail* l'installe et redémarre Operia en deux clics ; sinon, la commande à lancer est indiquée. En ligne de commande : `operia update`. Avant de migrer une base SQLite, une copie est faite dans `data/backups` ; les nouveautés de la version s'affichent après la mise à jour, avec la possibilité de revenir à la précédente. `OPERIA_UPDATE_CHECK=0` désactive la vérification automatique.
+
+## Licence
+
+Le code source d'Operia est public, sous [Business Source License 1.1](LICENSE) (`BUSL-1.1`). Ce n'est pas une licence open source. En résumé :
+
+- lire, modifier, redistribuer et essayer Operia est libre, simulation comprise ;
+- l'utiliser pour de vrai est **gratuit pour une personne qui gère une seule entreprise, la sienne** ;
+- il faut une licence commerciale pour gérer des clients ou plusieurs entreprises, travailler à plusieurs, proposer Operia comme service hébergé, ou utiliser une fonction que la documentation réserve à une clé de licence (aucune aujourd'hui) ;
+- chaque version passe sous licence Apache 2.0 trois ans après sa publication.
+
+Ce résumé n'a pas de valeur juridique : seul le fichier [LICENSE](LICENSE) fait foi. Licences commerciales : licensing@surgeup.org.

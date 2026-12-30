@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Operia — le système d'exploitation de votre business, piloté par un orchestrateur et des agents IA spécialisés.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "BUSL-1.1",
   "homepage": "https://github.com/mahmoud-nb/operia#readme",
   "bugs": "https://github.com/mahmoud-nb/operia/issues",
   "repository": {

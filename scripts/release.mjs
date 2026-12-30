@@ -15,6 +15,7 @@ const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$/
 
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'))
+const text = file => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 const name = file => path.relative(root, file).replaceAll('\\', '/')
 
 function stop(problems) {
@@ -28,7 +29,9 @@ function licenceProblems() {
   return PACKAGES.flatMap((dir) => {
     const { license } = read(path.join(root, dir, 'package.json'))
     if (!license || license === 'UNLICENSED') return [`${dir} : licence « ${license ?? 'absente'} ». Publié ainsi, personne n'aurait le droit de l'utiliser.`]
-    return fs.existsSync(path.join(root, dir, 'LICENSE')) ? [] : [`${dir} : fichier LICENSE absent.`]
+    const file = path.join(root, dir, 'LICENSE')
+    if (!fs.existsSync(file)) return [`${dir} : fichier LICENSE absent.`]
+    return text(file) === text(path.join(root, 'LICENSE')) ? [] : [`${dir} : LICENSE diffère de celui de la racine.`]
   })
 }
 
