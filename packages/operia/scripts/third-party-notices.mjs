@@ -99,14 +99,14 @@ function listFiles(dir, skip = () => false) {
   })
 }
 
-/** Paquets copiés tels quels, y compris les versions multiples (.nitro) et les dossiers imbriqués. */
+/** Paquets copiés tels quels, y compris une autre version rangée dans le dossier d'un paquet. */
 function separatePackages(folder, seen = new Set()) {
   if (!fs.existsSync(folder) || seen.has(fs.realpathSync(folder))) return
   seen.add(fs.realpathSync(folder))
   for (const name of fs.readdirSync(folder)) {
     const dir = path.join(folder, name)
     if (!fs.statSync(dir).isDirectory()) continue
-    if (name === '.nitro' || (name.startsWith('@') && !fs.existsSync(path.join(dir, 'package.json')))) {
+    if (name.startsWith('@')) {
       separatePackages(dir, seen)
       continue
     }

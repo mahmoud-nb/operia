@@ -1,5 +1,6 @@
 // Installe un paquet construit (npm pack) dans un dossier temporaire, comme chez un utilisateur,
-// démarre Operia, ouvre une session et arrête tout. Détecte un fichier oublié dans le paquet.
+// charge tous les modules du serveur, démarre Operia, ouvre une session et arrête tout.
+// Détecte un fichier oublié dans le paquet.
 //
 //   node scripts/try-package.mjs chemin/operia-0.2.0.tgz
 import { spawn, spawnSync } from 'node:child_process'
@@ -21,7 +22,33 @@ if (install.status !== 0) process.exit(1)
 
 // Rien du poste ne doit influencer l'essai : ni clés d'IA, ni workspace, ni base.
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.endsWith('_API_KEY') && !key.startsWith('OPERIA_')))
-const cli = path.join(temp, 'node_modules', 'operia', 'bin', 'operia.mjs')
+const installed = path.join(temp, 'node_modules', 'operia')
+
+/** Le démarrage n'ouvre que SQLite : les pilotes des autres bases ne sont chargés qu'à la demande. */
+function loadModules() {
+  const server = path.join(installed, '.output', 'server')
+  const names = new Set()
+  for (const file of ['index.mjs', ...fs.readdirSync(path.join(server, 'chunks'), { recursive: true }).map(name => path.join('chunks', name))]) {
+    if (!file.endsWith('.mjs')) continue
+    const code = fs.readFileSync(path.join(server, file), 'utf8')
+    for (const [, name] of code.matchAll(/(?:^(?:import|export)\b[^'"\n]*|\bimport\()["']([^'"./][^'"]*)["']/gm)) names.add(name)
+  }
+  for (const name of ['@prisma/adapter-pg', '@prisma/adapter-mariadb']) if (!names.has(name)) throw new Error(`${name} n’est plus chargé par le serveur : revoir cet essai.`)
+  const check = path.join(server, 'essai.mjs')
+  fs.writeFileSync(check, `for (const name of ${JSON.stringify([...names])}) await import(name).catch((error) => { console.log(name + ' : ' + error.message); process.exitCode = 1 })\n`)
+  const result = spawnSync(process.execPath, [check], { cwd: temp, env, encoding: 'utf8' })
+  fs.rmSync(check)
+  if (result.status !== 0) throw new Error(`Modules du serveur introuvables :\n${result.stdout || result.stderr}`)
+}
+try {
+  loadModules()
+}
+catch (error) {
+  console.error(`✗ ${error.message}`)
+  process.exit(1)
+}
+
+const cli = path.join(installed, 'bin', 'operia.mjs')
 const server = spawn(process.execPath, [cli, 'start', '--no-open', '--port', String(PORT), '--dir', path.join(temp, 'workspace')], { cwd: temp, env })
 let output = ''
 server.stdout.on('data', (chunk) => { output += chunk })
@@ -46,7 +73,7 @@ async function tryIt() {
 let failed = false
 try {
   await tryIt()
-  console.log(`✔ ${path.basename(file)} s’installe, démarre et répond.`)
+  console.log(`✔ ${path.basename(file)} s’installe, charge ses modules, démarre et répond.`)
 }
 catch (error) {
   failed = true
