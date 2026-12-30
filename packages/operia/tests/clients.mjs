@@ -144,9 +144,11 @@ else {
   check(!/[<>"]/.test(decodeURIComponent(response.headers.get('content-disposition').split("''")[1])), 'nom de fichier invalide', response.headers.get('content-disposition'))
   ok('PDF exporté', `${Math.round(file.length / 1024)} Ko`)
 }
-// Retirer les données simulées retire aussi les rapports qui en contiennent.
+// Retirer les données simulées retire aussi les rapports qui en contiennent. Celui du mois passé
+// n'en contient pas toujours : la démonstration couvre 28 jours, donc rien en fin de mois.
 await api('DELETE', '/simulation')
-check(!(await api('GET', '/reports')).items.length, 'rapports simulés restants')
+const remaining = (await api('GET', '/reports')).items
+check(!remaining.some(item => item.simulated || item.id === report.id) && remaining.length === (second.simulated ? 0 : 1), 'rapports simulés restants', remaining.map(item => [item.title, item.simulated]))
 ok('rapports simulés supprimés avec la simulation')
 
 // ───────────── Budget ─────────────
