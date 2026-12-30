@@ -7,6 +7,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const args = process.argv.slice(2)
+// Les deux paquets sont publiés ensemble, avec le même numéro de version.
+const { version } = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 const install = !args.includes('--no-install')
 const target = path.resolve(args.find(a => !a.startsWith('-')) ?? 'operia-workspace')
 const name = path.basename(target).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'operia-workspace'
@@ -24,7 +26,7 @@ write('package.json', `${JSON.stringify({
   private: true,
   version: '0.0.0',
   scripts: { start: 'operia start', open: 'operia open', mcp: 'operia mcp' },
-  dependencies: { operia: '^0.1.0' },
+  dependencies: { operia: `^${version}` },
 }, null, 2)}\n`)
 
 write('operia.json', `${JSON.stringify({ name, createdAt: new Date().toISOString() }, null, 2)}\n`)

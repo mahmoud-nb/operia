@@ -4,6 +4,16 @@
   "description": "Crée un workspace Operia — le système d'exploitation de votre business.",
   "type": "module",
   "license": "UNLICENSED",
+  "homepage": "https://github.com/mahmoud-nb/operia#readme",
+  "bugs": "https://github.com/mahmoud-nb/operia/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mahmoud-nb/operia.git",
+    "directory": "packages/create-operia"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "create-operia": "index.mjs"
   },

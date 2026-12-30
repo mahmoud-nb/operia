@@ -4,6 +4,16 @@
   "description": "Operia — le système d'exploitation de votre business, piloté par un orchestrateur et des agents IA spécialisés.",
   "type": "module",
   "license": "UNLICENSED",
+  "homepage": "https://github.com/mahmoud-nb/operia#readme",
+  "bugs": "https://github.com/mahmoud-nb/operia/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mahmoud-nb/operia.git",
+    "directory": "packages/operia"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "business",
     "ai",

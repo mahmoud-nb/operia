@@ -74,6 +74,8 @@ packages/
     prisma/                Schéma et migrations SQL
     scripts/               Outils de build et de migration
   create-operia/           `npx create-operia` : crée un workspace
+site/                      Site de présentation et documentation (Astro), voir site/README.md
+scripts/                   Préparation d'une version et essai du paquet npm
 ```
 
 ## Étendre
@@ -136,6 +138,35 @@ Les scénarios peuvent aussi se lancer un par un depuis `packages/operia`, contr
 | `node tests/updates.mjs` | Mises à jour : faux registre npm, nouvelle version, Node trop ancien, version dépréciée, registre indisponible, installation d'un faux paquet dans un workspace |
 | `node tests/database.mjs` | Changement de base : erreurs de connexion, copie SQLite → base cible, bascule, écriture, retour à SQLite |
 | `node tests/fake-llm.mjs` puis `node tests/adapters.mjs` | Adaptateurs Claude et compatible OpenAI contre un faux fournisseur local : boucle d’outils, tokens, coût, erreurs, embeddings et recherche par le sens, tarifs automatiques et comparatif (serveur lancé avec `OPERIA_PRICES_URL=http://127.0.0.1:4799/api/v1/models`, script avec `FAKE_PRICES=1`) |
+
+## Publier une version
+
+`operia` et `create-operia` partent ensemble sur npm, avec le même numéro, quand un tag `vX.Y.Z` est poussé (`.github/workflows/publish.yml`). Depuis `main`, tout étant enregistré :
+
+```bash
+node scripts/release.mjs 0.2.0
+```
+
+La commande met les trois `package.json` à jour, enregistre et crée le tag, sans rien pousser ; elle affiche ensuite la commande qui lance la publication. GitHub Actions vérifie alors le tag, relance les scénarios, installe le paquet comme chez un utilisateur, publie sur npm, puis crée la version sur GitHub. Un numéro comme `0.2.0-beta.1` part sous l'étiquette `next`. Une version publiée sur npm ne se remplace pas.
+
+**Avant la première version :**
+
+1. Choisir la licence : champ `license` et fichier `LICENSE` dans `packages/operia` et `packages/create-operia`. Tant qu'il vaut `UNLICENSED`, la publication est refusée.
+2. Pousser le tag `v0.1.0`. Le workflow construit et essaie les paquets, puis s'arrête : npm n'accepte de reconnaître un workflow que pour un paquet qui existe déjà.
+3. Télécharger les deux fichiers construits et les publier à la main :
+
+   ```bash
+   gh run download --name paquets --dir paquets
+   npm publish ./paquets/operia-0.1.0.tgz --access public
+   npm publish ./paquets/create-operia-0.1.0.tgz --access public
+   ```
+
+4. Sur npmjs.com, dans les réglages de **chacun** des deux paquets, ajouter un « Trusted Publisher » GitHub Actions : dépôt `mahmoud-nb/operia`, workflow `publish.yml`, environnement `npm`, action `npm publish` autorisée. Il expire s'il ne sert pas dans les deux jours : l'ajouter juste avant la version suivante.
+5. Relancer le workflow : il voit que la version est en ligne et crée la version sur GitHub.
+
+## Site
+
+Chaque envoi sur `main` vérifie et construit `site/`, puis le met en ligne sur GitHub Pages (`.github/workflows/pages.yml`). Tant que Pages n'est pas activé (*Settings › Pages › Source : GitHub Actions*), le site est seulement construit.
 
 ## Renommer le produit
 

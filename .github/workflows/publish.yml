@@ -1,0 +1,109 @@
+# Publication sur npm quand un tag « vX.Y.Z » est poussé (voir « Publier une version » dans le README).
+# Une version « vX.Y.Z-beta.1 » part sous l'étiquette « next » et ne devient pas la version par défaut.
+#
+# Aucun jeton à stocker : npm reconnaît ce workflow (« trusted publishing »). Son nom de fichier
+# est enregistré dans les réglages des deux paquets sur npmjs.com : ne pas le renommer.
+name: Publication npm
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: Construire et essayer les paquets
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Le tag est sur main, versions et licence sont cohérentes
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Ce tag n'est pas sur la branche main."; exit 1; }
+          node scripts/release.mjs --verify "$GITHUB_REF_NAME"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm build
+      - run: pnpm test
+      - name: Paquets
+        run: |
+          mkdir -p "$RUNNER_TEMP/paquets"
+          # Déjà construit et testé ci-dessus : prepack le referait.
+          for dir in packages/operia packages/create-operia; do
+            (cd "$dir" && npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/paquets")
+          done
+          ls -l "$RUNNER_TEMP/paquets"
+      - name: Essai du paquet, installé comme chez un utilisateur
+        run: node scripts/try-package.mjs "$RUNNER_TEMP"/paquets/operia-*.tgz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: paquets
+          path: ${{ runner.temp }}/paquets/*.tgz
+          if-no-files-found: error
+
+  npm:
+    name: Publier sur npm
+    needs: packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: paquets
+          path: paquets
+      - name: Publication
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          case "$version" in *-*) label=next ;; *) label=latest ;; esac
+          for name in operia create-operia; do
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name $version est déjà sur npm."
+            elif ! npm view "$name" name >/dev/null 2>&1; then
+              echo "::error::$name n'existe pas encore sur npm : la première version se publie à la main (voir le README), puis relancez ce travail."
+              exit 1
+            else
+              npm publish "./paquets/$name-$version.tgz" --access public --tag "$label"
+            fi
+          done
+
+  release:
+    name: Version sur GitHub
+    needs: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: paquets
+          path: paquets
+      - name: Notes et fichiers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          case "$GITHUB_REF_NAME" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" paquets/*.tgz --verify-tag --generate-notes --title "Operia ${GITHUB_REF_NAME#v}" "$kind"
