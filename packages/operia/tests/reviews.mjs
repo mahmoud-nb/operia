@@ -85,6 +85,11 @@ check((await approvals()).find(item => item.id === decision).reviewable === fals
 
 // ───────────── Création ─────────────
 
+// Aucun nom donné jusqu'ici : celui de l'agence est proposé.
+await api('PUT', '/report-brand', { name: 'Agence Horizon' })
+check((await api('GET', '/reviews')).sender === 'Agence Horizon', 'le nom de l’agence n’est pas proposé comme expéditeur')
+await api('PUT', '/report-brand', {})
+
 const create = (body, on) => send('POST', '/reviews', { recipient: 'Nadia Cliente', sender: 'Agence Exemple', message: 'Merci de relire <b>vite</b>.', days: 14, approvals: [one], ...body }, on)
 for (const [label, body, on] of [
   ['sans destinataire', { recipient: '  ' }], ['sans contenu', { approvals: [] }], ['contenu inconnu', { approvals: [one, 'nimporte'] }],

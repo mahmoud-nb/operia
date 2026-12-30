@@ -49,9 +49,11 @@ await api('PUT', '/settings/locale', { locale: 'fr' })
 // ───────────── Rapports (en simulation) ─────────────
 const demo = await api('POST', '/simulation/demo', { language: 'fr' })
 business = demo.id
+// « Préparé par » : le dernier nom donné (la suite reviews en laisse un), sinon celui de l'agence.
+const lastName = (await api('GET', '/reviews')).sender
 await api('PUT', '/report-brand', { name: 'Agence Horizon' })
 const report = await api('POST', '/reports', { period: 'quarter' })
-check(report.author === 'Agence Horizon', '« Préparé par » ne reprend pas le nom de l’agence', report.author)
+check(report.author === (lastName || 'Agence Horizon'), '« Préparé par » ne reprend ni le dernier nom, ni celui de l’agence', report.author)
 await api('PUT', '/report-brand', {})
 const shown = Object.fromEntries(report.sections.map(s => [s.id, s]))
 check(report.simulated, 'un rapport sur des données simulées doit le dire', report)
