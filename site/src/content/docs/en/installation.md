@@ -30,7 +30,7 @@ This is also the easiest installation to update: a button in *Settings › Works
 ## First steps
 
 1. **Try the demo.** When you create a business, one click sets up a fictional shop with a month of activity. No key is needed.
-2. **Describe your activity.** The set-up has six steps and reads your sources first: website, folder, notes. See [Start a business](/en/docs/getting-started/).
+2. **Describe your activity.** The set-up has six steps and reads your sources first: website, folder, notes. See [Start a business](../getting-started/).
 3. **Connect an AI model** when you want to work for real, in *Settings › Models & API keys*.
 
 ## Choose an AI model
@@ -56,7 +56,7 @@ SQLite suits a single machine. For a database on a server, give its address when
 operia init my-business --db postgresql://user:password@server:5432/operia
 ```
 
-PostgreSQL 13, MySQL 8.0.13, MariaDB 10.5 or later are supported. The database must be empty and used only by Operia. You can also switch later, and your data is copied across: see [Your data](/en/docs/your-data/).
+PostgreSQL 13, MySQL 8.0.13, MariaDB 10.5 or later are supported. The database must be empty and used only by Operia. You can also switch later, and your data is copied across: see [Your data](../your-data/).
 
 ## If something gets in the way
 

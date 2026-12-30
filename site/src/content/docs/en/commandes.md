@@ -38,7 +38,7 @@ Checks the latest published version and installs it if the workspace was created
 
 ## operia mcp
 
-Prints the command, with your token, that connects Claude Code or another MCP client. See [Connectors, MCP and Claude](/en/docs/connectors/).
+Prints the command, with your token, that connects Claude Code or another MCP client. See [Connectors, MCP and Claude](../connectors/).
 
 ## Environment variables
 

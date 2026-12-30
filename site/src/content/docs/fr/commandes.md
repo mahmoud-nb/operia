@@ -38,7 +38,7 @@ Vérifie la dernière version publiée et l'installe si l'espace a été créé 
 
 ## operia mcp
 
-Affiche la commande, avec votre jeton, qui branche Claude Code ou un autre client MCP. Voir [Connecteurs, MCP et Claude](/docs/connecteurs/).
+Affiche la commande, avec votre jeton, qui branche Claude Code ou un autre client MCP. Voir [Connecteurs, MCP et Claude](../connecteurs/).
 
 ## Variables d'environnement
 

@@ -16,7 +16,7 @@ if (!process.argv[2] || !fs.existsSync(file)) {
 const PORT = 4890
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'operia-paquet-'))
 fs.writeFileSync(path.join(temp, 'package.json'), '{ "private": true }\n')
-const install = spawnSync('npm', ['install', '--no-audit', '--no-fund', `"${file}"`], { cwd: temp, stdio: 'inherit', shell: true })
+const install = spawnSync(`npm install --no-audit --no-fund "${file}"`, { cwd: temp, stdio: 'inherit', shell: true })
 if (install.status !== 0) process.exit(1)
 
 // Rien du poste ne doit influencer l'essai : ni clés d'IA, ni workspace, ni base.

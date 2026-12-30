@@ -30,7 +30,7 @@ C'est aussi l'installation la plus simple à mettre à jour : un bouton dans *R�
 ## Premiers pas
 
 1. **Essayez la démonstration.** À la création d'un business, un commerce fictif avec un mois d'activité se crée en un clic. Aucune clé n'est nécessaire.
-2. **Décrivez votre activité.** Le parcours compte six étapes et lit d'abord vos sources : site web, dossier, notes. Voir [Démarrer un business](/docs/demarrer/).
+2. **Décrivez votre activité.** Le parcours compte six étapes et lit d'abord vos sources : site web, dossier, notes. Voir [Démarrer un business](../demarrer/).
 3. **Branchez un modèle d'IA** quand vous voulez travailler pour de bon, dans *Réglages › Modèles & clés API*.
 
 ## Choisir un modèle d'IA
@@ -56,7 +56,7 @@ SQLite convient à un usage sur une machine. Pour une base sur un serveur, indiq
 operia init mon-business --db postgresql://utilisateur:motdepasse@serveur:5432/operia
 ```
 
-PostgreSQL 13, MySQL 8.0.13, MariaDB 10.5 ou plus récents sont pris en charge. La base doit être vide et réservée à Operia. Le passage de l'une à l'autre se fait aussi plus tard, avec copie des données : voir [Vos données](/docs/donnees/).
+PostgreSQL 13, MySQL 8.0.13, MariaDB 10.5 ou plus récents sont pris en charge. La base doit être vide et réservée à Operia. Le passage de l'une à l'autre se fait aussi plus tard, avec copie des données : voir [Vos données](../donnees/).
 
 ## Si quelque chose bloque
 
