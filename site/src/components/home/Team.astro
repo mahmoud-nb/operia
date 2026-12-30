@@ -1,0 +1,197 @@
+---
+import Icon from '../Icon.astro'
+import { loadTeam } from '~/lib/catalog'
+import { docHref } from '~/lib/docs'
+import { langOf, pick } from '~/i18n'
+const lang = langOf(Astro.url)
+const { departments, orchestrator } = await loadTeam(lang)
+const first = departments[0]!.agents[0]!
+const t = pick(lang, {
+  fr: { id: 'equipe', title: 'Onze spécialistes, un seul interlocuteur.', more: 'Lire la fiche de chaque agent' },
+  en: { id: 'agents', title: 'Eleven specialists, one point of contact.', more: 'Read each agent’s profile' },
+})
+---
+<section class="team" id={t.id} data-scene="team">
+  <div class="wrap grid">
+    <div class="side">
+      <h2 class="h2" data-reveal>{t.title}</h2>
+      <p class="node" data-node><span>{orchestrator.title}</span></p>
+      <div class="detail" data-detail aria-live="polite">
+        <h3 data-name>{first.title}</h3>
+        <p data-text>{first.description}</p>
+        <ul class="skills" data-skills>{first.skillTitles.map(s => <li>{s}</li>)}</ul>
+      </div>
+    </div>
+    <div class="staff">
+      {departments.map(d => (
+        <div class="row" data-staff={d.agents.map(a => a.index).join(',')}>
+          <h3>{d.name}</h3>
+          <div class="agents">
+            {d.agents.map(a => (
+              <button type="button" class="agent" data-agent={a.index} data-title={a.title} data-description={a.description} data-skills={a.skillTitles.join('|')} aria-pressed={a.index === 1 ? 'true' : 'false'}>{a.title}</button>
+            ))}
+          </div>
+          <div class="line" data-line aria-hidden="true" style={`--count:${d.agents.length}`}></div>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="wrap more">
+    <a class="link" href={docHref(lang, 'agents')}>{t.more} <Icon name="arrow" size={18} /></a>
+  </div>
+</section>
+
+<style>
+  .team {
+    position: relative;
+    padding-block: clamp(80px, 11vw, 170px);
+  }
+  .grid,
+  .more {
+    position: relative;
+    z-index: 1;
+  }
+  .grid {
+    display: grid;
+    gap: 24px;
+  }
+  .node {
+    display: none;
+  }
+  .side {
+    display: contents;
+  }
+  .detail {
+    position: sticky;
+    bottom: 14px;
+    z-index: 3;
+    order: 3;
+    padding: 16px 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg-overlay);
+    box-shadow: var(--shadow-pop);
+  }
+  .detail h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    font-stretch: 108%;
+    letter-spacing: -0.02em;
+  }
+  .detail p {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  .skills {
+    display: none;
+  }
+  .staff {
+    display: grid;
+  }
+  .row {
+    padding-top: 20px;
+  }
+  .row h3 {
+    color: var(--muted);
+    font-size: 0.98rem;
+    font-weight: 500;
+  }
+  .agents {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+  }
+  .agent {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: clamp(1.18rem, 0.9rem + 1.15vw, 1.72rem);
+    font-weight: 560;
+    font-stretch: 108%;
+    letter-spacing: -0.024em;
+    text-align: left;
+    transition: color 0.25s, translate 0.5s var(--ease);
+  }
+  .agent:hover,
+  .agent[aria-pressed='true'] {
+    color: var(--accent-ink);
+  }
+  .agent:hover {
+    translate: 0 -2px;
+  }
+  .line {
+    height: calc(var(--count) * 8px + 12px);
+  }
+  .more {
+    margin-top: 28px;
+  }
+
+  @media (max-width: 759px) {
+    .detail {
+      min-height: 142px;
+    }
+  }
+  @media (min-width: 960px) {
+    .grid {
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.28fr);
+      gap: clamp(60px, 9vw, 150px);
+    }
+    .side {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .node {
+      display: block;
+      width: 100%;
+      margin-top: 44px;
+      padding-block: 13px;
+      color: var(--accent-ink);
+      font-weight: 580;
+    }
+    .node span {
+      position: relative;
+      top: -25px;
+    }
+    .detail {
+      position: static;
+      min-height: 220px;
+      margin-top: 26px;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .detail h3 {
+      font-size: 1.6rem;
+    }
+    .detail p {
+      max-width: 34em;
+      margin-top: 10px;
+      font-size: 1.06rem;
+      line-height: 1.55;
+    }
+    .skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .skills :global(li) {
+      padding: 6px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 99px;
+      font-size: 0.92rem;
+    }
+    .row {
+      padding-top: 26px;
+    }
+    .line {
+      height: calc(var(--count) * 16px + 8px);
+    }
+  }
+</style>

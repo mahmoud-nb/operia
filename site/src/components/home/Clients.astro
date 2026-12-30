@@ -1,0 +1,121 @@
+---
+import { Image } from 'astro:assets'
+import Icon from '../Icon.astro'
+import { capture } from '~/lib/captures'
+import { docHref } from '~/lib/docs'
+import { langOf, pick } from '~/i18n'
+const lang = langOf(Astro.url)
+const t = pick(lang, {
+  fr: {
+    title: 'Vous gérez plusieurs clients\u00a0? Rien ne se mélange.',
+    facts: [
+      { title: 'Une mémoire par client', text: 'Offre, ton, prospects et résultats restent séparés.' },
+      { title: 'Un plafond par client', text: 'Au budget prévu, ses agents s’arrêtent. Ceux des autres continuent.' },
+      { title: 'Une relecture sans compte', text: 'Votre client ouvre un lien, accepte ou demande une correction.' },
+      { title: 'Un rapport à votre marque', text: 'Logo, couleur et chiffres enregistrés, exportés en PDF.' },
+    ],
+    more: 'Faire relire par un client',
+    report: 'Rapport d’activité mensuel, prêt à envoyer à un client', review: 'Page de relecture ouverte par un client sur son téléphone',
+  },
+  en: {
+    title: 'Several clients to manage? Nothing gets mixed up.',
+    facts: [
+      { title: 'One memory per client', text: 'Offer, tone, prospects and results stay separate.' },
+      { title: 'One limit per client', text: 'When the budget is reached, that client’s agents stop. The others carry on.' },
+      { title: 'Review without an account', text: 'Your client opens a link, then accepts or asks for a change.' },
+      { title: 'A report under your brand', text: 'Your logo, your colour and the recorded figures, exported as a PDF.' },
+    ],
+    more: 'Have a client review content',
+    report: 'Monthly activity report, ready to send to a client', review: 'Review page opened by a client on their phone',
+  },
+})
+---
+<section class="clients" id="clients" data-scene="clients">
+  <div class="wrap grid">
+    <div class="text" data-quiet>
+      <h2 class="h2" data-reveal>{t.title}</h2>
+      <dl data-reveal="stagger">
+        {t.facts.map(f => <div><dt>{f.title}</dt><dd>{f.text}</dd></div>)}
+      </dl>
+      <a class="link" href={docHref(lang, 'review')}>{t.more} <Icon name="arrow" size={18} /></a>
+    </div>
+    <div class="shots">
+      <figure class="report" data-drift="-0.07"><Image src={capture(lang, 'rapport-page')} alt={t.report} widths={[500, 900, 1300]} sizes="(min-width: 960px) 36vw, 70vw" loading="lazy" /></figure>
+      <figure class="phone" data-drift="0.09"><Image src={capture(lang, 'relecture')} alt={t.review} widths={[360, 560, 780]} sizes="(min-width: 960px) 19vw, 42vw" loading="lazy" /></figure>
+    </div>
+  </div>
+</section>
+
+<style>
+  .clients {
+    position: relative;
+    padding-block: clamp(90px, 12vw, 180px);
+    overflow-x: clip;
+  }
+  .grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 56px;
+  }
+  dl {
+    display: grid;
+    gap: 24px 36px;
+    margin-top: 34px;
+  }
+  dt {
+    color: var(--text-strong);
+    font-size: 1.16rem;
+    font-weight: 600;
+    font-stretch: 106%;
+    letter-spacing: -0.015em;
+  }
+  dd {
+    margin-top: 3px;
+    color: var(--muted);
+  }
+  .link {
+    margin-top: 26px;
+  }
+  .shots {
+    position: relative;
+    padding-bottom: 60px;
+  }
+  figure {
+    overflow: hidden;
+    box-shadow: var(--shadow-pop);
+  }
+  .report {
+    width: 76%;
+    border-radius: 10px;
+    background: #fff;
+  }
+  .phone {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 44%;
+    border: 6px solid #10131c;
+    border-radius: clamp(22px, 2.8vw, 38px);
+    outline: 1px solid var(--border-strong);
+    background: #10131c;
+  }
+  .phone :global(img) {
+    border-radius: clamp(16px, 2.3vw, 32px);
+  }
+  figure :global(img) {
+    width: 100%;
+  }
+  @media (min-width: 560px) {
+    dl {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 960px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
+      align-items: center;
+      gap: clamp(50px, 7vw, 110px);
+    }
+  }
+</style>

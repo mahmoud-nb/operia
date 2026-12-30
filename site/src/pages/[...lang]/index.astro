@@ -1,0 +1,38 @@
+---
+import Base from '~/layouts/Base.astro'
+import Stage from '~/components/Stage.astro'
+import Hero from '~/components/home/Hero.astro'
+import Mission from '~/components/home/Mission.astro'
+import Gate from '~/components/home/Gate.astro'
+import Team from '~/components/home/Team.astro'
+import Loop from '~/components/home/Loop.astro'
+import Screens from '~/components/home/Screens.astro'
+import Models from '~/components/home/Models.astro'
+import Home from '~/components/home/Home.astro'
+import Clients from '~/components/home/Clients.astro'
+import Offers from '~/components/Offers.astro'
+import End from '~/components/home/End.astro'
+import { langPaths, pick, routes, type Lang } from '~/i18n'
+export const getStaticPaths = langPaths
+const { lang } = Astro.props as { lang: Lang }
+const t = pick(lang, {
+  fr: { title: 'Operia : une équipe d’agents IA que vous dirigez', description: 'Operia transforme vos demandes en plans, les confie à onze agents IA spécialisés et ne publie rien sans votre accord. Il tourne sur votre ordinateur.' },
+  en: { title: 'Operia: a team of AI agents that you direct', description: 'Operia turns your requests into plans, hands them to eleven specialised AI agents and publishes nothing without your approval. It runs on your computer.' },
+})
+---
+<Base home title={t.title} description={t.description} paths={routes.home}>
+  <Stage />
+  <main id="contenu">
+    <Hero />
+    <Mission />
+    <Gate />
+    <Team />
+    <Loop />
+    <Screens />
+    <Models />
+    <Home />
+    <Clients />
+    <Offers />
+    <End />
+  </main>
+</Base>

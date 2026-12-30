@@ -1,0 +1,137 @@
+---
+import { Image } from 'astro:assets'
+import { capture } from '~/lib/captures'
+import { langOf, pick } from '~/i18n'
+const lang = langOf(Astro.url)
+const t = pick(lang, {
+  fr: {
+    id: 'interface', title: 'Vous voyez tout ce qui se\u00a0passe.', region: 'Captures d’écran d’Operia', alt: 'Capture d’Operia : ',
+    screens: [
+      { image: 'tableau-de-bord', title: 'La prochaine chose à faire, en premier', text: 'Le tableau de bord ouvre sur une seule décision, puis sur vos objectifs.' },
+      { image: 'orchestrateur', title: 'Une conversation, un plan, une synthèse', text: 'L’orchestrateur rend compte de chaque mission et vous dit ce qui attend.' },
+      { image: 'modele-de-mission', title: 'Des missions que vous dessinez', text: 'Étapes, agents, pauses et conditions se règlent dans un éditeur visuel.' },
+      { image: 'pipeline', title: 'Des prospects qui avancent seuls', text: 'Un email envoyé, un rendez-vous noté : la fiche change d’étape.' },
+      { image: 'budget', title: 'Le coût de chaque travail', text: 'Par agent, par modèle, avec un plafond mensuel que vous fixez.' },
+    ],
+  },
+  en: {
+    id: 'interface', title: 'You see everything that\u00a0happens.', region: 'Screenshots of Operia', alt: 'Operia screenshot: ',
+    screens: [
+      { image: 'tableau-de-bord', title: 'The next thing to do, first', text: 'The dashboard opens on a single decision, then on your goals.' },
+      { image: 'orchestrateur', title: 'One conversation, one plan, one summary', text: 'The orchestrator reports on each mission and tells you what is waiting.' },
+      { image: 'modele-de-mission', title: 'Missions you design yourself', text: 'Steps, agents, pauses and conditions are set in a visual editor.' },
+      { image: 'pipeline', title: 'Prospects that move forward by themselves', text: 'An email sent, a meeting recorded: the prospect changes stage.' },
+      { image: 'budget', title: 'The cost of every piece of work', text: 'By agent, by model, with a monthly limit that you set.' },
+    ],
+  },
+})
+---
+<section class="screens" id={t.id} data-scene="waves" data-gallery style={`--n:${t.screens.length}`}>
+  <div class="pin" data-pin>
+    <h2 class="h2 wrap">{t.title}</h2>
+    <div class="viewport" data-viewport tabindex="0" role="region" aria-label={t.region}>
+      <ul class="track" data-track>
+        {t.screens.map(s => (
+          <li class="item">
+            <div class="shot" data-tilt><Image src={capture(lang, s.image)} alt={t.alt + s.title.toLowerCase()} widths={[640, 1000, 1500, 2100]} sizes="(min-width: 960px) 62vw, 86vw" quality={82} loading="lazy" /></div>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .screens {
+    position: relative;
+  }
+  .pin {
+    padding-block: clamp(80px, 12vw, 120px);
+  }
+  .h2 {
+    position: relative;
+    z-index: 1;
+  }
+  .viewport {
+    position: relative;
+    z-index: 1;
+    margin-top: 32px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .viewport::-webkit-scrollbar {
+    display: none;
+  }
+  .track {
+    display: flex;
+    gap: 18px;
+    width: max-content;
+    padding-inline: var(--gutter);
+  }
+  .item {
+    width: 86vw;
+    scroll-snap-align: start;
+  }
+  .shot {
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    border-radius: clamp(10px, 1.3vw, 18px);
+    background: #090b10;
+    box-shadow: var(--shadow-pop);
+  }
+  .shot :global(img) {
+    width: 100%;
+  }
+  h3 {
+    margin-top: 18px;
+    font-size: clamp(1.2rem, 1rem + 0.7vw, 1.6rem);
+    font-weight: 600;
+    font-stretch: 108%;
+    line-height: 1.2;
+    letter-spacing: -0.022em;
+  }
+  .item p {
+    max-width: 34em;
+    margin-top: 6px;
+    color: var(--muted);
+  }
+
+  /* Ordinateur : la page défile vers le bas, les écrans avancent vers la gauche. */
+  @media (min-width: 960px) and (min-height: 620px) {
+    :global(.motion) .screens {
+      height: calc(100svh + (var(--n) - 1) * 62vh);
+    }
+    :global(.motion) .pin {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3svh;
+      height: 100svh;
+      padding-block: var(--topbar) 2svh;
+      overflow: clip;
+    }
+    :global(.motion) .viewport {
+      margin-top: 0;
+      overflow: visible;
+      outline-offset: -4px;
+    }
+    :global(.motion) .track {
+      gap: 4vw;
+      padding-inline: max(var(--gutter), (100% - var(--maxw)) / 2);
+      will-change: transform;
+    }
+    :global(.motion) .item {
+      width: min(62vw, 96svh);
+    }
+    :global(.motion) .shot {
+      transform: perspective(1400px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.5s var(--ease);
+    }
+  }
+</style>

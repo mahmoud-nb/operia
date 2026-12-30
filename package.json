@@ -9,6 +9,7 @@
     "build": "pnpm --filter operia build",
     "start": "pnpm --filter operia start",
     "open": "pnpm --filter operia run open",
+    "site": "pnpm --dir site dev",
     "typecheck": "pnpm --filter operia typecheck",
     "postinstall": "pnpm --filter operia run setup",
     "test": "pnpm --filter operia test",

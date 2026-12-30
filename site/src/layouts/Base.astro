@@ -1,0 +1,56 @@
+---
+import '~/styles/base.css'
+import mona from '@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2?url'
+import Topbar from '~/components/Topbar.astro'
+import Search from '~/components/Search.astro'
+import { at, LANGS, LOCALES, langOf, pick, type Text } from '~/i18n'
+
+interface Props { title: string, description: string, home?: boolean, paths: Text }
+const { title, description, home = false, paths } = Astro.props
+const lang = langOf(Astro.url)
+const absolute = (path: string) => Astro.site ? new URL(path, Astro.site).href : undefined
+const canonical = absolute(Astro.url.pathname)
+const image = absolute(at(pick(lang, { fr: '/apercu.png', en: '/preview.png' })))
+---
+<!doctype html>
+<html lang={lang} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#07090f" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {Astro.site && LANGS.map(l => <link rel="alternate" hreflang={l} href={absolute(paths[l])} />)}
+    {Astro.site && <link rel="alternate" hreflang="x-default" href={absolute(paths.fr)} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={LOCALES[lang]} />
+    <meta property="og:locale:alternate" content={LOCALES[lang === 'fr' ? 'en' : 'fr']} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {image && <meta property="og:image" content={image} />}
+    {image && <meta name="twitter:card" content="summary_large_image" />}
+    <link rel="icon" href={at('/favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" href={mona} as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      // Avant le premier affichage : le thème choisi, sans éclair.
+      try {
+        var theme = localStorage.getItem('operia-site.theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch (e) {}
+      // Les mises en scène au défilement demandent JavaScript et des animations acceptées.
+      // Sans cette classe, chaque section garde une version fixe et complète.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('motion')
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#contenu">{pick(lang, { fr: 'Aller au contenu', en: 'Skip to content' })}</a>
+    <Topbar home={home} paths={paths} />
+    <slot />
+    <Search />
+    <script>
+      import '~/scripts/ui'
+    </script>
+  </body>
+</html>

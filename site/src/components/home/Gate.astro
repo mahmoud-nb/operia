@@ -1,0 +1,314 @@
+---
+import Icon from '../Icon.astro'
+import { docHref } from '~/lib/docs'
+import { langOf, pick } from '~/i18n'
+type Say = [label: string, text: string]
+const lang = langOf(Astro.url)
+const t = pick(lang, {
+  fr: {
+    id: 'validation',
+    title: 'Rien ne part sans votre accord.',
+    lead: 'Publication, email, mise à jour d’un CRM : chaque action vers l’extérieur s’arrête ici. Essayez, cette publication vous attend.',
+    exits: ['LinkedIn', 'Email', 'Site web', 'CRM'],
+    card: 'Publication à valider', kind: 'Publication LinkedIn',
+    post: {
+      title: 'Livraison quotidienne sur abonnement : ce que ça change',
+      lines: ['«\u00a0Livraison quotidienne sur abonnement\u00a0»\u00a0: qu’est-ce que cela veut dire, concrètement\u00a0?', 'Pour qui\u00a0: restaurants indépendants et hôtels de 20 à 80 chambres à Lyon. Combien\u00a0: 480\u00a0€ par mois.', 'Et si cela ne vous convient pas, nous vous le dirons dès le premier échange.'],
+      added: 'Et vous, qu’est-ce qui vous ferait gagner le plus de temps en ce moment dans votre établissement\u00a0?',
+    },
+    checks: ['Ton conforme à vos règles de communication', 'Aucun chiffre avancé sans preuve'],
+    approve: 'Valider', revise: 'Demander une correction', refuse: 'Refuser', reset: 'Recommencer',
+    say: {
+      approve: ['Validée par vous', 'C’est parti. Operia vous demandera le résultat dans quelques jours.'] as Say,
+      working: ['En correction', 'Votre remarque repart chez l’agent…'] as Say,
+      revised: ['Version 2', 'La question est ajoutée. La première version reste dans l’historique.'] as Say,
+      refuse: ['Refusée', 'Rien n’est sorti. Votre motif aidera l’agent à mieux faire.'] as Say,
+      reset: ['En attente', 'L’orchestrateur conseille d’ajouter une question à la fin.'] as Say,
+    },
+    rule: 'Un agent peut <strong>lire</strong> et <strong>préparer</strong> seul. <strong class="you">Exécuter</strong> passe toujours par vous.',
+    more: 'Comprendre les trois niveaux d’autorisation',
+  },
+  en: {
+    id: 'approvals',
+    title: 'Nothing goes out without your say-so.',
+    lead: 'A post, an email, a CRM update: every action towards the outside world stops here. Try it, this post is waiting for you.',
+    exits: ['LinkedIn', 'Email', 'Website', 'CRM'],
+    card: 'Post to approve', kind: 'LinkedIn post',
+    post: {
+      title: 'Daily delivery subscription: what it changes',
+      lines: ['“Daily delivery subscription”: what does it actually mean?', 'Who it is for: independent restaurants and hotels with 20 to 80 rooms in Bristol. How much: £420 per month.', 'And if it is not right for you, we will tell you in the first conversation.'],
+      added: 'What would save you the most time right now in your company?',
+    },
+    checks: ['Tone follows your communication rules', 'No results claimed without proof'],
+    approve: 'Approve', revise: 'Request a correction', refuse: 'Reject', reset: 'Start again',
+    say: {
+      approve: ['Approved by you', 'Off it goes. Operia will ask you for the result in a few days.'] as Say,
+      working: ['Being corrected', 'Your comment is on its way back to the agent…'] as Say,
+      revised: ['Version 2', 'The question has been added. The first version stays in the history.'] as Say,
+      refuse: ['Rejected', 'Nothing went out. Your reason will help the agent do better.'] as Say,
+      reset: ['Waiting', 'The orchestrator suggests adding a question at the end.'] as Say,
+    },
+    rule: 'An agent can <strong>read</strong> and <strong>prepare</strong> on its own. <strong class="you">Executing</strong> always goes through you.',
+    more: 'Understand the three permission levels',
+  },
+})
+---
+<section class="gate" id={t.id} data-scene="gate">
+  <div class="wrap head">
+    <h2 class="h2" data-reveal>{t.title}</h2>
+    <p class="lead" data-reveal>{t.lead}</p>
+  </div>
+
+  <div class="band">
+    <div class="zone" data-zone aria-hidden="true">
+      <span class="line" data-gate></span>
+      <ul class="exits">{t.exits.map(name => <li>{name}</li>)}</ul>
+    </div>
+    <div class="wrap holder">
+      <article class="card panel" data-card data-state="waiting" data-messages={JSON.stringify(t.say)} aria-label={t.card}>
+        <header>
+          <p>{t.kind}</p>
+          <p class="badge" data-badge>{t.say.reset[0]}</p>
+        </header>
+        <h3>{t.post.title}</h3>
+        <div class="post">
+          {t.post.lines.map(line => <p>{line}</p>)}
+          <p class="added" data-added hidden>{t.post.added}</p>
+        </div>
+        <ul class="checks">
+          {t.checks.map(text => <li><Icon name="check" size={16} />{text}</li>)}
+        </ul>
+        <p class="status" data-status role="status">{t.say.reset[1]}</p>
+        <div class="buttons" data-choices>
+          <button class="btn is-you" type="button" data-choice="approve"><Icon name="check" size={18} />{t.approve}</button>
+          <button class="btn" type="button" data-choice="revise">{t.revise}</button>
+          <button class="btn plain" type="button" data-choice="refuse">{t.refuse}</button>
+        </div>
+        <div class="buttons" data-again hidden>
+          <button class="btn" type="button" data-choice="reset"><Icon name="undo" size={18} />{t.reset}</button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="wrap foot">
+    <p set:html={t.rule} />
+    <a class="link" href={docHref(lang, 'governance')}>{t.more} <Icon name="arrow" size={18} /></a>
+  </div>
+</section>
+
+<style>
+  .gate {
+    position: relative;
+    padding-block: clamp(80px, 11vw, 160px);
+  }
+  .head,
+  .foot,
+  .holder {
+    position: relative;
+    z-index: 1;
+  }
+  .head {
+    display: grid;
+    gap: 18px;
+  }
+  .h2 {
+    max-width: 11em;
+  }
+  .band {
+    display: flex;
+    flex-direction: column;
+    margin-top: 32px;
+  }
+  .zone {
+    position: relative;
+    order: 2;
+    height: 200px;
+    margin-top: 26px;
+  }
+  .line {
+    position: absolute;
+    inset-block: -8px;
+    left: 58%;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--you);
+    box-shadow: 0 0 26px 2px rgb(var(--you-rgb) / 0.75);
+    transition: opacity 0.6s, scale 0.8s var(--ease);
+  }
+  .gate:global([data-open]) .line {
+    opacity: 0.25;
+    scale: 1 0.05;
+  }
+  .exits {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    right: var(--gutter);
+    display: grid;
+    align-items: center;
+    color: var(--faint);
+    font-weight: 600;
+    font-stretch: 112%;
+    text-align: right;
+    text-shadow: 0 0 14px var(--bg), 0 0 6px var(--bg), 0 0 3px var(--bg);
+    transition: color 0.7s 0.35s;
+  }
+  .gate:global([data-open]) .exits {
+    color: var(--you-ink);
+  }
+
+  .card {
+    padding: 20px;
+    box-shadow: var(--shadow-pop);
+    transition: border-color 0.6s;
+  }
+  .card:global([data-state='approved']) {
+    border-color: rgb(var(--you-rgb) / 0.75);
+  }
+  .card header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .badge {
+    padding: 3px 12px;
+    border-radius: 99px;
+    background: rgb(var(--you-rgb) / 0.16);
+    color: var(--you-ink);
+    font-weight: 580;
+  }
+  .card:global([data-state='approved']) .badge {
+    background: var(--you);
+    color: var(--on-you);
+  }
+  .card:global([data-state='refused']) .badge,
+  .card:global([data-state='working']) .badge {
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  h3 {
+    margin-top: 14px;
+    font-size: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
+    font-weight: 600;
+    font-stretch: 106%;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .post {
+    display: grid;
+    gap: 9px;
+    margin-top: 14px;
+    transition: opacity 0.4s;
+  }
+  .card:global([data-state='working']) .post {
+    opacity: 0.4;
+  }
+  .card:global([data-state='refused']) .post {
+    opacity: 0.45;
+    text-decoration: line-through;
+    text-decoration-color: var(--faint);
+  }
+  .added {
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: rgb(var(--accent-rgb) / 0.16);
+    animation: fade-up 0.6s var(--ease) both;
+  }
+  .checks {
+    display: grid;
+    gap: 4px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .checks li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .checks :global(svg) {
+    flex: none;
+    color: var(--ok);
+  }
+  .status {
+    margin-top: 14px;
+    color: var(--text-strong);
+    font-weight: 550;
+  }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .buttons .btn {
+    flex: 1 1 auto;
+  }
+  .plain {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+  }
+  .foot {
+    display: grid;
+    gap: 8px;
+    margin-top: 40px;
+  }
+  .foot p {
+    max-width: 24em;
+    color: var(--muted);
+    font-size: clamp(1.2rem, 1rem + 1vw, 1.75rem);
+    font-stretch: 106%;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+  }
+  .foot :global(strong) {
+    color: var(--text-strong);
+    font-weight: 600;
+  }
+  .foot :global(.you) {
+    color: var(--you-ink);
+  }
+
+  @media (min-width: 960px) {
+    .head {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      align-items: end;
+      gap: 60px;
+    }
+    .band {
+      position: relative;
+      display: block;
+      margin-top: 70px;
+    }
+    .zone {
+      position: absolute;
+      inset: -30px 0;
+      height: auto;
+      margin: 0;
+    }
+    .line {
+      inset-block: 0;
+      left: 74%;
+    }
+    .exits {
+      font-size: clamp(1.4rem, 2vw, 2rem);
+      letter-spacing: -0.02em;
+    }
+    .card {
+      width: min(560px, 46vw);
+      margin-left: clamp(0px, 14vw, 230px);
+      padding: 30px 32px;
+    }
+    .foot {
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      margin-top: 80px;
+    }
+  }
+</style>

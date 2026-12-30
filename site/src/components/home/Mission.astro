@@ -1,0 +1,530 @@
+---
+import Icon from '../Icon.astro'
+import { langOf, pick } from '~/i18n'
+// Exemples repris de la démonstration fournie avec Operia dans chaque langue
+// (« Atelier Levain » à Lyon, « Risewell Bakery » à Bristol) : tout y est fictif.
+const t = pick(langOf(Astro.url), {
+  fr: {
+    title: 'Une phrase suffit pour lancer le travail.',
+    steps: [
+      { title: 'Vous demandez', text: 'Écrivez à l’orchestrateur comme à un collègue. Avant de répondre, il lit ce qu’il sait de votre entreprise : offre, prix, clients, concurrents.' },
+      { title: 'Il propose un plan', text: 'Chaque étape est confiée à un agent, et la raison de ce choix est écrite. Retirez ce qui ne vous convient pas : rien ne démarre avant votre accord.' },
+      { title: 'Les agents se relaient', text: 'Chacun reçoit le travail des précédents. L’orchestrateur contrôle la qualité de chaque étape et rassemble le tout.' },
+      { title: 'Vous relisez', text: 'Ce qui doit sortir attend dans « Valider et publier », avec les vérifications déjà faites. Vous validez, vous corrigez ou vous refusez.' },
+      { title: 'Le résultat revient', text: 'Une réponse, un rendez-vous, un silence : le résultat réel est noté quelques jours plus tard, et les agents le lisent avant le travail suivant.' },
+    ],
+    states: ['Demande', 'Plan à valider', 'En cours', 'À valider', 'Résultat'],
+    alt: 'Exemple : une demande de prospection, du message au rendez-vous obtenu',
+    business: 'Atelier Levain',
+    ask: 'Trouve-moi de nouveaux clients.',
+    reads: 'L’orchestrateur consulte la mémoire',
+    memory: [['Offre', 'Livraison quotidienne, 480 € par mois'], ['Clients visés', 'Restaurants et hôtels de Lyon'], ['Atout', 'Levain naturel, livraison avant 7 h']],
+    plan: [
+      { title: 'Clarifier la promesse', agent: 'Stratège produit', why: 'Il connaît votre offre et votre positionnement.' },
+      { title: 'Choisir la cible prioritaire', agent: 'Analyste de marché', why: 'Il compare les cibles selon leur potentiel et leur accès.' },
+      { title: 'Trouver et noter des prospects', agent: 'Chercheur de prospects', why: 'Il recherche et qualifie les prospects.' },
+      { title: 'Préparer le premier contact', agent: 'Chargé de prospection', why: 'Il écrit des messages courts et personnalisés.' },
+    ],
+    launch: 'Lancer la mission',
+    prospect: 'Restaurant Montclair', score: '81/100',
+    mail: { subject: 'Restaurant Montclair et Atelier Levain', hello: 'Bonjour,', body: 'Je vous écris car plusieurs de nos clients avaient le même souci avant de travailler avec nous : des livraisons irrégulières qui désorganisent le service.', more: 'Atelier Levain propose une réponse simple…' },
+    revise: 'Corriger', approve: 'Valider',
+    facts: [['Réponse', 'Positive'], ['Rendez-vous', 'Obtenu']],
+    track: ['Nouveau', 'Contacté', 'En discussion', 'Client'],
+    learn: 'Ce résultat est lu par les agents avant la prochaine prise de contact.',
+    source: 'Exemple tiré de la démonstration fournie avec Operia. L’entreprise et les prospects sont fictifs.',
+  },
+  en: {
+    title: 'One sentence is enough to set the work in motion.',
+    steps: [
+      { title: 'You ask', text: 'Write to the orchestrator as you would to a colleague. Before answering, it reads what it knows about your company: offer, prices, customers, competitors.' },
+      { title: 'It proposes a plan', text: 'Each step goes to one agent, and the reason for that choice is written down. Remove whatever does not suit you: nothing starts until you agree.' },
+      { title: 'The agents take turns', text: 'Each one receives the work of those before it. The orchestrator checks the quality of every step and brings it all together.' },
+      { title: 'You review', text: 'Whatever is meant to go out waits in “Approve and publish”, with the checks already done. You approve, you correct or you reject.' },
+      { title: 'The result comes back', text: 'A reply, a meeting, silence: the real result is recorded a few days later, and the agents read it before the next piece of work.' },
+    ],
+    states: ['Request', 'Plan to approve', 'In progress', 'To approve', 'Result'],
+    alt: 'Example: a prospecting request, from the message to the meeting it led to',
+    business: 'Risewell Bakery',
+    ask: 'Find me new customers.',
+    reads: 'The orchestrator checks the memory',
+    memory: [['Offer', 'Daily delivery, £420 per month'], ['Target customers', 'Restaurants and hotels in Bristol'], ['Strength', 'Natural sourdough, delivery before 7 am']],
+    plan: [
+      { title: 'Clarify the promise', agent: 'Product strategist', why: 'It knows your offer and your positioning.' },
+      { title: 'Choose the priority target', agent: 'Market analyst', why: 'It compares targets by potential and access.' },
+      { title: 'Find and score prospects', agent: 'Lead researcher', why: 'It researches and qualifies prospects.' },
+      { title: 'Prepare the first contact', agent: 'Prospecting officer', why: 'It writes short, personalised messages.' },
+    ],
+    launch: 'Launch the mission',
+    prospect: 'Arcadel Residence', score: '79/100',
+    mail: { subject: 'Arcadel Residence and Risewell Bakery', hello: 'Hello,', body: 'I am writing because several of our customers had the same concern before working with us: irregular deliveries that disrupt service.', more: 'Risewell Bakery offers a simple answer…' },
+    revise: 'Correct', approve: 'Approve',
+    facts: [['Reply', 'Positive'], ['Meeting', 'Booked']],
+    track: ['New', 'Contacted', 'In discussion', 'Customer'],
+    learn: 'The agents read this result before they next get in touch with someone.',
+    source: 'Example taken from the demo that ships with Operia. The company and the prospects are fictional.',
+  },
+})
+---
+<section class="mission" id="mission" data-scene="mission">
+  <div class="wrap">
+    <h2 class="h2" data-reveal>{t.title}</h2>
+    <div class="scrolly" data-scrolly>
+      <ol class="steps">
+        {t.steps.map((step, i) => (
+          <li class:list={['step', { 'is-active': i === 0 }]} data-step={i}>
+            <h3 class="title">{step.title}</h3>
+            <p>{step.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="rail" data-rail aria-hidden="true"></div>
+      <div class="stage">
+        <div class="window panel" data-window data-step="0" data-states={t.states.join('|')} role="img" aria-label={t.alt}>
+          <div class="bar" aria-hidden="true"><span>{t.business}</span><span class="state" data-state>{t.states[0]}</span></div>
+
+          <div class="view v0" aria-hidden="true">
+            <p class="bubble" data-typed>{t.ask}</p>
+            <div class="reads">
+              <p>{t.reads}</p>
+              <ul class="docs">
+                {t.memory.map(([name, value], i) => <li class:list={{ long: i === 2 }}><b>{name}</b> {value}</li>)}
+              </ul>
+            </div>
+          </div>
+
+          <div class="view v1" aria-hidden="true">
+            <ol class="plan">
+              {t.plan.map((item, i) => (
+                <li style={`--n:${i}`}>
+                  <span class="mark"><Icon name="check" size={14} /></span>
+                  <span class="what"><b>{item.title}</b><i>{item.agent}</i><em>{item.why}</em></span>
+                </li>
+              ))}
+            </ol>
+            <p class="ask"><span class="btn is-you is-small">{t.launch}</span></p>
+          </div>
+
+          <div class="view v3" aria-hidden="true">
+            <p class="to">{t.prospect} <span>{t.score}</span></p>
+            <div class="mail">
+              <p><b>{t.mail.subject}</b></p>
+              <p class="long">{t.mail.hello}</p>
+              <p>{t.mail.body}</p>
+              <p class="cut long">{t.mail.more}</p>
+            </div>
+            <p class="ask"><span class="btn is-small">{t.revise}</span><span class="btn is-you is-small">{t.approve}</span></p>
+          </div>
+
+          <div class="view v4" aria-hidden="true">
+            <p class="to">{t.prospect}</p>
+            <dl class="facts">
+              {t.facts.map(([name, value]) => <div><dt>{name}</dt><dd>{value}</dd></div>)}
+            </dl>
+            <ol class="track">
+              {t.track.map((name, i) => <li class:list={{ now: i === 2 }}>{name}</li>)}
+            </ol>
+            <p class="learn">{t.learn}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="source">{t.source}</p>
+  </div>
+</section>
+
+<style>
+  .mission {
+    position: relative;
+    padding-block: clamp(90px, 14vw, 190px) clamp(60px, 8vw, 110px);
+  }
+  .wrap {
+    position: relative;
+    z-index: 1;
+  }
+  .h2 {
+    max-width: 13em;
+  }
+  .scrolly {
+    position: relative;
+    margin-top: 36px;
+    padding-left: 26px;
+  }
+  .rail {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -4px;
+    width: 14px;
+  }
+  .stage {
+    position: sticky;
+    top: calc(var(--topbar) + 10px);
+    z-index: 2;
+    order: -1;
+  }
+  /* Mobile : le texte des étapes disparaît sous l'écran d'exemple, sans dépasser au-dessus. */
+  .stage::before {
+    content: '';
+    position: absolute;
+    inset: -12px -8px -34px;
+    z-index: -1;
+    background: linear-gradient(var(--bg) calc(100% - 34px), transparent);
+  }
+  .long {
+    display: none;
+  }
+  .scrolly {
+    display: flex;
+    flex-direction: column;
+  }
+  .step {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 46svh;
+    transition: opacity 0.5s;
+  }
+  :global(.motion) .step:not(:global(.is-active)) {
+    opacity: 0.34;
+  }
+  .step:last-child {
+    min-height: 40svh;
+  }
+  .title {
+    font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.5rem);
+    font-weight: 600;
+    font-stretch: 112%;
+    line-height: 1.1;
+    letter-spacing: -0.028em;
+  }
+  .step p {
+    max-width: 30em;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: var(--fs-lead);
+    line-height: 1.55;
+  }
+
+  .window {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+    box-shadow: var(--shadow-pop);
+  }
+  .bar {
+    display: flex;
+    justify-content: space-between;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.86rem;
+    font-weight: 550;
+  }
+  .state {
+    color: var(--accent-ink);
+  }
+  .view {
+    /* Toutes dans la même case : l'écran prend la hauteur de la plus grande. */
+    grid-area: 2 / 1;
+    min-width: 0;
+    padding: 16px 18px;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 22px;
+    transition: opacity 0.5s var(--ease), translate 0.6s var(--ease), visibility 0s 0.5s;
+  }
+  .window:global([data-step='0']) .v0,
+  .window:global([data-step='1']) .v1,
+  .window:global([data-step='2']) .v1,
+  .window:global([data-step='3']) .v3,
+  .window:global([data-step='4']) .v4 {
+    opacity: 1;
+    visibility: visible;
+    translate: none;
+    transition: opacity 0.6s var(--ease) 0.12s, translate 0.7s var(--ease) 0.12s, visibility 0s;
+  }
+
+  .bubble {
+    width: fit-content;
+    margin-left: auto;
+    padding: 12px 18px;
+    border-radius: 20px 20px 5px 20px;
+    background: var(--you);
+    color: var(--on-you);
+    font-size: 1.06rem;
+    font-weight: 550;
+  }
+  .reads {
+    margin-top: 18px;
+  }
+  .reads > p {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .docs {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .docs li {
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font-size: 0.92rem;
+    line-height: 1.35;
+  }
+  .docs b {
+    display: block;
+    color: var(--accent-ink);
+    font-size: 0.82rem;
+    font-weight: 550;
+  }
+
+  .plan {
+    display: grid;
+    gap: 4px;
+  }
+  .plan li {
+    display: flex;
+    gap: 12px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    transition: background-color 0.4s;
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 50%;
+    color: transparent;
+    transition: background-color 0.4s, color 0.4s, border-color 0.4s;
+  }
+  .what {
+    display: grid;
+    line-height: 1.32;
+  }
+  .what b {
+    color: var(--text-strong);
+    font-weight: 580;
+  }
+  .what i {
+    color: var(--accent-ink);
+    font-size: 0.88rem;
+    font-style: normal;
+  }
+  .what em {
+    display: none;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-style: normal;
+  }
+  .ask {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    transition: opacity 0.3s;
+  }
+  .window:global([data-step='2']) .v1 .ask {
+    opacity: 0;
+  }
+  .window:global([data-step='2']) .plan li {
+    animation: work 0.5s var(--ease) calc(var(--n) * 0.55s + 0.2s) both;
+  }
+  .window:global([data-step='2']) .mark {
+    animation: tick 0.4s var(--ease) calc(var(--n) * 0.55s + 0.6s) both;
+  }
+  @keyframes work {
+    from { background: transparent; }
+    to { background: rgb(var(--accent-rgb) / 0.13); }
+  }
+  @keyframes tick {
+    to { border-color: transparent; background: rgb(var(--accent-rgb)); color: #fff; }
+  }
+
+  .to {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    color: var(--text-strong);
+    font-size: 1.12rem;
+    font-weight: 600;
+  }
+  .to span {
+    color: var(--ok);
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .mail {
+    display: grid;
+    gap: 7px;
+    margin-top: 12px;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .mail b {
+    font-weight: 600;
+  }
+  .cut {
+    color: var(--muted);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .facts div {
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+  }
+  .facts dt {
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .facts dd {
+    color: var(--ok);
+    font-size: 1.35rem;
+    font-weight: 600;
+    font-stretch: 108%;
+  }
+  .track {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: clamp(0.72rem, 3vw, 0.86rem);
+    text-align: center;
+  }
+  .track li::before {
+    content: '';
+    display: block;
+    height: 4px;
+    margin: 0 2px 9px;
+    border-radius: 4px;
+    background: rgb(var(--accent-rgb));
+  }
+  .track li:last-child::before {
+    background: var(--border-strong);
+  }
+  .track .now {
+    color: var(--text-strong);
+    font-weight: 600;
+  }
+  .learn {
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .source {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  @media (min-width: 960px) {
+    .stage::before {
+      display: none;
+    }
+    .long {
+      display: block;
+    }
+    .scrolly {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(80px, 9vw, 140px) minmax(0, 1.12fr);
+      margin-top: 0;
+      padding-left: 0;
+    }
+    .rail {
+      position: static;
+      width: auto;
+      margin-block: 6svh;
+    }
+    .stage {
+      top: calc(50svh - 245px);
+      height: fit-content;
+      margin-block: calc(50svh - 245px) calc(50svh - 245px);
+      order: 0;
+    }
+    .step,
+    .step:last-child {
+      min-height: 92svh;
+    }
+    .window {
+      min-height: 510px;
+    }
+    .bar {
+      padding: 17px 26px;
+      font-size: 0.95rem;
+    }
+    .view {
+      padding: 26px;
+    }
+    .bubble {
+      font-size: 1.3rem;
+      padding: 16px 24px;
+    }
+    .reads {
+      margin-top: 40px;
+    }
+    .docs li {
+      padding: 14px 18px;
+      font-size: 1.02rem;
+    }
+    .plan {
+      gap: 6px;
+    }
+    .plan li {
+      gap: 16px;
+      padding: 9px 14px;
+    }
+    .mark {
+      width: 28px;
+      height: 28px;
+      margin-top: 2px;
+    }
+    .what b {
+      font-size: 1.06rem;
+    }
+    .what em {
+      display: block;
+    }
+    .mail {
+      gap: 10px;
+      margin-top: 18px;
+      padding: 22px 24px;
+      font-size: 1.04rem;
+    }
+    .ask {
+      margin-top: 18px;
+    }
+    .to {
+      font-size: 1.3rem;
+    }
+    .facts div {
+      padding: 22px 24px;
+    }
+    .facts dd {
+      font-size: 1.9rem;
+    }
+    .track {
+      margin-top: 44px;
+      font-size: 0.95rem;
+    }
+    .learn {
+      margin-top: 40px;
+      font-size: 1.02rem;
+    }
+  }
+</style>

@@ -1,0 +1,155 @@
+---
+import Icon, { type IconName } from '../Icon.astro'
+import { docHref } from '~/lib/docs'
+import { langOf, pick } from '~/i18n'
+const lang = langOf(Astro.url)
+const t = pick(lang, {
+  fr: {
+    id: 'donnees', tree: 'Contenu du dossier de travail d’Operia', folder: 'mon-business',
+    notes: { db: 'agents, tâches, journal', secret: 'chiffre vos clés API', memory: 'la mémoire', outputs: 'les livrables' },
+    title: 'Tout tient dans un dossier. Le vôtre.',
+    facts: [
+      { title: 'Aucun compte à créer', text: 'Seul, vous ouvrez Operia sans email ni mot de passe. Il ne répond qu’à votre ordinateur.' },
+      { title: 'Une mémoire que vous pouvez lire', text: 'Des fichiers Markdown, à ouvrir, corriger ou emporter quand vous voulez.' },
+      { title: 'Votre base, si vous préférez', text: 'SQLite est déjà inclus. PostgreSQL, MySQL et MariaDB fonctionnent aussi.' },
+    ],
+    note: 'Pour travailler, un agent envoie le contexte utile au fournisseur d’IA que vous avez choisi. Avec un modèle local, ce texte ne quitte pas votre machine.',
+    more: 'Savoir où est rangée chaque donnée',
+  },
+  en: {
+    id: 'data', tree: 'Contents of Operia’s working folder', folder: 'my-business',
+    notes: { db: 'agents, tasks, log', secret: 'encrypts your API keys', memory: 'the memory', outputs: 'the deliverables' },
+    title: 'It all fits in one folder. Yours.',
+    facts: [
+      { title: 'No account to create', text: 'On your own, you open Operia with no email and no password. It only answers your computer.' },
+      { title: 'A memory you can read', text: 'Markdown files, to open, correct or take with you whenever you like.' },
+      { title: 'Your own database, if you prefer', text: 'SQLite is already included. PostgreSQL, MySQL and MariaDB work too.' },
+    ],
+    note: 'To do its work, an agent sends the relevant context to the AI provider you chose. With a local model, that text never leaves your machine.',
+    more: 'Find out where each piece of data is kept',
+  },
+})
+const files: { depth: number, icon: IconName, name: string, note: string }[] = [
+  { depth: 0, icon: 'folder', name: t.folder, note: '' },
+  { depth: 1, icon: 'folder', name: 'data', note: '' },
+  { depth: 2, icon: 'data', name: 'operia.db', note: t.notes.db },
+  { depth: 2, icon: 'key', name: '.secret', note: t.notes.secret },
+  { depth: 1, icon: 'folder', name: 'businesses', note: '' },
+  { depth: 2, icon: 'file', name: 'memory/*.md', note: t.notes.memory },
+  { depth: 2, icon: 'file', name: 'outputs/', note: t.notes.outputs },
+]
+---
+<section class="home" id={t.id} data-scene="shelter">
+  <div class="wrap grid">
+    <div class="tree panel" data-home aria-label={t.tree} role="img">
+      <ul aria-hidden="true">
+        {files.map((f, i) => <li class="reveal-line" style={`--depth:${f.depth};--i:${i}`}><Icon name={f.icon} size={18} /><b>{f.name}</b>{f.note && <span>{f.note}</span>}</li>)}
+      </ul>
+    </div>
+    <div class="text">
+      <h2 class="h2" data-reveal>{t.title}</h2>
+      <dl data-reveal>
+        {t.facts.map(f => <div><dt>{f.title}</dt><dd>{f.text}</dd></div>)}
+      </dl>
+      <p class="note" data-reveal>{t.note}</p>
+      <a class="link" href={docHref(lang, 'data')}>{t.more} <Icon name="arrow" size={18} /></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .home {
+    position: relative;
+    display: grid;
+    align-content: center;
+    min-height: 100svh;
+    padding-block: clamp(120px, 15vw, 220px);
+    overflow-x: clip;
+  }
+  .grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: clamp(110px, 30vw, 150px);
+  }
+  .tree {
+    padding: 22px 20px;
+    border-color: rgb(var(--accent-rgb) / 0.45);
+    font-family: var(--mono);
+  }
+  .tree ul {
+    display: grid;
+    gap: 4px;
+    padding: 0;
+    list-style: none;
+  }
+  .tree li {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0 6px calc(var(--depth) * 22px);
+    font-size: 0.92rem;
+  }
+  .tree :global(svg) {
+    color: var(--accent-ink);
+  }
+  .tree b {
+    color: var(--text-strong);
+    font-weight: 500;
+  }
+  .tree span {
+    overflow: hidden;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 0.88rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .h2 {
+    max-width: 10em;
+  }
+  dl {
+    display: grid;
+    gap: 22px;
+    margin-top: 32px;
+  }
+  dt {
+    color: var(--text-strong);
+    font-size: 1.16rem;
+    font-weight: 600;
+    font-stretch: 106%;
+    letter-spacing: -0.015em;
+  }
+  dd {
+    max-width: 36em;
+    margin-top: 3px;
+    color: var(--muted);
+  }
+  .note {
+    max-width: 38em;
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+  .link {
+    margin-top: 10px;
+  }
+  @media (min-width: 960px) {
+    .grid {
+      grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(180px, 19vw, 290px);
+    }
+    .tree {
+      margin-left: clamp(0px, 6vw, 90px);
+      padding: 34px 32px;
+    }
+    .tree li {
+      padding-block: 9px;
+      font-size: 1rem;
+    }
+  }
+</style>

@@ -1,0 +1,320 @@
+---
+// Les trois offres. Même contenu sur l'accueil et sur la page des tarifs (`page`).
+// Au-dessus de chaque offre, une corde par business actif.
+import Icon from './Icon.astro'
+import { docHref } from '~/lib/docs'
+import { businesses, FEATURES, freeMonths, OFFERS, PERIODS, price, users } from '~/lib/offres'
+import { langOf, pick, routes } from '~/i18n'
+interface Props { page?: boolean }
+const { page = false } = Astro.props
+const lang = langOf(Astro.url)
+const Title = page ? 'h1' : 'h2'
+const Name = page ? 'h2' : 'h3'
+const t = pick(lang, {
+  fr: {
+    id: 'tarifs', title: 'Gratuit pour votre activité. Payant quand vous gérez celles des autres.',
+    lead: 'Une corde, un business actif : une entreprise suivie dans Operia, avec sa mémoire, ses agents et ses résultats.',
+    billing: 'Facturation', month: 'Par mois', year: 'Par an', free: 'Gratuit',
+    bonus: freeMonths === 1 ? 'un mois offert' : freeMonths === 2 ? 'deux mois offerts' : freeMonths ? `${freeMonths} mois offerts` : '',
+    install: 'Installer Operia', buy: 'Choisir', try: 'Essayer d’abord', closed: 'Abonnement pas encore en vente.', forever: 'Sans compte ni carte bancaire.',
+    all: 'Compris', plus: ['', 'Tout Community, et', 'Tout Pro, et'],
+    ai: 'L’IA se paie à part, directement au fournisseur que vous choisissez. Operia estime le coût de chaque travail. Avec un modèle local, il n’y a rien de plus à payer.',
+    more: 'Comparer les offres en détail',
+  },
+  en: {
+    id: 'pricing', title: 'Free for your own business. Paid when you run other people’s.',
+    lead: 'One string, one active business: a company you follow in Operia, with its own memory, agents and results.',
+    billing: 'Billing', month: 'Monthly', year: 'Yearly', free: 'Free',
+    bonus: freeMonths === 1 ? 'one month free' : freeMonths === 2 ? 'two months free' : freeMonths ? `${freeMonths} months free` : '',
+    install: 'Install Operia', buy: 'Choose', try: 'Try it first', closed: 'Subscription not on sale yet.', forever: 'No account, no card.',
+    all: 'Included', plus: ['', 'Everything in Community, and', 'Everything in Pro, and'],
+    ai: 'AI is paid separately, straight to the provider you choose. Operia estimates the cost of each piece of work. With a local model, there is nothing more to pay.',
+    more: 'Compare the plans in detail',
+  },
+})
+const install = docHref(lang, 'install')
+---
+<section class:list={['offers', { 'is-page': page }]} id={t.id} data-scene="offers">
+  <div class="wrap">
+    <div class="head">
+      <Title class="h2 title" data-reveal={page ? undefined : ''}>{t.title}</Title>
+      <div class="aside" data-reveal={page ? undefined : ''}>
+        <p class="lead">{t.lead}</p>
+        <fieldset class="billing">
+          <legend class="sr">{t.billing}</legend>
+          <label><input type="radio" name="billing" value="month" checked /><span>{t.month}</span></label>
+          <label><input type="radio" name="billing" value="year" data-year /><span>{t.year}{t.bonus && <em>{t.bonus}</em>}</span></label>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="plans">
+      {OFFERS.map((offer, i) => (
+        <article class="plan" id={offer.id} data-plan={i}>
+          <svg class="strings-fixed" data-offer={offer.businesses} aria-hidden="true">
+            {Array.from({ length: offer.businesses }, (_, n) => {
+              const y = `${offer.businesses === 1 ? 50 : 8 + 84 * n / (offer.businesses - 1)}%`
+              return <line x1="0" x2="100%" y1={y} y2={y} />
+            })}
+          </svg>
+          <p class="size"><strong>{businesses(offer.businesses, lang)}</strong><span>{users(offer.users, lang)}</span></p>
+          <div class="who">
+            <Name class="name">{offer.name[lang]}</Name>
+            <p>{offer.audience[lang]}</p>
+          </div>
+          <p class="price">
+            {offer.month === 0
+              ? <strong>{t.free}</strong>
+              : <><span class="month"><strong>{price(offer.month, lang)}</strong> {PERIODS.month[lang]}</span><span class="year"><strong>{price(offer.year, lang)}</strong> {PERIODS.year[lang]}</span></>}
+          </p>
+          <div class="act">
+            {offer.month === 0
+              ? <a class="btn is-you" href={install}>{t.install}</a>
+              : <a class="btn" href={offer.buy || install}>{offer.buy ? `${t.buy} ${offer.name[lang]}` : t.try}</a>}
+            <small>{offer.month === 0 ? t.forever : offer.buy ? '' : t.closed}</small>
+          </div>
+          <div class="list">
+            <p>{t.plus[i] || t.all}</p>
+            <ul>{FEATURES.filter(f => f.from === offer.id).map(f => <li><Icon name="check" size={16} />{f.text[lang]}</li>)}</ul>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="foot">
+      <p>{t.ai}</p>
+      {!page && <a class="link" href={routes.pricing[lang]}>{t.more} <Icon name="arrow" size={18} /></a>}
+    </div>
+  </div>
+</section>
+
+<style>
+  .offers {
+    position: relative;
+    padding-block: clamp(90px, 12vw, 170px);
+  }
+  .offers.is-page {
+    padding-top: calc(var(--topbar) + clamp(36px, 5vw, 64px));
+    padding-bottom: clamp(60px, 8vw, 110px);
+  }
+  .wrap {
+    position: relative;
+    z-index: 1;
+  }
+  .head {
+    display: grid;
+    gap: 22px;
+  }
+  .title {
+    max-width: 14.5em;
+    font-size: clamp(2.05rem, 1.35rem + 2.2vw, 3.4rem);
+    text-wrap: balance;
+  }
+  .aside {
+    display: grid;
+    justify-items: start;
+    align-content: end;
+    gap: 22px;
+  }
+
+  /* Mois ou année : deux boutons radio, sans JavaScript. */
+  .billing {
+    display: inline-flex;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--panel);
+  }
+  .billing label {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+  }
+  .billing input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .billing span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 560;
+    transition: background-color 0.25s, color 0.25s;
+  }
+  .billing em {
+    color: var(--accent-ink);
+    font-size: 0.86rem;
+    font-style: normal;
+    font-weight: 500;
+  }
+  .billing input:checked + span {
+    background: var(--surface-2);
+    color: var(--text-strong);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+  .billing input:focus-visible + span {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+  .year,
+  .offers:has([data-year]:checked) .month {
+    display: none;
+  }
+  .offers:has([data-year]:checked) .year {
+    display: inline;
+  }
+
+  .plans {
+    display: grid;
+    margin-top: clamp(20px, 3vw, 40px);
+  }
+  .plan {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    padding-bottom: 46px;
+    scroll-margin-top: calc(var(--topbar) + 12px);
+  }
+  /* Une ligne par business. Quand les cordes animées sont là, elles prennent la place. */
+  .strings-fixed {
+    width: 100%;
+    height: 116px;
+    overflow: visible;
+    transition: opacity 0.8s;
+  }
+  .strings-fixed line {
+    stroke: rgb(var(--accent-rgb) / 0.75);
+    stroke-width: 1.2;
+  }
+  :global(body:has(.strings.is-on)) .strings-fixed {
+    opacity: 0;
+  }
+  .size {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    color: var(--muted);
+    font-size: 1rem;
+    word-spacing: 0.1em;
+  }
+  .size strong {
+    color: var(--accent-ink);
+    font-weight: 580;
+  }
+  .who p {
+    margin-top: 6px;
+    color: var(--muted);
+  }
+  .name {
+    font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+    font-weight: 620;
+    font-stretch: 114%;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+  .price {
+    color: var(--muted);
+    font-size: 1.05rem;
+  }
+  .price strong {
+    margin-right: 0.12em;
+    color: var(--text-strong);
+    font-size: clamp(2.9rem, 2.1rem + 2.4vw, 4.4rem);
+    font-weight: 640;
+    font-stretch: 116%;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+  .act {
+    display: grid;
+    justify-items: start;
+    gap: 9px;
+  }
+  .act small {
+    min-height: 1.5em;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .list p {
+    color: var(--text-strong);
+    font-weight: 560;
+  }
+  .list ul {
+    display: grid;
+    gap: 9px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .list li {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 10px;
+    line-height: 1.4;
+  }
+  .list :global(svg) {
+    margin-top: 3px;
+    color: var(--accent-ink);
+  }
+  .foot {
+    display: grid;
+    gap: 6px 40px;
+    padding-top: 26px;
+    border-top: 1px solid var(--border);
+  }
+  .foot p {
+    max-width: 62ch;
+    color: var(--muted);
+  }
+
+  @media (min-width: 620px) and (max-width: 959px) {
+    .plan {
+      grid-template-columns: 1fr 1fr;
+      gap: 18px 36px;
+    }
+    .strings-fixed,
+    .size {
+      grid-column: 1 / -1;
+    }
+    .list {
+      grid-column: 2;
+      grid-row: 3 / span 3;
+    }
+  }
+  @media (min-width: 960px) {
+    .head {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: clamp(40px, 5vw, 80px);
+    }
+    .plans {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(6, auto);
+      column-gap: clamp(30px, 4vw, 64px);
+    }
+    .plan {
+      grid-template-rows: subgrid;
+      grid-row: span 6;
+    }
+    .strings-fixed {
+      height: 176px;
+    }
+    .foot {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+    }
+    .foot .link {
+      margin-top: -8px;
+    }
+  }
+</style>

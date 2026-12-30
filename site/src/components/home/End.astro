@@ -1,0 +1,135 @@
+---
+import Icon from '../Icon.astro'
+import CopyCommand from '../CopyCommand.astro'
+import { docGroups, docHref } from '~/lib/docs'
+import { langOf, pick, routes } from '~/i18n'
+const lang = langOf(Astro.url)
+const t = pick(lang, {
+  fr: {
+    id: 'commencer', title: 'Essayez-le sur votre activité, sans clé ni carte bancaire.',
+    text: 'Node.js 22.16 ou plus récent suffit. Sans clé API, Operia passe en simulation : les agents travaillent d’après votre description, et vous faites avancer le temps pour voir un marché fictif réagir.',
+    more: 'Lire le guide d’installation', pricing: 'Tarifs', docs: 'Toute la documentation', other: 'This site in English',
+  },
+  en: {
+    id: 'start', title: 'Try it on your own business, with no key and no card.',
+    text: 'All you need is Node.js 22.16 or later. Without an API key, Operia runs in simulation: the agents work from your description, and you move time forward to watch a fictional market react.',
+    more: 'Read the installation guide', pricing: 'Pricing', docs: 'All the documentation', other: 'Ce site en français',
+  },
+})
+const other = lang === 'fr' ? 'en' : 'fr'
+---
+<section class="end" id={t.id} data-end data-scene="wordmark">
+  <div class="wrap body">
+    <h2 class="title" data-reveal>{t.title}</h2>
+    <div class="start" data-reveal>
+      <CopyCommand command="npx operia start" />
+      <p>{t.text}</p>
+      <a class="btn is-you" href={docHref(lang, 'install')} data-magnet>{t.more} <Icon name="arrow" size={18} /></a>
+    </div>
+  </div>
+  <div class="mark" data-wordmark aria-hidden="true"></div>
+  <footer class="wrap">
+    {docGroups(lang).map(g => (
+      <nav aria-label={g.title}>
+        <h3>{g.title}</h3>
+        <ul class="links">{g.links.map(l => <li><a href={l.href}>{l.title}</a></li>)}</ul>
+      </nav>
+    ))}
+    <nav aria-label="Operia">
+      <h3>Operia</h3>
+      <ul class="links">
+        <li><a href={routes.pricing[lang]}>{t.pricing}</a></li>
+        <li><a href={routes.docs[lang]}>{t.docs}</a></li>
+        <li><a href={routes.home[other]} hreflang={other} lang={other}>{t.other}</a></li>
+      </ul>
+    </nav>
+  </footer>
+</section>
+
+<style>
+  .end {
+    position: relative;
+    padding-block: clamp(90px, 12vw, 180px) calc(40px + env(safe-area-inset-bottom));
+    color: #fff;
+    overflow-x: clip;
+  }
+  /* Aplat sous les cordes : le bleu plein de la marque. */
+  .end::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, var(--field), var(--field-deep));
+  }
+  .body,
+  footer {
+    position: relative;
+    z-index: 1;
+  }
+  .body {
+    display: grid;
+    gap: 34px;
+  }
+  .title {
+    max-width: 12em;
+    color: #fff;
+    font-size: clamp(2.2rem, 1.3rem + 4vw, 5.1rem);
+    font-weight: 640;
+    font-stretch: 118%;
+    line-height: 1;
+    letter-spacing: -0.038em;
+  }
+  .start {
+    display: grid;
+    justify-items: start;
+    gap: 20px;
+  }
+  .start p {
+    max-width: 34em;
+    color: #dfe4ff;
+    font-size: 1.06rem;
+  }
+  .mark {
+    width: min(100% - 2 * var(--gutter), 1500px);
+    margin: clamp(60px, 9vw, 130px) auto clamp(20px, 4vw, 50px);
+    aspect-ratio: 420 / 118;
+  }
+  footer {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 30px 24px;
+    padding-top: 30px;
+    border-top: 1px solid rgb(255 255 255 / 0.25);
+  }
+  footer h3 {
+    color: #fff;
+    font-size: 0.98rem;
+    font-weight: 600;
+  }
+  .links {
+    margin-top: 6px;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    color: #d5dcff;
+    font-size: 0.95rem;
+    text-decoration: none;
+  }
+  .links a:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .end :global(:focus-visible) {
+    outline-color: #fff;
+  }
+  @media (min-width: 960px) {
+    .body {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      align-items: end;
+      gap: 70px;
+    }
+  }
+</style>

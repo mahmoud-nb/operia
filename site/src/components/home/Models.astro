@@ -1,0 +1,82 @@
+---
+import Icon from '../Icon.astro'
+import { docHref } from '~/lib/docs'
+import { langOf, pick } from '~/i18n'
+const lang = langOf(Astro.url)
+const rows = [['Claude', 'OpenAI', 'Gemini', 'Mistral'], ['DeepSeek', 'Groq', 'OpenRouter', 'Ollama']]
+const t = pick(lang, {
+  fr: {
+    id: 'modeles', title: 'Le modèle d’IA, vous le choisissez.',
+    text: 'Branchez votre clé, ou travaillez avec un modèle installé chez vous grâce à Ollama. Operia prend ensuite, pour chaque tâche, le meilleur modèle, le meilleur rapport entre coût et qualité, ou le moins cher.',
+    more: 'Voir comment le choix est fait', anchor: 'les-agents-et-leurs-niveaux-de-modèle',
+  },
+  en: {
+    id: 'models', title: 'You choose the AI model.',
+    text: 'Plug in your key, or work with a model installed on your own machine through Ollama. For each task, Operia then picks the best model, the best balance of cost and quality, or the cheapest one.',
+    more: 'See how the choice is made', anchor: 'agents-and-their-model-tiers',
+  },
+})
+---
+<section class="models" id={t.id} data-scene="taut">
+  <div class="names">
+    <ul class="sr">{rows.flat().map(n => <li>{n}</li>)}</ul>
+    <div class="line" data-slide="-1" aria-hidden="true">{[0, 1, 2].map(() => rows[0]!.map(n => <span>{n}</span>))}</div>
+    <div class="taut" data-taut></div>
+    <div class="line is-second" data-slide="1" aria-hidden="true">{[0, 1, 2].map(() => rows[1]!.map(n => <span>{n}</span>))}</div>
+  </div>
+  <div class="wrap text">
+    <h2 class="h2" data-reveal>{t.title}</h2>
+    <div data-reveal>
+      <p class="lead">{t.text}</p>
+      <a class="link" href={`${docHref(lang, 'concepts')}#${t.anchor}`}>{t.more} <Icon name="arrow" size={18} /></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .models {
+    position: relative;
+    padding-block: clamp(80px, 11vw, 160px);
+    overflow-x: clip;
+  }
+  .names {
+    position: relative;
+    z-index: 1;
+  }
+  .line {
+    display: flex;
+    gap: 0.42em;
+    width: max-content;
+    color: var(--text-strong);
+    font-size: clamp(3.4rem, 11.5vw, 11rem);
+    font-weight: 660;
+    font-stretch: 125%;
+    line-height: 1.08;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+    will-change: transform;
+  }
+  .line.is-second {
+    color: transparent;
+    -webkit-text-stroke: 1.5px color-mix(in srgb, var(--text) 62%, transparent);
+  }
+  .taut {
+    height: clamp(30px, 4vw, 60px);
+  }
+  .text {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 20px;
+    margin-top: clamp(50px, 7vw, 100px);
+  }
+  .link {
+    margin-top: 10px;
+  }
+  @media (min-width: 960px) {
+    .text {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 70px;
+    }
+  }
+</style>

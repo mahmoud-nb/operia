@@ -1,0 +1,166 @@
+---
+import { langOf, pick } from '~/i18n'
+const t = pick(langOf(Astro.url), {
+  fr: {
+    id: 'resultats', title: 'Ce qui a marché guide la\u00a0suite.',
+    phases: [
+      { name: 'Préparer', text: 'Les agents écrivent à partir de la mémoire de votre entreprise et des résultats déjà obtenus.' },
+      { name: 'Valider', text: 'Vous relisez, puis vous décidez. Votre client peut relire aussi, par un simple lien.' },
+      { name: 'Publier', text: 'Par le connecteur de l’outil s’il existe, sinon par vous : vous marquez alors l’action comme réalisée.' },
+      { name: 'Mesurer', text: 'Réactions, réponses, rendez-vous, contacts : le résultat réel est lu dans vos outils, ou noté par vous.' },
+      { name: 'Ajuster', text: 'Après dix résultats comparables et un écart net, Operia préfère le modèle d’IA qui réussit le mieux chez vous.' },
+    ],
+  },
+  en: {
+    id: 'results', title: 'What worked guides what comes\u00a0next.',
+    phases: [
+      { name: 'Prepare', text: 'The agents write from your company’s memory and from the results you already have.' },
+      { name: 'Approve', text: 'You review, then you decide. Your client can review too, through a simple link.' },
+      { name: 'Publish', text: 'Through the tool’s connector if there is one, otherwise by you: you then mark the action as done.' },
+      { name: 'Measure', text: 'Reactions, replies, meetings, leads: the real result is read from your tools, or recorded by you.' },
+      { name: 'Adjust', text: 'After ten comparable results and a clear gap, Operia favours the AI model that does best for you.' },
+    ],
+  },
+})
+---
+<section class="loop" id={t.id} data-scene="loop" data-loop>
+  <div class="pin">
+    <div class="wrap inner">
+      <h2 class="h2">{t.title}</h2>
+      <div class="ring">
+        <div class="orbit" data-ring aria-hidden="true"></div>
+        <ol class="phases">
+          {t.phases.map((p, i) => (
+            <li class:list={['phase', { 'is-active': i === 0, 'is-you': i === 1 }]} data-phase={i}>
+              <h3>{p.name}</h3>
+              <p>{p.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .loop {
+    position: relative;
+  }
+  .inner {
+    position: relative;
+    z-index: 1;
+    padding-block: clamp(80px, 11vw, 160px);
+  }
+  .h2 {
+    max-width: 9em;
+  }
+  .orbit {
+    display: none;
+  }
+  .phases {
+    display: grid;
+    gap: 26px;
+    margin-top: 34px;
+  }
+  h3 {
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2.2rem);
+    font-weight: 640;
+    font-stretch: 118%;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .is-you h3 {
+    color: var(--you-ink);
+  }
+  .phase p {
+    max-width: 30em;
+    margin-top: 8px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  @media (min-width: 960px) {
+    .orbit {
+      display: block;
+      position: absolute;
+      top: 50%;
+      right: 0;
+      width: min(38vw, 70svh);
+      aspect-ratio: 1;
+      translate: 0 -50%;
+    }
+  }
+
+  /* Avec le défilement : l'anneau reste en place et se remplit, une étape à la fois. */
+  :global(.motion) .loop {
+    height: 420svh;
+  }
+  :global(.motion) .pin {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+  :global(.motion) .inner {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    height: 100%;
+    padding-block: calc(var(--topbar) + 18px) 24px;
+  }
+  :global(.motion) .ring {
+    place-self: center;
+    position: relative;
+    width: min(94vw, 62svh);
+    aspect-ratio: 1;
+  }
+  :global(.motion) .orbit {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: auto;
+    translate: none;
+  }
+  :global(.motion) .phases {
+    position: absolute;
+    inset: 22%;
+    margin: 0;
+    text-align: center;
+  }
+  :global(.motion) .phase {
+    grid-area: 1 / 1;
+    align-self: center;
+    opacity: 0;
+    visibility: hidden;
+    scale: 0.94;
+    filter: blur(6px);
+    transition: opacity 0.35s, scale 0.6s var(--ease), filter 0.4s, visibility 0s 0.35s;
+  }
+  :global(.motion) .phase:global(.is-active) {
+    opacity: 1;
+    visibility: visible;
+    scale: 1;
+    filter: none;
+    transition: opacity 0.5s 0.12s, scale 0.7s var(--ease) 0.12s, filter 0.5s 0.12s, visibility 0s;
+  }
+  :global(.motion) h3 {
+    font-size: clamp(1.9rem, 1.2rem + 3vw, 4rem);
+  }
+  :global(.motion) .phase p {
+    max-width: 22em;
+    margin: 14px auto 0;
+    font-size: clamp(0.92rem, 0.8rem + 0.45vw, 1.16rem);
+  }
+  @media (min-width: 960px) {
+    :global(.motion) .inner {
+      grid-template: 1fr / minmax(0, 0.8fr) minmax(0, 1.2fr);
+      align-items: center;
+      gap: 40px;
+      padding-block: var(--topbar) 0;
+    }
+    :global(.motion) .ring {
+      width: min(54vw, 84svh);
+    }
+    :global(.motion) .phases {
+      inset: 24%;
+    }
+  }
+</style>

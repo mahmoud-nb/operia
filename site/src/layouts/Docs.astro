@@ -1,0 +1,119 @@
+---
+import Base from './Base.astro'
+import Icon from '~/components/Icon.astro'
+import { docGroups, docLinks, docRoutes, neighbours } from '~/lib/docs'
+import { langOf, pick } from '~/i18n'
+import '~/styles/docs.css'
+
+interface Props { id: string, description: string, headings?: { depth: number, slug: string, text: string }[] }
+const { id, description, headings = [] } = Astro.props
+const lang = langOf(Astro.url)
+const groups = docGroups(lang)
+const link = docLinks(lang).find(l => l.id === id)!
+const { previous, next } = neighbours(lang, id)
+const t = pick(lang, {
+  fr: { of: `${link.title} : documentation d’Operia`, nav: 'Documentation', search: 'Rechercher', pages: 'Pages de la documentation', around: 'Page précédente et suivante', previous: 'Page précédente', next: 'Page suivante', toc: 'Dans cette page', copy: 'Copier', copied: 'Copié' },
+  en: { of: `${link.title}: Operia documentation`, nav: 'Documentation', search: 'Search', pages: 'Documentation pages', around: 'Previous and next page', previous: 'Previous page', next: 'Next page', toc: 'On this page', copy: 'Copy', copied: 'Copied' },
+})
+const sections = headings.filter(h => h.depth === 2)
+---
+<Base title={t.of} description={description} paths={docRoutes(id)}>
+  <div class="docs wrap">
+    <aside class="side">
+      <nav aria-label={t.nav}>
+        <button class="find" type="button" data-search-open><Icon name="search" size={18} /><span>{t.search}</span><span class="kbd">Ctrl K</span></button>
+        {groups.map(group => (
+          <div class="group">
+            <p>{group.title}</p>
+            <ul class="list">
+              {group.links.map(l => <li><a href={l.href} aria-current={l.id === id ? 'page' : undefined}>{l.title}</a></li>)}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </aside>
+
+    <details class="mobile-nav">
+      <summary><span>{link.group}</span><strong>{link.title}</strong><Icon name="down" /></summary>
+      <nav aria-label={t.pages}>
+        {groups.map(group => (
+          <div class="group">
+            <p>{group.title}</p>
+            <ul class="list">
+              {group.links.map(l => <li><a href={l.href} aria-current={l.id === id ? 'page' : undefined}>{l.title}</a></li>)}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </details>
+
+    <main id="contenu" class="article">
+      <article class="prose" data-copy-labels={`${t.copy}|${t.copied}`}><slot /></article>
+      <nav class="around" aria-label={t.around}>
+        {previous && <a class="spot" href={previous.href} rel="prev"><span>{t.previous}</span><strong>{previous.title}</strong></a>}
+        {next && <a class="spot is-next" href={next.href} rel="next"><span>{t.next}</span><strong>{next.title}</strong></a>}
+      </nav>
+    </main>
+
+    {sections.length > 1 && (
+      <aside class="toc">
+        <nav aria-label={t.toc} data-toc>
+          <p>{t.toc}</p>
+          <ul class="list">{sections.map(h => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
+        </nav>
+      </aside>
+    )}
+  </div>
+</Base>
+
+<script>
+  // Section en cours de lecture, dans le sommaire de droite.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc] a')]
+  const targets = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+  let asked = false
+  function mark() {
+    asked = false
+    let current = 0
+    targets.forEach((el, i) => {
+      if (el && el.getBoundingClientRect().top < 140) current = i
+    })
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) current = links.length - 1
+    links.forEach((a, i) => i === current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))
+  }
+  if (links.length) {
+    window.addEventListener('scroll', () => {
+      if (!asked) {
+        asked = true
+        requestAnimationFrame(mark)
+      }
+    }, { passive: true })
+    mark()
+  }
+
+  // Bouton de copie sur chaque bloc de code.
+  const [idle, done] = document.querySelector<HTMLElement>('[data-copy-labels]')!.dataset.copyLabels!.split('|')
+  for (const pre of document.querySelectorAll<HTMLElement>('.prose pre')) {
+    const frame = document.createElement('div')
+    frame.className = 'code'
+    pre.replaceWith(frame)
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'copy'
+    button.dataset.copy = pre.textContent!.trimEnd()
+    button.innerHTML = `<span class="idle">${idle}</span><span class="done">${done}</span>`
+    frame.append(pre, button)
+  }
+
+  // Un tableau large défile dans son cadre, jamais la page.
+  for (const table of document.querySelectorAll<HTMLElement>('.prose table')) {
+    const frame = document.createElement('div')
+    frame.className = 'table'
+    table.replaceWith(frame)
+    frame.append(table)
+  }
+
+  const open = document.querySelector<HTMLDetailsElement>('.mobile-nav')
+  document.addEventListener('click', (event) => {
+    if (open?.open && !open.contains(event.target as Node)) open.open = false
+  })
+</script>

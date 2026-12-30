@@ -1,0 +1,6 @@
+# Le site est un projet à part : ses dépendances ne se mélangent pas à celles de l'application.
+packages: []
+
+allowBuilds:
+  esbuild: true
+  sharp: true

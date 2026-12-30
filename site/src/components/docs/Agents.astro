@@ -1,0 +1,49 @@
+---
+import Docs from '~/layouts/Docs.astro'
+import { loadTeam, TIERS } from '~/lib/catalog'
+import { docHref } from '~/lib/docs'
+import { langOf, pick } from '~/i18n'
+const lang = langOf(Astro.url)
+const { orchestrator, departments } = await loadTeam(lang)
+const t = pick(lang, {
+  fr: {
+    title: 'Les agents', lead: 'Direction', criteria: 'Critères de qualité',
+    description: 'Mission, compétences et critères de qualité des onze agents d’Operia et de l’orchestrateur.',
+    intro: 'Onze spécialistes répartis en six métiers, et un orchestrateur qui les coordonne. Vous choisissez lesquels activer, et vous pouvez modifier chacun d’eux dans <em>Équipe d’agents</em> : une nouvelle version est créée, l’ancienne reste disponible.',
+    limit: 'Par défaut, tous <strong>préparent</strong> : aucun n’agit à l’extérieur sans votre validation.',
+  },
+  en: {
+    title: 'The agents', lead: 'Leadership', criteria: 'Quality criteria',
+    description: 'Role, skills and quality criteria of Operia’s eleven agents and the orchestrator.',
+    intro: 'Eleven specialists across six departments, and an orchestrator that coordinates them. You choose which ones to turn on, and you can edit each of them in <em>Agent team</em>: a new version is created and the old one stays available.',
+    limit: 'By default, all of them <strong>prepare</strong>: none acts on the outside world without your approval.',
+  },
+})
+const groups = [{ id: 'lead', name: t.lead, agents: [orchestrator] }, ...departments]
+const headings = groups.map(g => ({ depth: 2, slug: g.id, text: g.name }))
+const skillsPage = docHref(lang, 'skills')
+---
+<Docs id="agents" description={t.description} headings={headings}>
+  <h1>{t.title}</h1>
+  <p set:html={t.intro} />
+  <p set:html={t.limit} />
+  {groups.map(g => (
+    <>
+      <h2 id={g.id}>{g.name}</h2>
+      {g.agents.map(a => (
+        <section class="entry" id={a.name}>
+          <h3>{a.title}</h3>
+          <p>{a.description}</p>
+          <ul class="meta">
+            <li>{TIERS[a.tier]?.[lang] ?? a.tier}</li>
+            {a.skills.map((s, i) => <li><a href={`${skillsPage}#${s}`}>{a.skillTitles[i]}</a></li>)}
+          </ul>
+          <details>
+            <summary>{t.criteria}</summary>
+            <ul>{a.criteria.map(c => <li>{c}</li>)}</ul>
+          </details>
+        </section>
+      ))}
+    </>
+  ))}
+</Docs>

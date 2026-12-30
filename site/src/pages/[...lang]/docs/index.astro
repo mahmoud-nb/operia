@@ -1,0 +1,122 @@
+---
+import Base from '~/layouts/Base.astro'
+import Corde from '~/components/Corde.astro'
+import Icon from '~/components/Icon.astro'
+import { docGroups } from '~/lib/docs'
+import { langPaths, pick, routes, type Lang } from '~/i18n'
+export const getStaticPaths = langPaths
+const { lang } = Astro.props as { lang: Lang }
+const t = pick(lang, {
+  fr: { title: 'Documentation d’Operia', description: 'Installer Operia, démarrer un business, régler les agents et travailler à plusieurs : tous les guides.', find: 'Que cherchez-vous\u00a0?' },
+  en: { title: 'Operia documentation', description: 'Install Operia, start a business, tune the agents and work together: all the guides.', find: 'What are you looking for?' },
+})
+---
+<Base title={t.title} description={t.description} paths={routes.docs}>
+  <main id="contenu" class="wrap">
+    <h1>Documentation</h1>
+    <button class="find" type="button" data-search-open><Icon name="search" size={22} /><span>{t.find}</span><span class="kbd">Ctrl K</span></button>
+    {docGroups(lang).map(group => (
+      <>
+        <Corde />
+        <section>
+          <h2>{group.title}</h2>
+          <ul class="links">
+            {group.links.map(link => <li><a href={link.href}><strong>{link.title}</strong><span>{link.hint}</span></a></li>)}
+          </ul>
+        </section>
+      </>
+    ))}
+  </main>
+</Base>
+
+<style>
+  main {
+    padding-block: clamp(36px, 7vw, 90px) 100px;
+  }
+  h1 {
+    font-size: clamp(2.2rem, 1.1rem + 6.4vw, 6rem);
+    font-weight: 640;
+    font-stretch: 120%;
+    line-height: 1;
+    letter-spacing: -0.042em;
+  }
+  .find {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(100%, 620px);
+    height: 62px;
+    margin-block: 30px clamp(50px, 7vw, 90px);
+    padding: 0 18px 0 22px;
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 1.1rem;
+    transition: border-color 0.25s, box-shadow 0.35s;
+  }
+  .find:hover {
+    border-color: rgb(var(--accent-rgb) / 0.9);
+    box-shadow: 0 0 60px -18px rgb(var(--accent-rgb) / 0.8);
+  }
+  .find .kbd {
+    margin-left: auto;
+  }
+  section {
+    display: grid;
+    gap: 14px;
+    padding-block: clamp(30px, 4vw, 54px);
+  }
+  h2 {
+    font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2.1rem);
+    font-weight: 600;
+    font-stretch: 112%;
+    line-height: 1.15;
+    letter-spacing: -0.028em;
+  }
+  .links {
+    display: grid;
+    gap: 2px 30px;
+    margin-inline: -14px;
+  }
+  .links a {
+    display: grid;
+    gap: 2px;
+    padding: 13px 14px;
+    border-radius: var(--radius);
+    text-decoration: none;
+    transition: background-color 0.25s;
+  }
+  .links a:hover {
+    background: rgb(var(--accent-rgb) / 0.12);
+  }
+  .links strong {
+    color: var(--text-strong);
+    font-size: 1.16rem;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+  }
+  .links span {
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  @media (min-width: 760px) {
+    .links {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (min-width: 960px) {
+    section {
+      grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+      gap: 40px;
+    }
+    h2 {
+      padding-top: 10px;
+    }
+  }
+  @media (hover: none) {
+    .find .kbd {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,65 @@
+---
+import Docs from '~/layouts/Docs.astro'
+import { loadTeam } from '~/lib/catalog'
+import { docHref } from '~/lib/docs'
+import { missionContent } from '~/lib/missions'
+import { langOf, pick } from '~/i18n'
+const lang = langOf(Astro.url)
+const { agents } = await loadTeam(lang)
+const { missions, routines, rules } = missionContent(lang)
+const titleOf = (name: string) => agents.find(a => a.name === name)?.title ?? name
+const customise = docHref(lang, 'customise')
+const t = pick(lang, {
+  fr: {
+    title: 'Missions, routines et règles',
+    description: 'Les modèles de mission, routines et règles fournis avec Operia, étape par étape.',
+    intro: `Trois façons de ne pas repartir de zéro. Toutes se modifient dans <em>Automatisations</em> : voir <a href="${customise}">Personnaliser et automatiser</a>.`,
+    missions: { id: 'modeles', title: 'Modèles de mission', text: 'Un plan déjà prêt, que l’orchestrateur vous présente avant de le lancer.' },
+    routines: { id: 'routines', title: 'Routines', text: 'Des étapes qui reviennent à un rythme donné, pour un business, une sélection ou tous. Une routine est toujours créée arrêtée : c’est vous qui l’activez.' },
+    rules: { id: 'regles', title: 'Règles', text: 'Un événement déclenche une action, sans appel à un modèle d’IA.' },
+  },
+  en: {
+    title: 'Workflows, routines and rules',
+    description: 'The workflows, routines and rules that ship with Operia, step by step.',
+    intro: `Three ways to avoid starting from scratch. You can edit all of them in <em>Automations</em>: see <a href="${customise}">Customise and automate</a>.`,
+    missions: { id: 'templates', title: 'Workflows', text: 'A ready-made plan, which the orchestrator shows you before launching it.' },
+    routines: { id: 'routines', title: 'Routines', text: 'Steps that come back at a set pace, for one business, a selection or all of them. A routine is always created switched off: you are the one who turns it on.' },
+    rules: { id: 'rules', title: 'Rules', text: 'An event triggers an action, without calling an AI model.' },
+  },
+})
+const headings = [t.missions, t.routines, t.rules].map(s => ({ depth: 2, slug: s.id, text: s.title }))
+---
+<Docs id="missions" description={t.description} headings={headings}>
+  <h1>{t.title}</h1>
+  <p set:html={t.intro} />
+
+  <h2 id={t.missions.id}>{t.missions.title}</h2>
+  <p>{t.missions.text}</p>
+  {missions.map(m => (
+    <section class="entry" id={m.id}>
+      <h3>{m.title}</h3>
+      <p>{m.text}</p>
+      <ol class="chain">{m.steps.map(s => <li>{s.title}<span>{titleOf(s.agent)}</span></li>)}</ol>
+    </section>
+  ))}
+
+  <h2 id={t.routines.id}>{t.routines.title}</h2>
+  <p>{t.routines.text}</p>
+  {routines.map(r => (
+    <section class="entry" id={r.id}>
+      <h3>{r.title}</h3>
+      <p>{r.text}</p>
+      <ul class="meta"><li>{r.rhythm}</li></ul>
+      <ol class="chain">{r.steps.map(s => <li>{s}</li>)}</ol>
+    </section>
+  ))}
+
+  <h2 id={t.rules.id}>{t.rules.title}</h2>
+  <p>{t.rules.text}</p>
+  {rules.map(r => (
+    <section class="entry" id={r.id}>
+      <h3>{r.title}</h3>
+      <p>{r.text}</p>
+    </section>
+  ))}
+</Docs>

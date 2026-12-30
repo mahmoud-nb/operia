@@ -1,0 +1,43 @@
+---
+import Base from '~/layouts/Base.astro'
+import { routes } from '~/i18n'
+// Un hébergement statique n'a qu'une page 404 : elle parle donc les deux langues.
+---
+<Base title="Page introuvable · Page not found : Operia" description="Cette page n’existe pas ou a changé d’adresse. This page does not exist or has moved." paths={routes.home}>
+  <main id="contenu" class="wrap">
+    <h1>Cette page n’existe pas.</h1>
+    <p class="lead">L’adresse a peut-être changé. La recherche retrouve n’importe quel passage de la documentation.</p>
+    <p class="cta"><a class="btn is-you" href={routes.docs.fr}>Ouvrir la documentation</a> <a class="btn" href={routes.home.fr}>Revenir à l’accueil</a></p>
+    <div class="english" lang="en">
+      <p class="lead"><strong>This page does not exist.</strong> The address may have changed.</p>
+      <p class="cta"><a class="btn" href={routes.docs.en}>Open the documentation</a> <a class="btn" href={routes.home.en}>Back to the home page</a></p>
+    </div>
+  </main>
+</Base>
+
+<style>
+  main {
+    display: grid;
+    align-content: center;
+    gap: 22px;
+    min-height: calc(100svh - var(--topbar));
+  }
+  h1 {
+    max-width: 9em;
+    font-size: var(--fs-display);
+    font-weight: 640;
+    font-stretch: 120%;
+    line-height: 0.98;
+    letter-spacing: -0.042em;
+  }
+  .english {
+    display: grid;
+    gap: 16px;
+    margin-top: 26px;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+</style>

@@ -1,0 +1,277 @@
+---
+import Icon from './Icon.astro'
+import Logo from './Logo.astro'
+import { docHref } from '~/lib/docs'
+import { LANGS, LANG_NAMES, langOf, pick, routes, type Text } from '~/i18n'
+interface Props { home?: boolean, paths: Text }
+const { home = false, paths } = Astro.props
+const lang = langOf(Astro.url)
+const other = lang === 'fr' ? 'en' : 'fr'
+const t = pick(lang, {
+  fr: {
+    brand: 'Operia, accueil', nav: 'Navigation principale', mobile: 'Menu mobile', menu: 'Menu', open: 'Ouvrir le menu', close: 'Fermer le menu',
+    search: 'Rechercher dans la documentation', searchKey: 'Rechercher (Ctrl K)', theme: 'Changer de thème', install: 'Installer', installFull: 'Installer Operia', language: 'Langue', switch: 'Read this page in English',
+    mission: 'Une mission', approvals: 'Vos validations', agents: 'Les agents', data: 'Vos données', pricing: 'Tarifs', docs: 'Documentation',
+  },
+  en: {
+    brand: 'Operia, home', nav: 'Main navigation', mobile: 'Mobile menu', menu: 'Menu', open: 'Open the menu', close: 'Close the menu',
+    search: 'Search the documentation', searchKey: 'Search (Ctrl K)', theme: 'Change theme', install: 'Install', installFull: 'Install Operia', language: 'Language', switch: 'Lire cette page en français',
+    mission: 'A mission', approvals: 'Your approvals', agents: 'The agents', data: 'Your data', pricing: 'Pricing', docs: 'Documentation',
+  },
+})
+const top = routes.home[lang]
+const links = [
+  { href: `${top}#mission`, label: t.mission },
+  { href: `${top}#${pick(lang, { fr: 'validation', en: 'approvals' })}`, label: t.approvals },
+  { href: `${top}#${pick(lang, { fr: 'equipe', en: 'agents' })}`, label: t.agents },
+  { href: `${top}#${pick(lang, { fr: 'donnees', en: 'data' })}`, label: t.data, extra: true },
+  { href: routes.pricing[lang], label: t.pricing },
+  { href: routes.docs[lang], label: t.docs },
+]
+const here = (href: string) => !href.includes('#') && Astro.url.pathname.startsWith(href) ? 'page' as const : undefined
+const install = docHref(lang, 'install')
+---
+<header class:list={['topbar', { 'is-home': home }]} data-topbar>
+  <div class="inner">
+    <a class="brand" href={top} aria-label={t.brand}><Logo /><span>operia</span></a>
+    <nav aria-label={t.nav}>
+      {links.map(link => <a class:list={{ extra: link.extra }} href={link.href} aria-current={here(link.href)}>{link.label}</a>)}
+    </nav>
+    <div class="actions">
+      <a class="lang" href={paths[other]} hreflang={other} lang={other} aria-label={t.switch} title={LANG_NAMES[other]}>{other.toUpperCase()}</a>
+      <button class="icon-btn" type="button" data-search-open aria-label={t.search} title={t.searchKey}><Icon name="search" /></button>
+      <button class="icon-btn theme" type="button" data-theme-toggle aria-label={t.theme}><Icon name="sun" /><Icon name="moon" /></button>
+      <a class="btn is-small install" href={install}>{t.install}</a>
+      <button class="icon-btn burger" type="button" popovertarget="menu" aria-label={t.open}><Icon name="menu" size={24} /></button>
+    </div>
+  </div>
+</header>
+
+<div id="menu" class="menu" popover aria-label={t.menu}>
+  <div class="menu-head">
+    <a class="brand" href={top} aria-label={t.brand}><Logo /><span>operia</span></a>
+    <button class="icon-btn" type="button" popovertarget="menu" popovertargetaction="hide" aria-label={t.close}><Icon name="close" size={24} /></button>
+  </div>
+  <nav aria-label={t.mobile}>
+    {links.map(link => <a href={link.href} data-menu-link>{link.label}</a>)}
+  </nav>
+  <p class="langs" role="group" aria-label={t.language}>
+    {LANGS.map(l => <a href={paths[l]} hreflang={l} lang={l} aria-current={l === lang ? 'true' : undefined}>{LANG_NAMES[l]}</a>)}
+  </p>
+  <a class="btn is-you" href={install}>{t.installFull}</a>
+</div>
+
+<style>
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--topbar);
+    border-bottom: 1px solid transparent;
+    transition: background-color 0.3s, border-color 0.3s;
+  }
+  .topbar.is-home {
+    position: fixed;
+    inset-inline: 0;
+  }
+  .topbar:global(.is-scrolled),
+  .topbar:not(.is-home) {
+    border-color: var(--border);
+    background: var(--bg-veil);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+  }
+  /* Sur l'aplat bleu de la fin de page, la barre prend sa couleur. */
+  .topbar:global(.on-field) {
+    --text: #fff;
+    --text-strong: #fff;
+    --muted: #d9dfff;
+    --accent-ink: #fff;
+    --border: rgb(255 255 255 / 0.22);
+    --border-strong: rgb(255 255 255 / 0.4);
+    --surface: rgb(255 255 255 / 0.1);
+    --surface-2: rgb(255 255 255 / 0.16);
+    --bg-veil: rgb(43 65 234 / 0.78);
+  }
+  .inner {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    width: min(100% - 2 * var(--gutter), var(--maxw));
+    height: 100%;
+    margin-inline: auto;
+  }
+  .brand {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    color: var(--text-strong);
+    font-size: 1.32rem;
+    font-weight: 700;
+    font-stretch: 120%;
+    letter-spacing: -0.035em;
+    text-decoration: none;
+  }
+  nav a {
+    text-decoration: none;
+  }
+  .topbar nav {
+    display: none;
+    gap: 4px;
+    margin-inline: auto;
+  }
+  .topbar nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 13px;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 0.2s, background-color 0.2s;
+  }
+  .topbar nav a:hover,
+  .topbar nav a[aria-current] {
+    color: var(--text-strong);
+  }
+  .topbar nav a:hover {
+    background: var(--surface-2);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+  }
+  .lang {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: var(--muted);
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .lang:hover {
+    background: var(--surface-2);
+    color: var(--text-strong);
+  }
+  .langs {
+    display: flex;
+    gap: 8px;
+    margin-block: 18px;
+  }
+  .langs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  .langs a[aria-current] {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text-strong);
+  }
+  .install {
+    display: none;
+    margin-left: 10px;
+  }
+  .burger {
+    margin-right: -10px;
+  }
+  .theme :global(svg:first-child),
+  :global([data-theme='light']) .theme :global(svg:last-child) {
+    display: block;
+  }
+  .theme :global(svg:last-child),
+  :global([data-theme='light']) .theme :global(svg:first-child) {
+    display: none;
+  }
+
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0 var(--gutter) calc(24px + env(safe-area-inset-bottom));
+    border: 0;
+    background: var(--bg-elev);
+    color: var(--text);
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .menu:popover-open {
+    display: flex;
+  }
+  .menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--topbar);
+    margin-right: -10px;
+  }
+  .menu nav {
+    display: grid;
+    margin-block: auto;
+  }
+  .menu nav a {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-strong);
+    font-size: clamp(1.7rem, 8vw, 2.4rem);
+    font-weight: 600;
+    font-stretch: var(--wide);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  @media (min-width: 390px) {
+    .lang {
+      display: inline-grid;
+    }
+  }
+  @media (min-width: 960px) {
+    .topbar nav {
+      display: flex;
+    }
+    .actions {
+      margin-left: 0;
+    }
+    .install {
+      display: inline-flex;
+    }
+    .burger {
+      display: none;
+    }
+  }
+  @media (min-width: 960px) and (max-width: 1219px) {
+    .topbar nav .extra {
+      display: none;
+    }
+  }
+  @media (min-width: 960px) and (max-width: 1119px) {
+    .inner {
+      gap: 10px;
+    }
+    .topbar nav {
+      gap: 0;
+    }
+    .topbar nav a {
+      padding: 0 clamp(5px, 1.6vw - 9px, 9px);
+    }
+  }
+</style>

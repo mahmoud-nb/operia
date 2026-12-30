@@ -1,0 +1,18 @@
+---
+import { render } from 'astro:content'
+import Docs from '~/layouts/Docs.astro'
+import Agents from '~/components/docs/Agents.astro'
+import Skills from '~/components/docs/Skills.astro'
+import Missions from '~/components/docs/Missions.astro'
+import { docLinks, entryOf, type DocLink } from '~/lib/docs'
+import { langPaths } from '~/i18n'
+
+export function getStaticPaths() {
+  return langPaths().flatMap(({ params, props }) => docLinks(props.lang).map(link => ({ params: { ...params, slug: link.slug }, props: { link } })))
+}
+const { link } = Astro.props as { link: DocLink }
+const View = link.view && { agents: Agents, skills: Skills, missions: Missions }[link.view]
+const text = link.view ? undefined : await render(await entryOf(link))
+---
+{View && <View />}
+{text && <Docs id={link.id} description={link.hint} headings={text.headings}><text.Content /></Docs>}

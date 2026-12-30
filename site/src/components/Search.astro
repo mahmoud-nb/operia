@@ -1,0 +1,123 @@
+---
+import Icon from './Icon.astro'
+import { docLinks } from '~/lib/docs'
+import { langOf, pick, routes } from '~/i18n'
+const lang = langOf(Astro.url)
+const t = pick(lang, {
+  fr: { label: 'Rechercher dans la documentation', placeholder: 'Installer, budget, PostgreSQL…', field: 'Rechercher', close: 'Fermer la recherche', results: 'Résultats', empty: 'Aucun passage ne correspond. Essayez un mot plus court.', choose: 'choisir', enter: 'Entrée', open: 'ouvrir', escape: 'Échap', quit: 'fermer' },
+  en: { label: 'Search the documentation', placeholder: 'Install, budget, PostgreSQL…', field: 'Search', close: 'Close search', results: 'Results', empty: 'No passage matches. Try a shorter word.', choose: 'choose', enter: 'Enter', open: 'open', escape: 'Esc', quit: 'close' },
+})
+---
+<dialog class="search" data-search={`${routes.home[lang]}search.json`} aria-label={t.label}>
+  <div class="field">
+    <Icon name="search" />
+    <input type="search" placeholder={t.placeholder} aria-label={t.field} autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="search-results" />
+    <button class="icon-btn" type="button" data-search-close aria-label={t.close}><Icon name="close" /></button>
+  </div>
+  <ul id="search-results" class="results" role="listbox" aria-label={t.results}>
+    {docLinks(lang).map((link, i) => (
+      <li role="option" id={`r-${i}`} aria-selected="false"><a href={link.href} tabindex="-1"><strong>{link.title}</strong><span>{link.hint}</span></a></li>
+    ))}
+  </ul>
+  <p class="empty" data-search-empty hidden>{t.empty}</p>
+  <p class="help"><span class="kbd">↑</span><span class="kbd">↓</span> {t.choose} <span class="kbd">{t.enter}</span> {t.open} <span class="kbd">{t.escape}</span> {t.quit}</p>
+</dialog>
+
+<style>
+  .search {
+    width: min(100% - 24px, 640px);
+    max-height: min(78dvh, 640px);
+    margin: 9dvh auto auto;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--bg-overlay);
+    color: var(--text);
+    box-shadow: var(--shadow-pop);
+    overflow: hidden;
+  }
+  .search[open] {
+    display: flex;
+    flex-direction: column;
+    animation: pop 0.24s var(--ease);
+  }
+  .search::backdrop {
+    background: rgb(4 6 12 / 0.62);
+    backdrop-filter: blur(4px);
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(-10px) scale(0.985); }
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 8px 8px 20px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text-strong);
+    font-size: 1.08rem;
+  }
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .results {
+    flex: 1;
+    min-height: 0;
+    padding: 8px;
+    overflow-y: auto;
+  }
+  .results :global(a) {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+  }
+  .results :global(strong) {
+    color: var(--text-strong);
+    font-weight: 580;
+  }
+  .results :global(span) {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  .results :global(mark) {
+    background: none;
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .results :global([aria-selected='true'] a) {
+    background: rgb(var(--accent-rgb) / 0.16);
+  }
+  .empty {
+    padding: 28px 20px;
+    color: var(--muted);
+  }
+  .help {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  .help .kbd:not(:first-child, :nth-child(2)) {
+    margin-left: 12px;
+  }
+  @media (hover: hover) and (min-width: 640px) {
+    .help {
+      display: flex;
+    }
+  }
+</style>

@@ -1,0 +1,15 @@
+---
+// Le O d'Operia : trois cordes qui se referment en anneau.
+interface Props { size?: number }
+const { size = 30 } = Astro.props
+---
+<svg class="logo" width={size} height={size} viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+  <ellipse cx="16" cy="16" rx="12.5" ry="12.5" />
+  <ellipse cx="16" cy="16" rx="12.5" ry="8.6" transform="rotate(-38 16 16)" />
+  <ellipse cx="16" cy="16" rx="12.5" ry="8.6" transform="rotate(38 16 16)" />
+</svg>
+<style>
+  .logo {
+    color: var(--accent-ink);
+  }
+</style>

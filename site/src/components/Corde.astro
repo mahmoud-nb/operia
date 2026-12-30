@@ -1,0 +1,62 @@
+---
+// Un trait de séparation qui vibre quand la souris le traverse.
+---
+<svg class="corde" data-corde height="60" aria-hidden="true" preserveAspectRatio="none"><path /></svg>
+<script>
+  // Corde pincée : le milieu suit la souris, puis revient en oscillant.
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  for (const svg of document.querySelectorAll<SVGSVGElement>('[data-corde]')) {
+    const path = svg.querySelector('path')!
+    let width = 0
+    let at = 0.5
+    let pull = 0
+    let speed = 0
+    let held = false
+    let raf = 0
+    const draw = () => path.setAttribute('d', `M0 30.5 Q${at * width} ${30.5 + pull * 2} ${width} 30.5`)
+    new ResizeObserver(() => {
+      width = svg.clientWidth
+      draw()
+    }).observe(svg)
+    if (still) continue
+    const release = () => {
+      speed = (speed - pull * 0.16) * 0.93
+      pull += speed
+      draw()
+      raf = Math.abs(pull) + Math.abs(speed) > 0.05 && !held ? requestAnimationFrame(release) : 0
+      if (!raf && !held) {
+        pull = 0
+        draw()
+      }
+    }
+    svg.addEventListener('pointermove', (event) => {
+      const box = svg.getBoundingClientRect()
+      held = true
+      cancelAnimationFrame(raf)
+      at = Math.min(0.95, Math.max(0.05, (event.clientX - box.left) / box.width))
+      pull = Math.max(-24, Math.min(24, event.clientY - box.top - 30))
+      draw()
+    })
+    const let_go = () => {
+      if (!held) return
+      held = false
+      speed = 0
+      raf = requestAnimationFrame(release)
+    }
+    svg.addEventListener('pointerleave', let_go)
+    svg.addEventListener('pointercancel', let_go)
+  }
+</script>
+<style>
+  .corde {
+    width: 100%;
+    margin-block: -30px;
+    overflow: visible;
+  }
+  path {
+    fill: none;
+    stroke: rgb(var(--accent-rgb) / 0.55);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+</style>

@@ -1,0 +1,97 @@
+---
+import Icon from '../Icon.astro'
+import { docHref } from '~/lib/docs'
+import { langOf, pick } from '~/i18n'
+const lang = langOf(Astro.url)
+const t = pick(lang, {
+  fr: {
+    first: 'Toute une équipe d’IA.', second: 'Un seul chef\u00a0:\u00a0', you: 'vous.',
+    lead: 'Operia transforme votre demande en plan, puis confie le travail à onze agents spécialisés. Vous relisez, vous validez, ils avancent. Operia s’installe sur votre ordinateur et y garde vos données.',
+    install: 'Installer Operia', follow: 'Suivre une mission',
+  },
+  en: {
+    first: 'A whole AI team.', second: 'One boss:\u00a0', you: 'you.',
+    lead: 'Operia turns your request into a plan, then hands the work to eleven specialised agents. You review, you approve, they move forward. Operia installs on your computer and keeps your data there.',
+    install: 'Install Operia', follow: 'Follow a mission',
+  },
+})
+---
+<section class="hero" data-scene="hero">
+  <div class="wrap grid">
+    <div class="text" data-quiet>
+      <h1 data-rise><span class="line">{t.first}</span> <span class="line">{t.second}<span class="you">{t.you}</span></span></h1>
+      <p class="lead fade-up" style="--d:.55s">{t.lead}</p>
+      <div class="cta fade-up" style="--d:.7s">
+        <a class="btn is-you" href={docHref(lang, 'install')} data-magnet>{t.install}</a>
+        <a class="btn" href="#mission" data-magnet>{t.follow} <Icon name="down" size={18} /></a>
+      </div>
+    </div>
+    <div class="focus" data-focus aria-hidden="true"></div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    display: grid;
+    padding: calc(var(--topbar) + 20px) 0 40px;
+  }
+  .grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto minmax(200px, 1fr);
+    gap: 12px;
+  }
+  .text {
+    padding-top: clamp(16px, 5svh, 56px);
+  }
+  h1 {
+    width: max-content;
+    max-width: min(100vw - 2 * var(--gutter), 9.9em);
+    font-size: var(--fs-display);
+    font-weight: 640;
+    font-stretch: 120%;
+    line-height: 0.98;
+    letter-spacing: -0.042em;
+  }
+  .line {
+    display: block;
+    text-wrap: balance;
+  }
+  .you {
+    color: var(--you-ink);
+    text-shadow: 0 0 60px rgb(var(--you-rgb) / 0.5);
+  }
+  .lead {
+    margin-top: clamp(18px, 2.6svh, 30px);
+    max-width: 33em;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: clamp(22px, 3.4svh, 38px);
+  }
+  @media (max-width: 480px) {
+    .cta .btn {
+      flex: 1 1 100%;
+    }
+  }
+  @media (min-width: 960px) {
+    .hero {
+      padding-bottom: 6svh;
+    }
+    .grid {
+      grid-template: 1fr / minmax(0, 1.45fr) minmax(0, 1fr);
+      align-items: center;
+    }
+    .text {
+      padding-top: 0;
+    }
+    .focus {
+      height: 50svh;
+    }
+  }
+</style>
