@@ -249,7 +249,7 @@ await api('DELETE', `/connectors/${slug}`)
       done.push(id)
     }
     const board = await api('GET', '/scoreboard')
-    const revenue = board.indicators.find(i => i.source === 'manual' && !i.values.length)
+    const revenue = board.indicators.find(i => i.source === 'manual' && !i.collect && !i.values.length)
     await api('PUT', `/indicators/${revenue.id}/link`, { collect: true, collectHint: 'Revenue tool, current month' })
 
     // Connecteur personnalisé : n'est pas une source tant que l'utilisateur ne l'autorise pas.

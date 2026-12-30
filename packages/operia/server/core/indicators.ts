@@ -199,7 +199,8 @@ export interface Indicator {
 async function describeIndicators(businessId: string, facts: Facts): Promise<Indicator[]> {
   const [business, entities] = await Promise.all([
     db().business.findUniqueOrThrow({ where: { id: businessId }, select: { template: true } }),
-    db().entity.findMany({ where: { businessId, type: 'kpi', status: { not: 'archived' } }, orderBy: { createdAt: 'asc' }, include: { values: { orderBy: { at: 'desc' }, take: 24 } } }),
+    // Créés d'affilée, plusieurs peuvent avoir la même date : l'identifiant garde l'ordre de création.
+    db().entity.findMany({ where: { businessId, type: 'kpi', status: { not: 'archived' } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { values: { orderBy: { at: 'desc' }, take: 24 } } }),
   ])
   const list: Indicator[] = []
   for (const entity of entities) {
@@ -355,7 +356,7 @@ function evaluate(link: GoalLink, facts: Facts, indicators: Indicator[]): { curr
 }
 
 async function describeGoals(businessId: string, facts: Facts, indicators: Indicator[]): Promise<{ goals: Goal[], updates: { id: string, data: Record<string, any>, achieved: boolean }[] }> {
-  const entities = await db().entity.findMany({ where: { businessId, type: 'goal', status: { not: 'archived' } }, orderBy: { createdAt: 'asc' } })
+  const entities = await db().entity.findMany({ where: { businessId, type: 'goal', status: { not: 'archived' } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] })
   const goals: Goal[] = []
   const updates: { id: string, data: Record<string, any>, achieved: boolean }[] = []
   const now = Date.now()
