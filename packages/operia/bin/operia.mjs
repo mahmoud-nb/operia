@@ -15,35 +15,35 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const CONFIG = 'operia.json'
 
 const HELP = `
-Operia ${pkg.version} — le système d'exploitation de votre business
+Operia ${pkg.version} — the operating system for your business
 
 Usage
-  operia start [options]     Démarre le serveur local et ouvre l'interface
-  operia open [options]      Ouvre l'interface d'un Operia déjà démarré, et fait
-                             reconnaître ce navigateur (aucun mot de passe)
-  operia init [dossier]      Crée un workspace dans le dossier indiqué
-                             (demande quelle base de données utiliser)
-  operia db                  Indique la base de données du workspace
-  operia update [--check]    Vérifie la dernière version publiée et l'installe
-                             (workspace créé par create-operia), ou indique la commande
-  operia mcp                 Affiche la commande qui branche Claude Code / Cowork
+  operia start [options]     Starts the local server and opens the interface
+  operia open [options]      Opens the interface of an Operia that is already running,
+                             and gets this browser recognised (no password)
+  operia init [folder]       Creates a workspace in the given folder
+                             (asks which database to use)
+  operia db                  Shows the workspace's database
+  operia update [--check]    Checks the latest published version and installs it
+                             (workspace created by create-operia), or shows the command
+  operia mcp                 Shows the command that connects Claude Code / Cowork
   operia --version
 
-Options de « start » et « open »
-  --dir <chemin>   Workspace à utiliser (défaut : dossier courant s'il contient
-                   ${CONFIG}, sinon ~/.operia)
-  --port <n>       Port souhaité (défaut : 4747, ou le premier port libre suivant)
-  --no-open        Ne pas ouvrir le navigateur : affiche le lien d'ouverture,
-                   valable cinq minutes et une seule fois
+Options for "start" and "open"
+  --dir <path>     Workspace to use (default: current folder if it contains
+                   ${CONFIG}, otherwise ~/.operia)
+  --port <n>       Preferred port (default: 4747, or the next free port)
+  --no-open        Do not open the browser: shows the opening link,
+                   valid once and for five minutes
 
-Base de données (« init » et « start »)
-  --db <adresse>   SQLite intégrée par défaut. Sinon, une base vide sur un serveur :
-                     postgresql://utilisateur:motdepasse@serveur:5432/operia
-                     mysql://utilisateur:motdepasse@serveur:3306/operia (MySQL ou MariaDB)
-                   L'adresse est enregistrée chiffrée dans le workspace. La variable
-                   d'environnement OPERIA_DATABASE_URL, si elle est définie, prime.
-                   Changer de base plus tard, avec copie des données :
-                   Réglages › Espace de travail › Base de données.
+Database ("init" and "start")
+  --db <address>   Built-in SQLite by default. Otherwise, an empty database on a server:
+                     postgresql://user:password@server:5432/operia
+                     mysql://user:password@server:3306/operia (MySQL or MariaDB)
+                   The address is stored encrypted in the workspace. The
+                   OPERIA_DATABASE_URL environment variable, if set, takes priority.
+                   To change database later, with your data copied:
+                   Settings › Workspace › Database.
 `
 
 function parse(argv) {
@@ -90,15 +90,15 @@ function maskUrl(url) {
 /** Vérifie une adresse de base avant de l'enregistrer ; renvoie un message d'erreur ou ''. */
 function checkUrl(url) {
   const dialect = dialectOf(url)
-  if (!dialect) return 'Adresse non reconnue : utilisez postgresql://, mysql://, mariadb:// ou file:.'
+  if (!dialect) return 'Address not recognised: use postgresql://, mysql://, mariadb:// or file:.'
   if (dialect === 'SQLite') return ''
   try {
     const parsed = new URL(url)
-    if (!parsed.hostname) return "Indiquez le serveur dans l'adresse."
-    if (!parsed.pathname.replace(/^\//, '')) return "Indiquez le nom de la base à la fin de l'adresse (…/nom_de_la_base)."
+    if (!parsed.hostname) return 'Include the server in the address.'
+    if (!parsed.pathname.replace(/^\//, '')) return 'Include the database name at the end of the address (…/database_name).'
   }
   catch {
-    return 'Adresse de connexion invalide.'
+    return 'Invalid connection address.'
   }
   return ''
 }
@@ -125,7 +125,7 @@ function savedDatabase(home) {
     return Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]).toString('utf8')
   }
   catch {
-    return '(adresse chiffrée illisible : la clé data/.secret a changé)'
+    return '(encrypted address unreadable: the data/.secret key has changed)'
   }
 }
 
@@ -134,17 +134,17 @@ async function askDatabase() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
   try {
     console.log(`
-Base de données
-  1) SQLite — intégrée, aucun serveur à installer (recommandé pour commencer)
+Database
+  1) SQLite — built in, no server to install (recommended to get started)
   2) PostgreSQL
   3) MySQL / MariaDB
 `)
-    const choice = (await rl.question('Votre choix [1] : ')).trim() || '1'
+    const choice = (await rl.question('Your choice [1]: ')).trim() || '1'
     if (choice !== '2' && choice !== '3') return ''
-    const example = choice === '2' ? 'postgresql://utilisateur:motdepasse@localhost:5432/operia' : 'mysql://utilisateur:motdepasse@localhost:3306/operia'
-    console.log(`\nLa base doit exister et être vide. Exemple : ${example}`)
+    const example = choice === '2' ? 'postgresql://user:password@localhost:5432/operia' : 'mysql://user:password@localhost:3306/operia'
+    console.log(`\nThe database must exist and be empty. Example: ${example}`)
     for (;;) {
-      const url = (await rl.question('Adresse de connexion (vide : SQLite) : ')).trim()
+      const url = (await rl.question('Connection address (blank for SQLite): ')).trim()
       if (!url) return ''
       const error = checkUrl(url)
       if (!error) return url
@@ -160,7 +160,7 @@ function initWorkspace(home, database) {
   fs.mkdirSync(path.join(home, 'data'), { recursive: true })
   if (database !== undefined) {
     const error = checkUrl(database)
-    if (error) throw new Error(`--db : ${error}`)
+    if (error) throw new Error(`--db: ${error}`)
     saveDatabase(home, database)
   }
   const file = path.join(home, CONFIG)
@@ -168,14 +168,14 @@ function initWorkspace(home, database) {
     fs.writeFileSync(file, `${JSON.stringify({ name: 'operia-workspace', createdWith: pkg.version, createdAt: new Date().toISOString() }, null, 2)}\n`)
   }
   const ignore = path.join(home, '.gitignore')
-  if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, 'node_modules\n# Base locale et clé de chiffrement : ne jamais versionner\ndata/\n')
+  if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, 'node_modules\n# Local database and encryption key: never commit\ndata/\n')
   return home
 }
 
 function freePort(start) {
   return new Promise((resolve, reject) => {
     const attempt = (port) => {
-      if (port > start + 50) return reject(new Error(`Aucun port libre entre ${start} et ${start + 50}.`))
+      if (port > start + 50) return reject(new Error(`No free port between ${start} and ${start + 50}.`))
       const probe = net.createServer()
       probe.once('error', () => attempt(port + 1))
       probe.once('listening', () => probe.close(() => resolve(port)))
@@ -221,13 +221,13 @@ async function open(args) {
   const home = resolveHome(args.dir)
   const port = await findRunning(home, Number(args.port) || 0)
   if (!port) {
-    console.error(`Aucun Operia démarré sur le workspace ${home}.\nDémarrez-le avec « operia start », ou indiquez son dossier (--dir) ou son port (--port).`)
+    console.error(`No Operia is running on the workspace ${home}.\nStart it with "operia start", or give its folder (--dir) or its port (--port).`)
     process.exit(1)
   }
   const url = launchUrl(home, port)
   if (args.open === false) return console.log(url)
   openBrowser(url)
-  console.log(`Operia s'ouvre dans votre navigateur : http://localhost:${port}`)
+  console.log(`Operia is opening in your browser: http://localhost:${port}`)
 }
 
 /** Attend que le serveur réponde ; renvoie '' s'il est prêt, sinon la raison connue (base injoignable…). */
@@ -238,7 +238,7 @@ async function waitFor(url, attempts = 60) {
       if (response.ok) return ''
       if (response.status === 503) {
         const body = await response.json().catch(() => ({}))
-        if (body?.data?.database) return body.message ?? 'base de données injoignable'
+        if (body?.data?.database) return body.message ?? 'database unreachable'
       }
     }
     catch { /* le serveur démarre */ }
@@ -315,25 +315,25 @@ async function update(args) {
   try {
     const response = await fetch(`${registry}/${pkg.name}`, { headers: { accept: 'application/vnd.npm.install-v1+json' }, signal: AbortSignal.timeout(10_000) })
     if (response.status === 404) {
-      console.log(`Operia ${version} — aucune version publiée sur le registre npm.`)
+      console.log(`Operia ${version} — no version published on the npm registry.`)
       return
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     latest = (await response.json())['dist-tags']?.latest
   }
   catch (error) {
-    console.error(`Registre npm injoignable : ${error.message}`)
+    console.error(`npm registry unreachable: ${error.message}`)
     process.exit(1)
   }
   if (!latest || compareVersions(latest, version) <= 0) {
-    console.log(`Operia ${version} est à jour.`)
+    console.log(`Operia ${version} is up to date.`)
     return
   }
   const info = installation()
   const command = updateCommand(info, latest)
-  console.log(`Nouvelle version disponible : ${latest} (installée : ${version}).`)
+  console.log(`New version available: ${latest} (installed: ${version}).`)
   if (args.check || info.mode !== 'workspace') {
-    console.log(`\nPour l'installer :\n  ${command}\n\nPuis redémarrez Operia. Nouveautés : Documentation › Nouveautés.`)
+    console.log(`\nTo install it:\n  ${command}\n\nThen restart Operia. For the changes, see Documentation › What's new.`)
     return
   }
   console.log(`\n$ ${command}\n`)
@@ -345,22 +345,22 @@ async function update(args) {
     ? spawnSync([manager, ...argv].join(' '), { cwd: info.dir, stdio: 'inherit', shell: true })
     : spawnSync(manager, argv, { cwd: info.dir, stdio: 'inherit' })
   if (result.status !== 0) {
-    console.error('\nL\'installation a échoué : Operia reste dans sa version actuelle.')
+    console.error('\nThe installation failed: Operia stays on its current version.')
     process.exit(result.status ?? 1)
   }
-  console.log(`\nOperia ${latest} est installé. Redémarrez-le (« npm run start ») : les migrations s'appliquent au démarrage, après une copie de la base SQLite.`)
+  console.log(`\nOperia ${latest} is installed. Restart it ("npm run start"): migrations are applied at startup, after a copy of the SQLite database is made.`)
 }
 
 async function start(args) {
   // Operia s'appuie sur le SQLite intégré à Node (node:sqlite).
   const [major, minor] = process.versions.node.split('.').map(Number)
   if (major < 22 || (major === 22 && minor < 16)) {
-    console.error(`Operia demande Node.js 22.16 ou plus récent (version actuelle : ${process.versions.node}).`)
+    console.error(`Operia requires Node.js 22.16 or later (current version: ${process.versions.node}).`)
     process.exit(1)
   }
   const entry = path.join(root, '.output', 'server', 'index.mjs')
   if (!fs.existsSync(entry)) {
-    console.error("Le serveur n'est pas construit. Depuis les sources : « pnpm build », ou « pnpm dev » pour le mode développement.")
+    console.error('The server is not built. From the sources: "pnpm build", or "pnpm dev" for development mode.')
     process.exit(1)
   }
   const home = initWorkspace(resolveHome(args.dir), args.db)
@@ -386,8 +386,8 @@ async function start(args) {
 
   const database = process.env.OPERIA_DATABASE_URL?.trim() || savedDatabase(home)
   console.log(`\n  Operia ${currentVersion()}`)
-  console.log(`  Workspace : ${home}`)
-  if (database) console.log(`  Base      : ${maskUrl(database)}`)
+  console.log(`  Workspace: ${home}`)
+  if (database) console.log(`  Database:  ${maskUrl(database)}`)
 
   let stopping = false
   let first = true
@@ -395,7 +395,7 @@ async function start(args) {
     const child = spawn(process.execPath, [entry], { env, stdio: 'inherit' })
     child.on('exit', (code, signal) => {
       if (!stopping && code === RESTART_CODE) {
-        console.log(`\n  Redémarrage d'Operia ${currentVersion()}…\n`)
+        console.log(`\n  Restarting Operia ${currentVersion()}…\n`)
         launch()
         return
       }
@@ -412,10 +412,10 @@ async function start(args) {
       if (!first) return
       first = false
       if (!problem) {
-        console.log(`  Interface : ${args.open === false ? launchUrl(home, port) : url}\n  MCP       : ${url}/mcp (voir « operia mcp »)\n\n  Autre navigateur : « operia open ». Ctrl+C pour arrêter.\n`)
+        console.log(`  Interface: ${args.open === false ? launchUrl(home, port) : url}\n  MCP:       ${url}/mcp (see "operia mcp")\n\n  Another browser: "operia open". Ctrl+C to stop.\n`)
       }
-      else if (problem === 'timeout') console.log(`  Le serveur ne répond pas encore sur ${url}.\n`)
-      else console.log(`\n  Base de données : ${problem}\n  Corrigez l'adresse (operia start --db <adresse>, ou OPERIA_DATABASE_URL), puis relancez Operia.\n`)
+      else if (problem === 'timeout') console.log(`  The server is not responding yet at ${url}.\n`)
+      else console.log(`\n  Database: ${problem}\n  Correct the address (operia start --db <address>, or OPERIA_DATABASE_URL), then start Operia again.\n`)
       if (!problem && args.open !== false) openBrowser(launchUrl(home, port))
     })
   }
@@ -433,9 +433,9 @@ async function init(args) {
   }
   initWorkspace(home, database)
   const saved = savedDatabase(home)
-  console.log(`\nWorkspace prêt : ${home}`)
-  console.log(`Base de données : ${saved ? maskUrl(saved) : 'SQLite (data/operia.db)'}`)
-  console.log(`Démarrez avec : operia start --dir "${home}"`)
+  console.log(`\nWorkspace ready: ${home}`)
+  console.log(`Database: ${saved ? maskUrl(saved) : 'SQLite (data/operia.db)'}`)
+  console.log(`Start with: operia start --dir "${home}"`)
 }
 
 function showDatabase(args) {
@@ -443,33 +443,33 @@ function showDatabase(args) {
   const env = process.env.OPERIA_DATABASE_URL?.trim()
   const saved = fs.existsSync(path.join(home, CONFIG)) ? savedDatabase(home) : ''
   const url = env || saved
-  console.log(`Workspace : ${home}`)
-  if (!url) console.log(`Base      : SQLite (${path.join(home, 'data', 'operia.db')})`)
-  else console.log(`Base      : ${dialectOf(url) ?? '?'} — ${maskUrl(url)}\nDéfinie par : ${env ? 'la variable OPERIA_DATABASE_URL' : 'le réglage du workspace (data/database.json)'}`)
-  console.log('\nPour changer de base, avec copie des données : Réglages › Espace de travail › Base de données.')
+  console.log(`Workspace: ${home}`)
+  if (!url) console.log(`Database:  SQLite (${path.join(home, 'data', 'operia.db')})`)
+  else console.log(`Database:  ${dialectOf(url) ?? '?'} — ${maskUrl(url)}\nSet by:    ${env ? 'the OPERIA_DATABASE_URL variable' : 'the workspace setting (data/database.json)'}`)
+  console.log('\nTo change database, with your data copied: Settings › Workspace › Database.')
 }
 
 async function mcp(args) {
   const home = resolveHome(args.dir)
   const token = readMcpToken(home)
   if (!token) {
-    console.error(`Le workspace ${home} n'a pas encore de jeton : démarrez Operia une première fois (« operia start »).`)
+    console.error(`The workspace ${home} has no token yet: start Operia once first ("operia start").`)
     process.exit(1)
   }
   const url = `http://localhost:${Number(args.port) || await findRunning(home) || 4747}/mcp`
   console.log(`
-Operia expose un serveur MCP tant qu'il est démarré (operia start).
+Operia exposes an MCP server while it is running (operia start).
 
-  Claude Code :
+  Claude Code:
     claude mcp add --transport http operia ${url} --header "Authorization: Bearer ${token}"
 
-  Client limité à stdio (pont générique) :
+  Client limited to stdio (generic bridge):
     npx mcp-remote ${url} --header "Authorization: Bearer ${token}"
 
-Outils : get_business_brief, search_memory, read_memory, list_tasks, create_task,
+Tools: get_business_brief, search_memory, read_memory, list_tasks, create_task,
 save_entity, list_approvals, submit_for_approval, record_decision.
-Ce jeton permet de lire et de préparer, jamais de valider : vous validez dans Operia.
-Pour le remplacer : page Connecteurs › Nouveau jeton.
+This token allows reading and preparing, never approving: you approve in Operia.
+To replace it: Connectors page › New token.
 `)
 }
 
@@ -484,4 +484,4 @@ else if (command === 'init') init(args).catch((error) => { console.error(error.m
 else if (command === 'db') showDatabase(args)
 else if (command === 'update') update(args).catch((error) => { console.error(error.message); process.exit(1) })
 else if (command === 'mcp') mcp(args).catch((error) => { console.error(error.message); process.exit(1) })
-else { console.error(`Commande inconnue : ${command}\n${HELP}`); process.exit(1) }
+else { console.error(`Unknown command: ${command}\n${HELP}`); process.exit(1) }

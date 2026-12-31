@@ -160,7 +160,7 @@ export async function checkForUpdates(): Promise<RegistryState> {
   }
   await setSetting('updates.state', state)
   if (state.latest && state.latest !== previous?.latest && compareVersions(state.latest, BRAND.version) > 0) {
-    console.log(`[${BRAND.slug}] nouvelle version disponible : ${state.latest} (installée : ${BRAND.version})`)
+    console.log(`[${BRAND.slug}] new version available: ${state.latest} (installed: ${BRAND.version})`)
   }
   return state
 }
@@ -189,7 +189,7 @@ export async function recordVersion(backup: string): Promise<void> {
   const previous = await getSetting('app.version', '')
   if (previous && previous !== BRAND.version) {
     await setSetting('updates.updatedFrom', { from: previous, to: BRAND.version, at: new Date().toISOString(), backup })
-    console.log(`[${BRAND.slug}] mise à jour : ${previous} → ${BRAND.version}`)
+    console.log(`[${BRAND.slug}] updated: ${previous} → ${BRAND.version}`)
   }
   if (previous !== BRAND.version) await setSetting('app.version', BRAND.version)
   if (backup) await setSetting('updates.backup', { file: backup, at: new Date().toISOString(), version: previous || BRAND.version })
@@ -258,7 +258,7 @@ export async function installVersion(version: string): Promise<UpdateJob> {
     const ok = code === 0 && installed === version
     job = { ...job, state: ok ? 'done' : 'failed', installed, finishedAt: new Date().toISOString() }
     if (!ok && code === 0) job.log += `\nVersion installée : ${installed || '?'}`
-    console.log(`[${BRAND.slug}] installation de ${spec} : ${ok ? 'terminée — redémarrage nécessaire' : 'échec'}`)
+    console.log(`[${BRAND.slug}] installing ${spec}: ${ok ? 'done — restart required' : 'failed'}`)
   })
   return job
 }
@@ -268,7 +268,7 @@ export async function restartServer(): Promise<void> {
   if (!installInfo().supervised) fail('updates.notSupervised')
   const running = await db().run.count({ where: { status: 'running' } })
   if (running) fail('updates.runsInProgress', { count: running })
-  console.log(`[${BRAND.slug}] redémarrage demandé depuis l'interface`)
+  console.log(`[${BRAND.slug}] restart requested from the interface`)
   setTimeout(() => process.exit(RESTART_CODE), 300).unref()
 }
 

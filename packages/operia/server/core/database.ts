@@ -234,7 +234,7 @@ export async function createClient(config: DatabaseConfig): Promise<PrismaClient
     url.searchParams.delete('schema')
     const adapter = new PrismaPg({ connectionString: url.toString(), connectionTimeoutMillis: 10_000, max: 10 }, {
       schema,
-      onPoolError: error => console.error('[database] PostgreSQL :', error.message),
+      onPoolError: error => console.error('[database] PostgreSQL:', error.message),
     })
     return new PrismaClient({ adapter: sanitized(adapter) }) as unknown as PrismaClient
   }

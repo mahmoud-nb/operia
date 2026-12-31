@@ -198,12 +198,12 @@ async function run(client: PrismaClient, config: DatabaseConfig, url: string, mo
     if (copied) await clearData(client).catch(() => {})
     await client.$disconnect().catch(() => {})
     const explained = error instanceof DatabaseError ? error : explain(error, config)
-    console.error('[database] transfert interrompu :', explained.detail || explained.message)
+    console.error('[database] transfer interrupted:', explained.detail || explained.message)
     status = { ...status, state: 'failed', error: explained.detail || explained.message, finishedAt: new Date().toISOString() }
     return
   }
   // La bascule est faite : les données de référence sont complétées si besoin.
-  await after().catch(error => console.error('[database] après la bascule :', error))
-  console.log(`[database] base utilisée : ${maskUrl(config)}`)
+  await after().catch(error => console.error('[database] after the switch:', error))
+  console.log(`[database] database in use: ${maskUrl(config)}`)
   status = { ...status, state: 'done', step: '', finishedAt: new Date().toISOString() }
 }

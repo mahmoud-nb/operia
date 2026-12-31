@@ -191,5 +191,5 @@ export function startHooks(): void {
     for (const hook of hooks) await runHook(hook, event)
   })
 
-  setInterval(() => tick().catch(error => console.error('[hooks] planificateur', error)), 60_000).unref()
+  setInterval(() => tick().catch(error => console.error('[hooks] scheduler', error)), 60_000).unref()
 }

@@ -196,7 +196,7 @@ async function readJson<T>(key: string, fallback: T): Promise<T> {
     return JSON.parse(text) as T
   }
   catch (error) {
-    console.error(`[catalog] JSON invalide : ${key}`, error)
+    console.error(`[catalog] invalid JSON: ${key}`, error)
     return fallback
   }
 }

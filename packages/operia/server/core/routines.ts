@@ -250,7 +250,7 @@ function pump(): Promise<void> {
       await emit('routine.started', { id: run.routineId, runId: run.id, name: run.routine.name, trigger: run.trigger }, { businessId: run.businessId })
       void advance(run.id)
     }
-  }).catch(error => console.error('[routines] file', error))
+  }).catch(error => console.error('[routines] queue', error))
   return pumping
 }
 
@@ -261,7 +261,7 @@ const jobs = new Map<string, Promise<void>>()
 /** Un seul traitement à la fois par passage : les événements d'une mission peuvent se suivre de très près. */
 function exclusive(runId: string, job: () => Promise<void>): Promise<void> {
   const next = (jobs.get(runId) ?? Promise.resolve()).then(job).catch(async (error) => {
-    console.error('[routines] passage', runId, error)
+    console.error('[routines] run', runId, error)
     await db().routineRun.updateMany({ where: { id: runId, status: { in: ACTIVE } }, data: { status: 'failed', error: error?.message ?? String(error), finishedAt: new Date() } }).catch(() => null)
     await emit('routine.updated', {}, {})
     void pump()
@@ -666,5 +666,5 @@ export async function startRoutines(): Promise<void> {
     else if (event.type === 'simulation.advanced') await checkRoutines()
   })
   await resume()
-  setInterval(() => follow().then(() => checkRoutines()).catch(error => console.error('[routines] planificateur', error)), 60_000).unref()
+  setInterval(() => follow().then(() => checkRoutines()).catch(error => console.error('[routines] scheduler', error)), 60_000).unref()
 }

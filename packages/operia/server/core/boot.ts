@@ -54,14 +54,14 @@ export function boot(): Promise<void> {
   ready ??= (async () => {
     const applied = await migrate().catch((error: Error) => {
       // Base injoignable : le message est affiché une fois, puis à chaque changement.
-      if (error.message !== lastError) console.error(`[${BRAND.slug}] base de données : ${error.message}`)
+      if (error.message !== lastError) console.error(`[${BRAND.slug}] database: ${error.message}`)
       lastError = error.message
       throw error
     })
     lastError = ''
     if (applied.length) console.log(`[${BRAND.slug}] migrations: ${applied.join(', ')}`)
     const backup = takeBackup()
-    if (backup) console.log(`[${BRAND.slug}] copie de la base avant migration : ${backup}`)
+    if (backup) console.log(`[${BRAND.slug}] database copied before migration: ${backup}`)
     await seedReference()
     await recordVersion(backup)
     registerMcpExecutor()
@@ -82,8 +82,8 @@ export function boot(): Promise<void> {
     await db().approval.updateMany({ where: { status: 'revising' }, data: { status: 'pending', result: interrupted } })
     // Après le tri ci-dessus : les routines reprennent d'après l'état réel de leurs missions.
     await startRoutines()
-    console.log(`[${BRAND.slug}] workspace : ${homeDir()}`)
-    if (databaseConfig().dialect !== 'sqlite') console.log(`[${BRAND.slug}] base : ${maskUrl(databaseConfig())}`)
+    console.log(`[${BRAND.slug}] workspace: ${homeDir()}`)
+    if (databaseConfig().dialect !== 'sqlite') console.log(`[${BRAND.slug}] database: ${maskUrl(databaseConfig())}`)
   })().catch((error) => {
     ready = null
     throw error
