@@ -1,7 +1,7 @@
 {
   "name": "operia",
   "version": "0.1.0",
-  "description": "Operia — le système d'exploitation de votre business, piloté par un orchestrateur et des agents IA spécialisés.",
+  "description": "Operia — the operating system for your business, run by an orchestrator and specialised AI agents.",
   "type": "module",
   "license": "BUSL-1.1",
   "homepage": "https://github.com/mahmoud-nb/operia#readme",

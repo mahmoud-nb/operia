@@ -14,7 +14,7 @@ const target = path.resolve(args.find(a => !a.startsWith('-')) ?? 'operia-worksp
 const name = path.basename(target).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'operia-workspace'
 
 if (fs.existsSync(target) && fs.readdirSync(target).length) {
-  console.error(`Le dossier ${target} existe déjà et n'est pas vide.`)
+  console.error(`The folder ${target} already exists and is not empty.`)
   process.exit(1)
 }
 
@@ -33,50 +33,50 @@ write('operia.json', `${JSON.stringify({ name, createdAt: new Date().toISOString
 
 write('.gitignore', [
   'node_modules',
-  '# Base locale et clé de chiffrement des clés API : ne jamais versionner',
+  '# Local database and encryption key for API keys: never commit',
   'data/',
   '',
 ].join('\n'))
 
 write('README.md', `# ${name}
 
-Workspace [Operia](https://www.npmjs.com/package/operia) — le système d'exploitation de votre business.
+[Operia](https://www.npmjs.com/package/operia) workspace — the operating system for your business.
 
 \`\`\`bash
 npm run start
 \`\`\`
 
-Le serveur démarre en local et ouvre l'interface dans votre navigateur, sans mot de passe.
-Pour l'ouvrir dans un autre navigateur pendant qu'il tourne : \`npm run open\`.
+The server starts locally and opens the interface in your browser, without a password.
+To open it in another browser while it is running: \`npm run open\`.
 
-## Contenu
+## Contents
 
-| Chemin | Rôle |
+| Path | Purpose |
 |---|---|
-| \`data/operia.db\` | Base SQLite : business, agents, tâches, journal |
-| \`data/.secret\` | Clé de chiffrement des clés API — à sauvegarder, à ne jamais partager |
-| \`businesses/<code>/memory/*.md\` | La mémoire métier, en Markdown : lisible, modifiable, versionnable |
-| \`businesses/<code>/outputs/\` | Les livrables produits par les agents |
+| \`data/operia.db\` | SQLite database: businesses, agents, tasks, log |
+| \`data/.secret\` | Encryption key for API keys — back it up, never share it |
+| \`businesses/<code>/memory/*.md\` | The business memory, in Markdown: readable, editable, ready for version control |
+| \`businesses/<code>/outputs/\` | The deliverables produced by the agents |
 
-La mémoire et les livrables peuvent être versionnés avec git ; le dossier \`data/\` est ignoré.
+The memory and deliverables can be versioned with git; the \`data/\` folder is ignored.
 `)
 
 const agent = process.env.npm_config_user_agent ?? ''
 const manager = agent.startsWith('pnpm') ? 'pnpm' : agent.startsWith('yarn') ? 'yarn' : agent.startsWith('bun') ? 'bun' : 'npm'
 const relative = path.relative(process.cwd(), target) || '.'
 
-console.log(`\n  Workspace créé : ${target}\n`)
+console.log(`\n  Workspace created: ${target}\n`)
 
 let installed = false
 if (install) {
-  console.log(`  Installation d'Operia avec ${manager}…\n`)
+  console.log(`  Installing Operia with ${manager}…\n`)
   const result = spawnSync(manager, ['install'], { cwd: target, stdio: 'inherit', shell: process.platform === 'win32' })
   installed = result.status === 0
-  if (!installed) console.error(`\n  L'installation a échoué. Relancez « ${manager} install » dans le dossier.`)
+  if (!installed) console.error(`\n  The installation failed. Run "${manager} install" again in the folder.`)
 }
 
 console.log(`
-  Pour démarrer :
+  To start:
 
     cd ${relative}${installed ? '' : `\n    ${manager} install`}
     ${manager} run start

@@ -1,7 +1,7 @@
 {
   "name": "create-operia",
   "version": "0.1.0",
-  "description": "Crée un workspace Operia — le système d'exploitation de votre business.",
+  "description": "Creates an Operia workspace — the operating system for your business.",
   "type": "module",
   "license": "BUSL-1.1",
   "homepage": "https://github.com/mahmoud-nb/operia#readme",
