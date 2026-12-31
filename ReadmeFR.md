@@ -4,7 +4,7 @@
 
 Plateforme locale de pilotage d'entreprise fondée sur une architecture multi-agents : un orchestrateur, des agents spécialisés par département, des skills réutilisables, une mémoire métier, des hooks déterministes, des connecteurs MCP et une gouvernance par validation humaine.
 
-La vision d'origine est dans [SPEC.md](SPEC.md). La présentation destinée aux utilisateurs est dans [packages/operia/README.md](packages/operia/README.md).
+La vision d'origine est dans [SPEC.md](SPEC.md). La présentation destinée aux utilisateurs est dans [packages/operia/ReadmeFR.md](packages/operia/ReadmeFR.md).
 
 ## Démarrer
 

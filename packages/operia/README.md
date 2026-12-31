@@ -1,97 +1,99 @@
 # Operia
 
-**Le système d'exploitation de votre business.** Un orchestrateur comprend vos demandes, planifie le travail et le confie à des agents IA spécialisés, à partir d'une mémoire commune de votre entreprise. Tout tourne en local ; rien ne sort sans votre validation.
+**English** · [Français](https://github.com/mahmoud-nb/operia/blob/main/packages/operia/ReadmeFR.md)
+
+**The operating system for your business.** An orchestrator understands your requests, plans the work and hands it to specialised AI agents, drawing on a shared memory of your business. Everything runs locally; nothing goes out without your approval.
 
 ```bash
 npx operia start
 ```
 
-Le serveur démarre sur votre machine et ouvre l'interface (http://localhost:4747).
-Pour un dossier de travail dédié :
+The server starts on your machine and opens the interface (http://localhost:4747).
+For a dedicated working folder:
 
 ```bash
-npx create-operia mon-business
-cd mon-business
+npx create-operia my-business
+cd my-business
 npm run start
 ```
 
-Node.js 22.16 ou plus récent. Aucune autre dépendance : la base de données est par défaut le SQLite intégré à Node. PostgreSQL et MySQL / MariaDB sont aussi pris en charge (voir « Base de données »).
+Node.js 22.16 or later. No other dependency: by default, the database is the SQLite built into Node. PostgreSQL and MySQL / MariaDB are also supported (see "Database").
 
-## Ce que fait Operia
+## What Operia does
 
-- **Orchestrateur** — votre seul interlocuteur : il comprend, propose un plan, délègue, contrôle la qualité, conseille.
-- **Agents** — des spécialistes répartis en six départements : ventes, marketing, produit, productivité, IT, finance.
-- **Skills** — des compétences réutilisables au format `SKILL.md` (procédure, critères de qualité, format attendu).
-- **Mémoire** — la connaissance de l'entreprise : documents Markdown et graphe d'entités, avec une recherche hybride (sens + mots-clés) sur les documents, entités, sources, livrables et décisions.
-- **Gouvernance** — trois niveaux (lecture, préparation, exécution) et validation humaine de toute action externe.
-- **Résultats réels** — l'engagement des publications et les réponses aux emails sont mesurés après coup : la boucle d'amélioration repose sur des faits.
-- **Hooks** — des automatisations déterministes : un événement déclenche une action, sans appel au modèle.
-- **Connecteurs** — un catalogue centralisé fondé sur MCP ; Operia est lui-même un serveur MCP pour Claude Code, Claude Desktop ou Cowork.
+- **Orchestrator** — your single point of contact: it understands, proposes a plan, delegates, checks quality and advises.
+- **Agents** — specialists across six departments: sales, marketing, product, productivity, IT, finance.
+- **Skills** — reusable skills in the `SKILL.md` format (procedure, quality criteria, expected format).
+- **Memory** — what is known about the business: Markdown documents and an entity graph, with hybrid search (meaning + keywords) across documents, entities, sources, deliverables and decisions.
+- **Governance** — three levels (read, prepare, execute) and human approval of every external action.
+- **Real results** — engagement on publications and replies to emails are measured afterwards: the improvement loop is based on facts.
+- **Hooks** — deterministic automations: an event triggers an action, without calling the model.
+- **Connectors** — a central catalogue based on MCP; Operia is itself an MCP server for Claude Code, Claude Desktop or Cowork.
 
-## Modèles
+## Models
 
-Operia fonctionne avec Claude (Anthropic), OpenAI, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama et tout service compatible « Chat Completions ». Chaque agent demande un *niveau* (raisonnement, équilibré, rapide) ; une stratégie choisit le modèle de chaque niveau — *Qualité d'abord*, *Équilibrée* (le moins cher des modèles éprouvés) ou *Économie* — avec repli automatique si un fournisseur échoue et, en option, reprise des étapes jugées faibles par un modèle plus puissant.
+Operia works with Claude (Anthropic), OpenAI, Gemini, Mistral, DeepSeek, Groq, OpenRouter, Ollama and any service compatible with "Chat Completions". Each agent asks for a *tier* (reasoning, balanced, fast); a strategy chooses the model for each tier — *Quality first*, *Balanced* (the cheapest of the proven models) or *Economy* — with automatic fallback if a provider fails and, optionally, steps judged weak redone by a more powerful model.
 
-Sans clé API, le **mode simulation** permet de parcourir tout le circuit hors ligne et sans coût : les agents partent de votre activité et de vos objectifs, et vous faites avancer le temps pour voir un marché simulé réagir. Une démonstration prête à explorer se crée en un clic.
+Without an API key, **simulation mode** lets you go through the whole circuit offline and at no cost: the agents start from your activity and your goals, and you move time forward to see a simulated market react. A ready-to-explore demonstration can be created in one click.
 
-Chaque tarif indique sa source (catalogue Operia vérifié, catalogue public d'OpenRouter, saisie manuelle, modèle local) et se met à jour avec « Tester et découvrir les modèles ». L'onglet *Comparatif des modèles* met côte à côte tarifs, coût d'une exécution type et résultats observés.
+Each price shows its source (verified Operia catalogue, OpenRouter's public catalogue, manual entry, local model) and is updated with "Test and discover the models". The *Model comparison* tab shows prices, the cost of a typical run and observed results side by side.
 
-## Langues
+## Languages
 
-L'interface est disponible en **anglais** (par défaut), **français** et **arabe** (affichage de droite à gauche) ; la langue se choisit dans *Réglages › Préférences*. Chaque business a en plus sa **langue de travail** : les agents y rédigent livrables, publications et mémoire, quelle que soit la langue de l'interface.
+The interface is available in **English** (default), **French** and **Arabic** (right-to-left display); choose the language in *Settings › Preferences*. Each business also has its own **working language**: agents write deliverables, publications and memory in it, whatever the interface language.
 
-## Commandes
+## Commands
 
-| Commande | Rôle |
+| Command | Purpose |
 |---|---|
-| `operia start [--dir <chemin>] [--port <n>] [--no-open]` | Démarre le serveur et ouvre l'interface |
-| `operia open [--dir <chemin>] [--port <n>] [--no-open]` | Ouvre l'interface d'un Operia déjà démarré et fait reconnaître le navigateur |
-| `operia init [dossier] [--db <adresse>]` | Crée un workspace et demande quelle base de données utiliser |
-| `operia db` | Indique la base de données du workspace |
-| `operia update [--check]` | Vérifie la dernière version publiée et l'installe dans le workspace (ou indique la commande) |
-| `operia mcp` | Affiche la commande, avec le jeton, qui branche Claude Code ou un autre client MCP |
+| `operia start [--dir <path>] [--port <n>] [--no-open]` | Starts the server and opens the interface |
+| `operia open [--dir <path>] [--port <n>] [--no-open]` | Opens the interface of an Operia that is already running and gets the browser recognised |
+| `operia init [folder] [--db <address>]` | Creates a workspace and asks which database to use |
+| `operia db` | Shows the workspace's database |
+| `operia update [--check]` | Checks the latest published version and installs it in the workspace (or shows the command) |
+| `operia mcp` | Shows the command, with the token, that connects Claude Code or another MCP client |
 
-Le workspace est le dossier courant s'il contient `operia.json`, sinon `~/.operia`.
+The workspace is the current folder if it contains `operia.json`, otherwise `~/.operia`.
 
-## Vos données
+## Your data
 
-Tout reste sur votre machine, dans le workspace :
+Everything stays on your machine, in the workspace:
 
-| Chemin | Contenu |
+| Path | Contents |
 |---|---|
-| `data/operia.db` | Base SQLite par défaut : business, agents, tâches, journal |
-| `data/database.json` | Adresse de la base PostgreSQL ou MySQL / MariaDB, si vous en utilisez une (chiffrée) |
-| `data/.secret` | Clé de chiffrement des clés API et de la double authentification — à sauvegarder avec la base |
-| `data/access.json` | Empreintes des navigateurs reconnus. Supprimez-le pour tous les déconnecter et changer le jeton MCP |
-| `data/reviews.json` | Adresse publique des liens de relecture envoyés aux clients |
-| `data/team.json` | Mode équipe seulement : comptes, rôles et business accessibles. Mots de passe et codes de secours n’y figurent que sous forme d’empreintes ; les clés de double authentification y sont chiffrées |
-| `data/backups/` | Copies de la base SQLite faites avant chaque migration (les cinq dernières) |
-| `businesses/<code>/memory/*.md` | La mémoire métier, en Markdown |
-| `businesses/<code>/outputs/` | Les livrables des agents |
+| `data/operia.db` | Default SQLite database: businesses, agents, tasks, log |
+| `data/database.json` | Address of the PostgreSQL or MySQL / MariaDB database, if you use one (encrypted) |
+| `data/.secret` | Encryption key for API keys and two-factor authentication — back it up with the database |
+| `data/access.json` | Fingerprints of recognised browsers. Delete it to disconnect them all and change the MCP token |
+| `data/reviews.json` | Public address of the review links sent to clients |
+| `data/team.json` | Team mode only: accounts, roles and accessible businesses. Passwords and recovery codes are stored only as hashes; two-factor authentication keys are encrypted |
+| `data/backups/` | Copies of the SQLite database made before each migration (the last five) |
+| `businesses/<code>/memory/*.md` | The business memory, in Markdown |
+| `businesses/<code>/outputs/` | The agents' deliverables |
 
-Le serveur n'écoute que sur `127.0.0.1`. Il ne répond qu'aux navigateurs ouverts par `operia start` ou `operia open` (aucun mot de passe) et, pour MCP, aux assistants munis du jeton du workspace. Ce jeton permet de préparer, jamais de valider. Pour travailler à plusieurs, *Réglages › Équipe* active des comptes avec quatre rôles, et une adresse HTTPS de votre réseau (guide *Travailler en équipe*, dans la documentation de l’application). Un client relit des contenus par un lien, sans compte ; l'adresse qui lui est réservée n'ouvre que cette page (guide *Faire relire par un client*). Une protection a ses limites : un programme lancé sous votre propre compte peut lire vos fichiers, dont la clé `data/.secret`.
+The server only listens on `127.0.0.1`. It only responds to browsers opened by `operia start` or `operia open` (no password) and, for MCP, to assistants holding the workspace token. This token allows preparing, never approving. To work with other people, *Settings › Team* turns on accounts with four roles, and an HTTPS address on your network (*Working as a team* guide, in the application's documentation). A client reviews content through a link, without an account; the address reserved for them opens only that page (*Having a client review content* guide). Any protection has its limits: a program running under your own account can read your files, including the `data/.secret` key.
 
-## Base de données
+## Database
 
-SQLite, intégré, convient à un usage sur une machine. Pour une base sur un serveur, Operia fonctionne aussi avec **PostgreSQL** (13+) et **MySQL / MariaDB** (MySQL 8.0.13+, MariaDB 10.5+), sur une base vide réservée à Operia :
+The built-in SQLite suits use on a single machine. For a database on a server, Operia also works with **PostgreSQL** (13+) and **MySQL / MariaDB** (MySQL 8.0.13+, MariaDB 10.5+), on an empty database reserved for Operia:
 
-- à la création : `operia init --db postgresql://utilisateur:motdepasse@serveur:5432/operia` (ou `mysql://…`), ou la question posée par `operia init` ;
-- ensuite, avec copie des données et bascule sans redémarrage : *Réglages › Espace de travail › Base de données* (la base d'origine reste intacte) ;
-- sur un serveur : la variable `OPERIA_DATABASE_URL`, prioritaire.
+- at creation: `operia init --db postgresql://user:password@server:5432/operia` (or `mysql://…`), or the question asked by `operia init`;
+- later, with data copied and a switch without restarting: *Settings › Workspace › Database* (the original database stays intact);
+- on a server: the `OPERIA_DATABASE_URL` variable, which takes priority.
 
-MongoDB n'est pas pris en charge (Prisma 7 ne le propose pas).
+MongoDB is not supported (Prisma 7 does not offer it).
 
-## Mises à jour
+## Updates
 
-Operia vérifie chaque jour si une nouvelle version est publiée sur npm et le signale dans l'interface. Dans un workspace créé par `npx create-operia`, *Réglages › Espace de travail* l'installe et redémarre Operia en deux clics ; sinon, la commande à lancer est indiquée. En ligne de commande : `operia update`. Avant de migrer une base SQLite, une copie est faite dans `data/backups` ; les nouveautés de la version s'affichent après la mise à jour, avec la possibilité de revenir à la précédente. `OPERIA_UPDATE_CHECK=0` désactive la vérification automatique.
+Every day, Operia checks whether a new version has been published on npm and tells you in the interface. In a workspace created with `npx create-operia`, *Settings › Workspace* installs it and restarts Operia in two clicks; otherwise, the command to run is shown. From the command line: `operia update`. Before a SQLite database is migrated, a copy is made in `data/backups`; what's new in the version is shown after the update, with the option of going back to the previous one. `OPERIA_UPDATE_CHECK=0` turns off the automatic check.
 
 ## Licence
 
-Le code source d'Operia est public, sous [Business Source License 1.1](LICENSE) (`BUSL-1.1`). Ce n'est pas une licence open source. En résumé :
+Operia's source code is public, under the [Business Source License 1.1](LICENSE) (`BUSL-1.1`). This is not an open source licence. In short:
 
-- lire, modifier, redistribuer et essayer Operia est libre, simulation comprise ;
-- l'utiliser pour de vrai est **gratuit pour une personne qui gère une seule entreprise, la sienne** ;
-- il faut une licence commerciale pour gérer des clients ou plusieurs entreprises, travailler à plusieurs, proposer Operia comme service hébergé, ou utiliser une fonction que la documentation réserve à une clé de licence (aucune aujourd'hui) ;
-- chaque version passe sous licence Apache 2.0 trois ans après sa publication.
+- you are free to read, modify, redistribute and try out Operia, including the simulation;
+- using it for real is **free for one person managing a single business, their own**;
+- you need a commercial licence to manage clients or several businesses, work with other people, offer Operia as a hosted service, or use a feature that the documentation reserves for a licence key (none today);
+- each version moves to the Apache 2.0 licence three years after its publication.
 
-Ce résumé n'a pas de valeur juridique : seul le fichier [LICENSE](LICENSE) fait foi. Licences commerciales : licensing@surgeup.org.
+This summary has no legal value: only the [LICENSE](LICENSE) file is authoritative. Commercial licences: licensing@surgeup.org.

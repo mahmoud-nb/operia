@@ -4,7 +4,7 @@
 
 A local platform for running a business, built on a multi-agent architecture: an orchestrator, specialised agents for each department, reusable skills, a business memory, deterministic hooks, MCP connectors and governance through human approval.
 
-The original vision is in [SPEC.md](SPEC.md) (in French). The introduction for users is in [packages/operia/README.md](packages/operia/README.md) (in French).
+The original vision is in [SPEC.md](SPEC.md) (in French). The introduction for users is in [packages/operia/README.md](packages/operia/README.md).
 
 ## Getting started
 
