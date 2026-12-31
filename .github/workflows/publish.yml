@@ -1,4 +1,4 @@
-# Publication sur npm quand un tag « vX.Y.Z » est poussé (voir « Publier une version » dans le README).
+# Publication sur npm quand un tag « vX.Y.Z » est poussé (voir « Publier une version » dans ReadmeFR.md).
 # Une version « vX.Y.Z-beta.1 » part sous l'étiquette « next » et ne devient pas la version par défaut.
 #
 # Aucun jeton à stocker : npm reconnaît ce workflow (« trusted publishing »). Son nom de fichier
@@ -85,7 +85,7 @@ jobs:
             if npm view "$name@$version" version >/dev/null 2>&1; then
               echo "$name $version est déjà sur npm."
             elif ! npm view "$name" name >/dev/null 2>&1; then
-              echo "::error::$name n'existe pas encore sur npm : la première version se publie à la main (voir le README), puis relancez ce travail."
+              echo "::error::$name n'existe pas encore sur npm : la première version se publie à la main (voir ReadmeFR.md), puis relancez ce travail."
               exit 1
             else
               npm publish "./paquets/$name-$version.tgz" --access public --tag "$label"

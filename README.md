@@ -1,12 +1,14 @@
 # Operia — Business Operating System
 
-Plateforme locale de pilotage d'entreprise fondée sur une architecture multi-agents : un orchestrateur, des agents spécialisés par département, des skills réutilisables, une mémoire métier, des hooks déterministes, des connecteurs MCP et une gouvernance par validation humaine.
+**English** · [Français](ReadmeFR.md)
 
-La vision d'origine est dans [SPEC.md](SPEC.md). La présentation destinée aux utilisateurs est dans [packages/operia/README.md](packages/operia/README.md).
+A local platform for running a business, built on a multi-agent architecture: an orchestrator, specialised agents for each department, reusable skills, a business memory, deterministic hooks, MCP connectors and governance through human approval.
 
-## Démarrer
+The original vision is in [SPEC.md](SPEC.md) (in French). The introduction for users is in [packages/operia/README.md](packages/operia/README.md) (in French).
 
-Prérequis : Node.js ≥ 22.16 et pnpm.
+## Getting started
+
+Requirements: Node.js ≥ 22.16 and pnpm.
 
 ```bash
 pnpm install
@@ -16,9 +18,9 @@ pnpm install
 pnpm dev
 ```
 
-L'interface est servie sur http://localhost:4747. Sans clé API, l'application tourne en **mode simulation** : le circuit complet est jouable, avec des textes préparés d'après l'activité décrite et un marché qui réagit quand on fait avancer le temps.
+The interface is served at http://localhost:4747. Without an API key, the application runs in **simulation mode**: you can play through the whole circuit, with texts prepared from the activity you describe and a market that reacts as you move time forward.
 
-Version de production, telle que la lance `npx operia start` :
+Production version, as started by `npx operia start`:
 
 ```bash
 pnpm build
@@ -28,132 +30,132 @@ pnpm build
 pnpm start
 ```
 
-## Organisation du dépôt
+## Repository layout
 
 ```
 packages/
-  operia/                  Application (paquet npm « operia »)
-    bin/operia.mjs         CLI : start, init, mcp
-    app/                   Interface Nuxt (SPA) : 16 écrans
+  operia/                  Application (npm package "operia")
+    bin/operia.mjs         CLI: start, init, mcp
+    app/                   Nuxt interface (SPA): 16 screens
     server/
-      api/                 Point d'entrée de l'API et flux d'événements (SSE)
-      routes/mcp.ts        Operia exposé comme serveur MCP
-      core/                Le cœur, sans dépendance à l'interface
-        orchestrator.ts    Conversation, plans de mission, exécution, contrôle qualité
-        runtime.ts         Boucle agent ↔ outils, journal d'exécution
-        gateway/           Passerelle LLM : Claude, compatible OpenAI, simulation, routage, coûts, tarifs et comparatif
-        memory.ts          Documents Markdown, entités, relations, recherche, complétude
-        db.ts              Client Prisma, migrations appliquées au démarrage
-        database.ts        Choix de la base (SQLite, PostgreSQL, MySQL / MariaDB), connexion, migrations, copie
-        transfer.ts        Changement de base depuis l'interface : test, copie, bascule
-        updates.ts         Mises à jour : dernière version publiée, installation, redémarrage, nouveautés
-        sqlite-adapter.ts  Adaptateur Prisma pour le SQLite intégré à Node
-        simulation/        Simulation d'un business : profil, textes (fr, en, ar), prospects, temps qui avance, démonstration
-        guide.ts           Prochaine étape utile, calculée d'après l'état du business
-        governance.ts      Niveaux d'autorisation et validations
-        tools.ts           Outils internes des agents
-        hooks.ts           Événement → action, planificateur
-        advisor.ts         Conseils déterministes et revue stratégique
-        discovery.ts       Lecture des sources, import .claude, extraction
-        onboarding.ts      Parcours d'initialisation, templates
-        agents.ts          Registre, versions, retour arrière, statistiques
-        search.ts          Index d'extraits et recherche hybride (vecteurs + mots-clés)
-        embeddings.ts      Embeddings : fournisseurs compatibles OpenAI, Voyage AI, repli local
-        mcp/               Client MCP (connecteurs) et serveur MCP
-        api/               Routes REST par domaine
-    catalog/               Contenu embarqué, modifiable sans toucher au code
-      agents/*.md          Fiches d'agents (frontmatter + instructions)
+      api/                 API entry point and event stream (SSE)
+      routes/mcp.ts        Operia exposed as an MCP server
+      core/                The core, with no dependency on the interface
+        orchestrator.ts    Conversation, mission plans, execution, quality control
+        runtime.ts         Agent ↔ tools loop, execution log
+        gateway/           LLM gateway: Claude, OpenAI-compatible, simulation, routing, costs, prices and comparison
+        memory.ts          Markdown documents, entities, relations, search, completeness
+        db.ts              Prisma client, migrations applied at startup
+        database.ts        Database choice (SQLite, PostgreSQL, MySQL / MariaDB), connection, migrations, copy
+        transfer.ts        Changing database from the interface: test, copy, switch
+        updates.ts         Updates: latest published version, installation, restart, what's new
+        sqlite-adapter.ts  Prisma adapter for the SQLite built into Node
+        simulation/        Business simulation: profile, texts (fr, en, ar), prospects, passing time, demonstration
+        guide.ts           Next useful step, worked out from the state of the business
+        governance.ts      Permission levels and approvals
+        tools.ts           Internal tools of the agents
+        hooks.ts           Event → action, scheduler
+        advisor.ts         Deterministic advice and strategic review
+        discovery.ts       Reading sources, .claude import, extraction
+        onboarding.ts      Setup process, templates
+        agents.ts          Registry, versions, rollback, statistics
+        search.ts          Excerpt index and hybrid search (vectors + keywords)
+        embeddings.ts      Embeddings: OpenAI-compatible providers, Voyage AI, local fallback
+        mcp/               MCP client (connectors) and MCP server
+        api/               REST routes by domain
+    catalog/               Bundled content, editable without touching the code
+      agents/*.md          Agent files (frontmatter + instructions)
       skills/*/SKILL.md    Skills
-      templates/*.json     Templates métier
-      workflows.json       Plans de mission types
-      hooks.json           Hooks par défaut
-      connectors.json      Catalogue de connecteurs
-      providers.json       Fournisseurs LLM, modèles, tarifs
-      docs/<langue>/*.md   Guides de la documentation intégrée (en, fr, ar)
-      locales/<langue>/    Traductions des agents et skills (titre, rôle, description…)
-    prisma/                Schéma et migrations SQL
-    scripts/               Outils de build et de migration
-  create-operia/           `npx create-operia` : crée un workspace
-site/                      Site de présentation et documentation (Astro), voir site/README.md
-scripts/                   Préparation d'une version et essai du paquet npm
+      templates/*.json     Business templates
+      workflows.json       Standard mission plans
+      hooks.json           Default hooks
+      connectors.json      Connector catalogue
+      providers.json       LLM providers, models, prices
+      docs/<language>/*.md Guides of the built-in documentation (en, fr, ar)
+      locales/<language>/  Translations of agents and skills (title, role, description…)
+    prisma/                SQL schema and migrations
+    scripts/               Build and migration tools
+  create-operia/           `npx create-operia`: creates a workspace
+site/                      Presentation site and documentation (Astro), see site/README.md
+scripts/                   Preparing a release and trying out the npm package
 ```
 
-## Étendre
+## Extending
 
-- **Un agent** : ajoutez `catalog/agents/<nom>.md` (frontmatter : `name`, `title`, `department`, `tier`, `skills`, `tools`, `permission`, `criteria`), ou créez-le dans *Équipe d'agents*.
-- **Un skill** : ajoutez `catalog/skills/<nom>/SKILL.md`. Le format est celui des skills Claude Code.
-- **Un template métier** : ajoutez `catalog/templates/<id>.json` (agents, skills, indicateurs, workflows, mots-clés de suggestion).
-- **Un workflow** : ajoutez une entrée à `catalog/workflows.json` (étapes, agent et skill par étape, paramètres `{{nom}}`).
-- **Un fournisseur LLM compatible OpenAI** : ajoutez une entrée à `catalog/providers.json`.
+- **An agent**: add `catalog/agents/<name>.md` (frontmatter: `name`, `title`, `department`, `tier`, `skills`, `tools`, `permission`, `criteria`), or create it in *Agent team*.
+- **A skill**: add `catalog/skills/<name>/SKILL.md`. The format is the one used by Claude Code skills.
+- **A business template**: add `catalog/templates/<id>.json` (agents, skills, indicators, workflows, suggestion keywords).
+- **A workflow**: add an entry to `catalog/workflows.json` (steps, agent and skill for each step, `{{name}}` parameters).
+- **An OpenAI-compatible LLM provider**: add an entry to `catalog/providers.json`.
 
-## Traductions
+## Translations
 
-- **Interface** : `app/i18n/<langue>/*.ts` (anglais = référence). **Messages du serveur** : `server/core/i18n/<langue>.ts`.
-- **Catalogue** : la version anglaise fait foi (`catalog/agents`, `catalog/skills`). Les traductions vivent dans `catalog/locales/<langue>/agents/<nom>.md` et `catalog/locales/<langue>/skills/<nom>.md` : leur frontmatter remplace titre, rôle, description et critères ; un corps non vide remplace les instructions. Dans les fichiers JSON, un texte traduit s'écrit `{ "en": "…", "fr": "…", "ar": "…" }`.
-- Les prompts envoyés aux modèles restent en anglais ; la langue des livrables est imposée par la langue de travail du business.
-- `pnpm --filter operia i18n:check` vérifie que chaque clé utilisée existe dans les trois langues, avec les mêmes paramètres.
+- **Interface**: `app/i18n/<language>/*.ts` (English = reference). **Server messages**: `server/core/i18n/<language>.ts`.
+- **Catalogue**: the English version is authoritative (`catalog/agents`, `catalog/skills`). Translations live in `catalog/locales/<language>/agents/<name>.md` and `catalog/locales/<language>/skills/<name>.md`: their frontmatter replaces the title, role, description and criteria; a non-empty body replaces the instructions. In JSON files, a translated text is written `{ "en": "…", "fr": "…", "ar": "…" }`.
+- Prompts sent to the models stay in English; the language of deliverables is set by the working language of the business.
+- `pnpm --filter operia i18n:check` checks that every key in use exists in all three languages, with the same parameters.
 
-## Base de données
+## Database
 
-Après une modification de `prisma/schema.prisma` :
+After a change to `prisma/schema.prisma`:
 
 ```bash
-pnpm --filter operia db:migration nom_de_la_migration
+pnpm --filter operia db:migration migration_name
 ```
 
-La migration SQL est écrite pour chaque base — `prisma/migrations/` (SQLite), `prisma/migrations-postgresql/` et `prisma/migrations-mysql/` — et appliquée au prochain démarrage. Pour PostgreSQL et MySQL, la différence est calculée sans serveur, par rapport à la copie du schéma enregistrée à la migration précédente (`prisma/snapshot.prisma`). Une migration écrite à la main (reprise de données) doit être déclinée pour chaque base.
+The SQL migration is written for each database — `prisma/migrations/` (SQLite), `prisma/migrations-postgresql/` and `prisma/migrations-mysql/` — and applied at the next startup. For PostgreSQL and MySQL, the difference is computed without a server, against the copy of the schema saved at the previous migration (`prisma/snapshot.prisma`). A hand-written migration (data conversion) must be provided for each database.
 
-Le moteur est le SQLite intégré à Node (`node:sqlite`), relié à Prisma par un petit adaptateur maison (`server/core/sqlite-adapter.ts`). Ce choix est délibéré : le paquet publié n'a **aucune dépendance**, donc ni binaire à télécharger ni script d'installation — condition pour que `npx operia` fonctionne partout. Les pilotes natifs essayés ont été écartés pour cette raison (`better-sqlite3` exige un script d'installation, `libsql` ne supporte pas le rechargement à chaud du serveur de développement).
+The engine is the SQLite built into Node (`node:sqlite`), connected to Prisma by a small in-house adapter (`server/core/sqlite-adapter.ts`). This is a deliberate choice: the published package has **no dependencies**, so there is no binary to download and no install script, which is what lets `npx operia` work everywhere. The native drivers we tried were ruled out for this reason (`better-sqlite3` requires an install script, `libsql` does not support the development server's hot reload).
 
-PostgreSQL et MySQL / MariaDB passent par les adaptateurs officiels de Prisma (`@prisma/adapter-pg`, `@prisma/adapter-mariadb`), écrits en JavaScript pur et embarqués dans le build. `pnpm generate` produit un client par base à partir du même schéma (`scripts/prisma-variants.mjs` : `LONGTEXT` pour les textes longs sous MySQL) ; le code applicatif ne voit qu'un type de client. Pour tester sur un vrai serveur : `BASE=… TARGET_URL=postgresql://… node tests/database.mjs` (copie, bascule et retour), ou lancer les suites avec `OPERIA_DATABASE_URL`.
+PostgreSQL and MySQL / MariaDB use Prisma's official adapters (`@prisma/adapter-pg`, `@prisma/adapter-mariadb`), written in pure JavaScript and bundled in the build. `pnpm generate` produces one client per database from the same schema (`scripts/prisma-variants.mjs`: `LONGTEXT` for long texts on MySQL); the application code only sees one client type. To test on a real server: `BASE=… TARGET_URL=postgresql://… node tests/database.mjs` (copy, switch and return), or run the suites with `OPERIA_DATABASE_URL`.
 
-## Vérifier
+## Checking
 
 ```bash
-pnpm check              # types et traductions
-pnpm build && pnpm test # scénarios de bout en bout sur le serveur construit
+pnpm check              # types and translations
+pnpm build && pnpm test # end-to-end scenarios on the built server
 ```
 
-`pnpm test` (`packages/operia/tests/run.mjs`) démarre le serveur construit dans un workspace temporaire, avec un faux fournisseur et un faux registre npm, lance les scénarios puis nettoie : rien ne touche à vos données ni à vos clés (les variables `*_API_KEY` sont écartées). Variantes : `node packages/operia/tests/run.mjs e2e extras` (suites choisies), `--db postgresql://…` (base vide sur un serveur), `e2e database --target mysql://…` (copie SQLite → autre base, bascule et retour), `--keep` (garde le workspace).
+`pnpm test` (`packages/operia/tests/run.mjs`) starts the built server in a temporary workspace, with a fake provider and a fake npm registry, runs the scenarios, then cleans up: nothing touches your data or your keys (`*_API_KEY` variables are set aside). Variants: `node packages/operia/tests/run.mjs e2e extras` (selected suites), `--db postgresql://…` (empty database on a server), `e2e database --target mysql://…` (SQLite copy → another database, switch and return), `--keep` (keeps the workspace).
 
-L'intégration continue (`.github/workflows/ci.yml`) lance la même chose à chaque push sur `main` et à chaque pull request : types et traductions ; scénarios sous Ubuntu (Node 22.16 et 24) et Windows ; scénarios et transfert de données sur PostgreSQL, MariaDB et MySQL.
+Continuous integration (`.github/workflows/ci.yml`) runs the same thing on every push to `main` and every pull request: types and translations; scenarios on Ubuntu (Node 22.16 and 24) and Windows; scenarios and data transfer on PostgreSQL, MariaDB and MySQL.
 
-Pour lancer une instance de test à côté du serveur de développement, sans toucher à vos données : `OPERIA_HOME=<dossier de test> OPERIA_BUILD_DIR=<dossier de build> NUXT_IGNORE_LOCK=1 pnpm --filter operia exec nuxt dev --port 4810`. L'adresse de l'équipe et celle des clients ne répondent qu'avec la version construite : en développement, Vite refuse tout autre nom que `localhost`.
+To run a test instance alongside the development server without touching your data: `OPERIA_HOME=<test folder> OPERIA_BUILD_DIR=<build folder> NUXT_IGNORE_LOCK=1 pnpm --filter operia exec nuxt dev --port 4810`. The team address and the client address only respond with the built version: in development, Vite refuses any name other than `localhost`.
 
-Les scénarios peuvent aussi se lancer un par un depuis `packages/operia`, contre un serveur de test déjà démarré (`BASE=http://127.0.0.1:4810/api OPERIA_TEST_HOME=<workspace de ce serveur> node tests/e2e.mjs`). Ils tournent en mode simulation : aucun appel externe, aucun coût. Ils créent des business de test.
+The scenarios can also be run one at a time from `packages/operia`, against a test server that is already running (`BASE=http://127.0.0.1:4810/api OPERIA_TEST_HOME=<workspace of that server> node tests/e2e.mjs`). They run in simulation mode: no external calls, no cost. They create test businesses.
 
-| Script | Ce qu'il couvre |
+| Script | What it covers |
 |---|---|
-| `node tests/access.mjs` | Accès local : refus sans session ni jeton, lien d’ouverture à usage unique, jeton MCP sans droit de valider, autres sites et adresses, déconnexion, `operia open` et `operia mcp` |
-| `node tests/reviews.mjs` | Relecture par le client : liens et codes, ce que le client voit et ne voit pas, réponses et nouvelles versions, adresse qui n'ouvre que cette page, lien retiré ou expiré |
-| `node tests/team.mjs` | Mode équipe : activation, invitations, chaque route refusée aux rôles trop restreints, isolement entre clients, journal nominatif, jetons personnels, adresse HTTPS, retour au solo |
-| `node tests/two-factor.mjs` | Double authentification : activation, connexion en deux étapes, code à usage unique, codes de secours, essais limités, lien de mot de passe, exigence pour toute l'équipe, téléphone perdu |
-| `node tests/e2e.mjs` | Création d'un business, lecture d'un dossier, extraction, questions, activation, conversation, plan, mission à 4 agents, validation d'une publication, conseils, journal |
-| `node tests/extras.mjs` | Workflows, révision d'un agent avec version et retour arrière, tâche du plan d'action, règle personnalisée (hook), graphe, client MCP, suppression, langues (contenu installé en français et en arabe, langue de l’interface, messages du serveur), index et recherche dans la mémoire |
-| `node tests/fake-llm.mjs` puis `node tests/feedback.mjs` | Boucle de retour : résultats partiels et contacts générés, correction demandée et nouvelles versions, retour en attente si l’agent échoue, agents de prospection proposés d’après l’objectif |
-| `node tests/simulation.mjs` | Simulation d'un business : objectifs de l'utilisateur, mission, validations, temps qui avance, tendances, guide, suppression des données simulées, démonstration en trois langues, compteurs du menu, titres de l'historique |
-| `node tests/fake-llm.mjs` puis `node tests/clients.mjs` | Suivi d’un client : budget mensuel (alerte, arrêt, mission en pause puis reprise, modèles sans tarif), rapport d’activité (sections, textes échappés et conservés, marque de l’agence, export PDF avec Edge ou Chrome) |
-| `node tests/fake-llm.mjs` puis `node tests/routines.mjs` | Routines : occurrences, enchaînement complet, pause, arrêt, rattrapage unique, routine globale ou sur une sélection, demande en langage naturel, suppression |
-| `node tests/migration.mjs` | Mise à jour d’une base remplie, sans serveur : aucune donnée perdue, table recréée, migration en échec annulée |
-| `node tests/updates.mjs` | Mises à jour : faux registre npm, nouvelle version, Node trop ancien, version dépréciée, registre indisponible, installation d'un faux paquet dans un workspace |
-| `node tests/database.mjs` | Changement de base : erreurs de connexion, copie SQLite → base cible, bascule, écriture, retour à SQLite |
-| `node tests/fake-llm.mjs` puis `node tests/adapters.mjs` | Adaptateurs Claude et compatible OpenAI contre un faux fournisseur local : boucle d’outils, tokens, coût, erreurs, embeddings et recherche par le sens, tarifs automatiques et comparatif (serveur lancé avec `OPERIA_PRICES_URL=http://127.0.0.1:4799/api/v1/models`, script avec `FAKE_PRICES=1`) |
+| `node tests/access.mjs` | Local access: refusal without a session or token, single-use opening link, MCP token without the right to approve, other sites and addresses, signing out, `operia open` and `operia mcp` |
+| `node tests/reviews.mjs` | Client review: links and codes, what the client sees and does not see, replies and new versions, address that opens only this page, withdrawn or expired link |
+| `node tests/team.mjs` | Team mode: activation, invitations, every route refused to roles that are too restricted, isolation between clients, log with names, personal tokens, HTTPS address, return to solo |
+| `node tests/two-factor.mjs` | Two-factor authentication: activation, two-step sign-in, single-use code, recovery codes, limited attempts, password link, requirement for the whole team, lost phone |
+| `node tests/e2e.mjs` | Creating a business, reading a folder, extraction, questions, activation, conversation, plan, mission with 4 agents, approving a publication, advice, log |
+| `node tests/extras.mjs` | Workflows, revising an agent with versioning and rollback, action plan task, custom rule (hook), graph, MCP client, deletion, languages (content installed in French and Arabic, interface language, server messages), memory index and search |
+| `node tests/fake-llm.mjs` then `node tests/feedback.mjs` | Feedback loop: partial results and generated contacts, requested correction and new versions, feedback left pending if the agent fails, prospecting agents suggested from the goal |
+| `node tests/simulation.mjs` | Business simulation: user goals, mission, approvals, passing time, trends, guide, deleting simulated data, demonstration in three languages, menu counters, history titles |
+| `node tests/fake-llm.mjs` then `node tests/clients.mjs` | Client follow-up: monthly budget (alert, stop, mission paused then resumed, models without a price), activity report (sections, escaped and preserved texts, agency branding, PDF export with Edge or Chrome) |
+| `node tests/fake-llm.mjs` then `node tests/routines.mjs` | Routines: occurrences, full sequence, pause, stop, single catch-up, routine for all businesses or a selection, natural-language request, deletion |
+| `node tests/migration.mjs` | Updating a populated database, without a server: no data lost, table recreated, failed migration rolled back |
+| `node tests/updates.mjs` | Updates: fake npm registry, new version, Node too old, deprecated version, registry unavailable, installing a fake package in a workspace |
+| `node tests/database.mjs` | Changing database: connection errors, SQLite copy → target database, switch, writing, return to SQLite |
+| `node tests/fake-llm.mjs` then `node tests/adapters.mjs` | Claude and OpenAI-compatible adapters against a fake local provider: tool loop, tokens, cost, errors, embeddings and search by meaning, automatic prices and comparison (server started with `OPERIA_PRICES_URL=http://127.0.0.1:4799/api/v1/models`, script with `FAKE_PRICES=1`) |
 
-## Publier une version
+## Publishing a version
 
-`operia` et `create-operia` partent ensemble sur npm, avec le même numéro, quand un tag `vX.Y.Z` est poussé (`.github/workflows/publish.yml`). Depuis `main`, tout étant enregistré :
+`operia` and `create-operia` are published to npm together, with the same number, when a `vX.Y.Z` tag is pushed (`.github/workflows/publish.yml`). From `main`, with everything committed:
 
 ```bash
 node scripts/release.mjs 0.2.0
 ```
 
-La commande met les trois `package.json` à jour, enregistre et crée le tag, sans rien pousser ; elle affiche ensuite la commande qui lance la publication. GitHub Actions vérifie alors le tag, relance les scénarios, installe le paquet comme chez un utilisateur, publie sur npm, puis crée la version sur GitHub. Un numéro comme `0.2.0-beta.1` part sous l'étiquette `next`. Une version publiée sur npm ne se remplace pas.
+The command updates the three `package.json` files, commits and creates the tag, without pushing anything; it then prints the command that starts the publication. GitHub Actions checks the tag, runs the scenarios again, installs the package as a user would, publishes to npm, then creates the release on GitHub. A number such as `0.2.0-beta.1` goes out under the `next` tag. A version published on npm cannot be replaced.
 
-**Avant la première version :**
+**Before the first version:**
 
-1. Relire les mentions des paquets tiers. `pnpm build` les écrit dans `packages/operia/THIRD-PARTY-NOTICES.txt`, joint au paquet npm : nom, version, licence, dépôt et texte de licence de chaque paquet embarqué. Si le build annonce un texte introuvable, l'ajouter dans `packages/operia/scripts/licences/` ; sans lui, ou sans le fichier, le workflow refuse de publier.
-2. Pousser le tag `v0.1.0`. Le workflow construit et essaie les paquets, puis s'arrête : npm n'accepte de reconnaître un workflow que pour un paquet qui existe déjà.
-3. Télécharger les deux fichiers construits et les publier à la main :
+1. Review the third-party package notices. `pnpm build` writes them to `packages/operia/THIRD-PARTY-NOTICES.txt`, shipped with the npm package: name, version, licence, repository and licence text of each bundled package. If the build reports a text it cannot find, add it to `packages/operia/scripts/licences/`; without that text, or without the file, the workflow refuses to publish.
+2. Push the `v0.1.0` tag. The workflow builds and tries out the packages, then stops: npm only lets you authorise a workflow for a package that already exists.
+3. Download the two built files and publish them by hand:
 
    ```bash
    gh run download --name paquets --dir paquets
@@ -161,24 +163,24 @@ La commande met les trois `package.json` à jour, enregistre et crée le tag, sa
    npm publish ./paquets/create-operia-0.1.0.tgz --access public
    ```
 
-4. Sur npmjs.com, dans les réglages de **chacun** des deux paquets, ajouter un « Trusted Publisher » GitHub Actions : dépôt `mahmoud-nb/operia`, workflow `publish.yml`, environnement `npm`, action `npm publish` autorisée. Il expire s'il ne sert pas dans les deux jours : l'ajouter juste avant la version suivante.
-5. Relancer le workflow : il voit que la version est en ligne et crée la version sur GitHub.
+4. On npmjs.com, in the settings of **each** of the two packages, add a GitHub Actions "Trusted Publisher": repository `mahmoud-nb/operia`, workflow `publish.yml`, environment `npm`, action `npm publish` allowed. It expires if it is not used within two days: add it just before the next version.
+5. Run the workflow again: it sees that the version is online and creates the release on GitHub.
 
 ## Site
 
-Chaque envoi sur `main` vérifie et construit `site/`, puis le met en ligne sur GitHub Pages (`.github/workflows/pages.yml`). Tant que Pages n'est pas activé (*Settings › Pages › Source : GitHub Actions*), le site est seulement construit.
+Every push to `main` checks and builds `site/`, then puts it online on GitHub Pages (`.github/workflows/pages.yml`). Until Pages is enabled (*Settings › Pages › Source: GitHub Actions*), the site is only built.
 
-## Renommer le produit
+## Renaming the product
 
-Le nom est centralisé : `BRAND` dans `packages/operia/server/core/paths.ts`, le champ `name` et la clé `bin` des deux `package.json`, et le nom du fichier `bin/operia.mjs`.
+The name is defined in a few places: `BRAND` in `packages/operia/server/core/paths.ts`, the `name` field and the `bin` key of the two `package.json` files, and the name of the `bin/operia.mjs` file.
 
 ## Licence
 
-Le code source d'Operia est public, sous [Business Source License 1.1](LICENSE) (`BUSL-1.1`). Ce n'est pas une licence open source. En résumé :
+Operia's source code is public, under the [Business Source License 1.1](LICENSE) (`BUSL-1.1`). This is not an open source licence. In short:
 
-- lire, modifier, redistribuer et essayer Operia est libre, simulation comprise ;
-- l'utiliser pour de vrai est **gratuit pour une personne qui gère une seule entreprise, la sienne** ;
-- il faut une licence commerciale pour gérer des clients ou plusieurs entreprises, travailler à plusieurs, proposer Operia comme service hébergé, ou utiliser une fonction que la documentation réserve à une clé de licence (aucune aujourd'hui) ;
-- chaque version passe sous licence Apache 2.0 trois ans après sa publication.
+- you are free to read, modify, redistribute and try out Operia, including the simulation;
+- using it for real is **free for one person managing a single business, their own**;
+- you need a commercial licence to manage clients or several businesses, work with other people, offer Operia as a hosted service, or use a feature that the documentation reserves for a licence key (none today);
+- each version moves to the Apache 2.0 licence three years after its publication.
 
-Ce résumé n'a pas de valeur juridique : seul le fichier [LICENSE](LICENSE) fait foi. Licences commerciales : licensing@surgeup.org.
+This summary has no legal value: only the [LICENSE](LICENSE) file is authoritative. Commercial licences: licensing@surgeup.org.
