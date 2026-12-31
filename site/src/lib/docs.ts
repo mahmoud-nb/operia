@@ -32,6 +32,7 @@ const PLAN: { title: Text, links: Source[] }[] = [
   {
     title: { fr: 'Référence', en: 'Reference' },
     links: [
+      { id: 'licence', slug: { fr: 'licence', en: 'licence' }, guide: { fr: '09-licence', en: '09-licence' }, title: { fr: 'Licence et offres', en: 'Licence and plans' }, hint: { fr: 'Ce qui est gratuit, ce qui demande une clé, et comment l’installer.', en: 'What is free, what needs a key, and how to install it.' } },
       { id: 'agents', slug: { fr: 'agents', en: 'agents' }, view: 'agents', title: { fr: 'Les agents', en: 'The agents' }, hint: { fr: 'Mission, compétences et critères de qualité des onze agents et de l’orchestrateur.', en: 'Role, skills and quality criteria of the eleven agents and the orchestrator.' } },
       { id: 'skills', slug: { fr: 'competences', en: 'skills' }, view: 'skills', title: { fr: 'Les compétences', en: 'The skills' }, hint: { fr: 'Les savoir-faire que les agents appliquent.', en: 'The know-how the agents apply.' } },
       { id: 'missions', slug: { fr: 'missions', en: 'workflows' }, view: 'missions', title: { fr: 'Missions, routines et règles', en: 'Workflows, routines and rules' }, hint: { fr: 'Les modèles fournis, étape par étape.', en: 'The templates provided, step by step.' } },

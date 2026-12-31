@@ -17,6 +17,7 @@ const tabs = computed(() => [
   { id: 'compare', role: 'admin' as Role },
   { id: 'business', role: 'manager' as Role },
   { id: 'team', role: 'admin' as Role },
+  { id: 'license', role: 'admin' as Role },
   { id: 'workspace', role: 'admin' as Role },
 ].filter(item => can(item.role)).map(({ id }) => ({ id, label: t(`settings.tabs.${id}`) })))
 
@@ -302,6 +303,7 @@ watch(currentId, load)
 
     <AccountPanel v-else-if="tab === 'account'" />
     <TeamPanel v-else-if="tab === 'team'" />
+    <LicensePanel v-else-if="tab === 'license'" />
 
     <template v-else-if="tab === 'models'">
       <RoutingPanel ref="routingPanel" class="mb-6" @open-provider="openProviderById" @open-tab="tab = $event" />
@@ -476,6 +478,7 @@ watch(currentId, load)
           <li><code dir="ltr">businesses/&lt;code&gt;/outputs/</code> — {{ t('settings.workspace.outputs') }}</li>
           <li><code dir="ltr">data/.secret</code> — {{ t('settings.workspace.secret') }}</li>
           <li><code dir="ltr">data/team.json</code> — {{ t('settings.workspace.team') }}</li>
+          <li><code dir="ltr">data/license.json</code> — {{ t('settings.workspace.license') }}</li>
         </ul>
         <p class="muted">{{ t('settings.workspace.local') }}</p>
       </div>

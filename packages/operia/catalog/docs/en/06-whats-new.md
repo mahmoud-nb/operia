@@ -8,6 +8,11 @@ What changes from one version to the next. After an update, *Settings › Worksp
 
 ## 0.2.0
 
+**A licence for several clients or a team.**
+- For one person and a single business, Operia is still free, with all its agents. Simulation is still complete.
+- A licence key, installed in *Settings › Licence*, adds businesses, accounts and the Pro or Agency features: results read by connectors, budget per client, PDF reports, shared routines, team, client review and reports with your own branding. The *Licence and plans* guide lists them.
+- Without a licence, all your data stays available: only the agents of the extra businesses stop.
+
 **Following each client.**
 - *Budget per client*: a monthly limit for each business, a warning before it is reached, then the agents of that business stop. Missions in progress pause and resume without losing anything.
 - *Provider credit*: the balance of your DeepSeek or OpenRouter account, read directly; for the others, an estimate based on the amount you enter.

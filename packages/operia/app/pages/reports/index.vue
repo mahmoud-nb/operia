@@ -5,6 +5,7 @@ import { Download, FileText, LoaderCircle, Palette, Plus, Repeat, Trash2 } from 
 // enregistrés. Un clic crée le rapport du mois ; les textes se retouchent ensuite.
 const { api, currentId } = useApp()
 const { t } = useI18n()
+const { licensed } = useLicense()
 const { confirm } = useConfirm()
 const { making, download } = useReportPdf()
 const route = useRoute()
@@ -80,12 +81,13 @@ useLive(['report.'], load, 400)
         <span v-if="report.origin === 'routine'" class="badge">{{ t('reports.fromRoutine') }}</span>
         <StatusBadge v-if="report.simulated" :label="t('reports.simulated')" tone="violet" />
         <span class="flex items-center gap-1">
-          <button v-if="data.pdf" class="btn !py-1 text-xs" :disabled="Boolean(making)" @click="download(report.id)"><component :is="making === report.id ? LoaderCircle : Download" class="size-3.5" :class="making === report.id ? 'animate-spin' : ''" /> PDF</button>
+          <button v-if="data.pdf && licensed('pdf')" class="btn !py-1 text-xs" :disabled="Boolean(making)" @click="download(report.id)"><component :is="making === report.id ? LoaderCircle : Download" class="size-3.5" :class="making === report.id ? 'animate-spin' : ''" /> PDF</button>
           <button v-if="can('contributor')" class="btn btn-ghost btn-icon" :aria-label="t('reports.delete.label')" :title="t('reports.delete.label')" @click="remove(report)"><Trash2 class="size-4" /></button>
         </span>
       </div>
     </div>
 
+    <LicenseNotice v-if="data?.items.length" feature="pdf" class="mt-4" />
     <BrandEditor v-model:open="branding" />
 
     <Modal :open="Boolean(creating)" size="sm" :title="t('reports.new.title')" @close="creating = null">

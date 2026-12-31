@@ -1,4 +1,5 @@
 import { db } from './db'
+import { agentsBlock } from './block'
 import { budgetBlock, checkBudget, trackCost, untrackCost } from './budget'
 import { emit } from './bus'
 import { chat, nativeWebSearch, resolveModel, resolveRef, type Resolved, type Tier } from './gateway'
@@ -64,8 +65,8 @@ export interface RunResult {
   effects: Effect[]
   toolsCalled: string[]
   cost: number
-  /** Rien n'a été lancé : le budget du mois est atteint. */
-  overBudget?: boolean
+  /** Rien n'a été lancé : budget du mois atteint, ou business hors licence. */
+  blocked?: boolean
 }
 
 const RULES = `## Working rules
@@ -106,9 +107,9 @@ export async function runAgent(opts: RunOptions): Promise<RunResult> {
   if (!agent) fail('errors.agentNotFound', { slug: opts.agentSlug })
   if (!agent.enabled) fail('errors.agentDisabled', { name: agent.name })
 
-  // Budget du mois atteint : aucun appel, et aucune ligne d'échec dans le journal.
-  const block = await budgetBlock(business.id)
-  if (block) return { runId: '', status: 'failed', output: '', error: block, effects: [], toolsCalled: [], cost: 0, overBudget: true }
+  // Budget du mois atteint, ou business hors licence : aucun appel, et aucune ligne d'échec dans le journal.
+  const block = await agentsBlock(business.id)
+  if (block) return { runId: '', status: 'failed', output: '', error: block, effects: [], toolsCalled: [], cost: 0, blocked: true }
 
   const purpose = opts.purpose ?? 'agent.step'
   let resolved: Resolved = (opts.modelRef ? await resolveRef(opts.modelRef, 'escalation', t('gateway.reasonEscalation')) : null)

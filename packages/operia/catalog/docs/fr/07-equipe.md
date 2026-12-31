@@ -4,6 +4,8 @@ order: 7
 ---
 # Travailler en équipe
 
+*Demande une licence Agence : voir « Licence et offres ».*
+
 Seul, vous n'avez besoin d'aucun compte : Operia s'ouvre sans mot de passe sur votre ordinateur. Le mode équipe s'active quand d'autres personnes doivent utiliser le même Operia : des collègues, ou un client qui suit son business. Pour lui faire seulement relire un contenu, un lien suffit : voir *Faire relire par un client*.
 
 ## Activer le mode équipe

@@ -134,7 +134,7 @@ export default {
     mission_updated: 'Plan modifié',
     mission_waiting: 'Mission en attente de votre validation',
     mission_resumed: 'Mission reprise',
-    mission_paused: 'Mission en pause : budget atteint',
+    mission_paused: 'Mission en pause',
     budget_updated: 'Budget modifié',
     report_created: 'Rapport créé',
     report_deleted: 'Rapport supprimé',
@@ -200,6 +200,9 @@ export default {
     provider_updated: 'Fournisseur modifié',
     connector_updated: 'Connecteur modifié',
     settings_updated: 'Réglages modifiés',
+    license_installed: 'Licence installée',
+    license_removed: 'Licence retirée',
+    license_businesses: 'Business couverts modifiés',
   },
   departments: {
     orchestrator: { label: 'Direction', focus: 'Comprendre · Planifier · Déléguer · Contrôler · Apprendre' },

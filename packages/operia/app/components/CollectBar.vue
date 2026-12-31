@@ -5,6 +5,7 @@ import { Plug, RefreshCw, Zap } from 'lucide-vue-next'
 // activation, lecture à la demande. Affichée au-dessus des résultats à mesurer.
 const emit = defineEmits<{ collected: [] }>()
 const { api, currentId, toast } = useApp()
+const { licensed } = useLicense()
 const { t } = useI18n()
 
 const status = ref<any>(null)
@@ -41,7 +42,8 @@ useLive(['results.collected', 'connector.'], load, 800)
 </script>
 
 <template>
-  <div v-if="status" class="card mb-4 p-4">
+  <LicenseNotice v-if="!licensed('results')" feature="results" class="mb-4" />
+  <div v-else-if="status" class="card mb-4 p-4">
     <!-- Aucun connecteur capable de lire les résultats -->
     <div v-if="!status.sources.length" class="flex flex-wrap items-center gap-3">
       <Plug class="size-5 shrink-0 text-brand-500" />

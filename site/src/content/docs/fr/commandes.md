@@ -45,4 +45,5 @@ Affiche la commande, avec votre jeton, qui branche Claude Code ou un autre clien
 | Variable | Effet |
 |---|---|
 | `OPERIA_DATABASE_URL` | Impose la base de données et prime sur le réglage de l'espace de travail. |
+| `OPERIA_LICENSE` | Contenu de votre licence ; passe avant celle installée dans *Réglages › Licence*. Voir [Licence et offres](../licence/). |
 | `OPERIA_UPDATE_CHECK=0` | Désactive la vérification quotidienne des mises à jour. |

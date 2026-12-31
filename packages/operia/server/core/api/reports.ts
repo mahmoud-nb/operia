@@ -2,8 +2,9 @@ import { setResponseHeaders } from 'h3'
 import { db } from '../db'
 import { emit } from '../bus'
 import { fail, uiLocale } from '../i18n'
+import { requireFeature } from '../license'
 import { htmlToPdf, pdfBrowser } from '../pdf'
-import { reportBrand, saveReportBrand } from '../report-brand'
+import { savedBrand, saveReportBrand } from '../report-brand'
 import { brandPreview, createReport, listReports, refreshReport, reportHtml, reportView, updateReport } from '../reports'
 import { h, type Router } from './helpers'
 
@@ -25,7 +26,7 @@ export function registerReports(r: Router): void {
   }))
 
   // Marque : la même pour tous les business.
-  r.get('/report-brand', h(() => reportBrand()))
+  r.get('/report-brand', h(() => savedBrand()))
 
   r.put('/report-brand', h(async ({ body }) => {
     const brand = await saveReportBrand(body)
@@ -48,6 +49,7 @@ export function registerReports(r: Router): void {
   }))
 
   r.get('/reports/:id/pdf', h(async ({ event, param }) => {
+    await requireFeature('pdf')
     const { html, title } = await reportHtml(param('id'))
     const pdf = await htmlToPdf(html).catch((error) => {
       console.error('[pdf]', error)

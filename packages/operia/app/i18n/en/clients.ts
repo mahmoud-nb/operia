@@ -15,7 +15,7 @@ export default {
     simulation: 'In simulation mode nothing is billed: spending stays at zero. The budget will apply once a real AI model is connected.',
     unpriced: 'No price is set for {models}: this spending counts as 0 and the budget cannot protect you.',
     addPrices: 'Add the prices',
-    paused: 'One mission paused by the budget | {n} missions paused by the budget',
+    paused: 'One mission on hold | {n} missions on hold',
     raiseFirst: 'Raise the budget first',
     all: 'All your businesses this month',
     total: '{spent} in total',

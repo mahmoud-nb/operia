@@ -19,6 +19,8 @@ export interface Person {
   businesses: string[] | null
   owner: boolean
   locale: string
+  /** Compte au-delà de ce que couvre la licence : son rôle est ramené à la lecture seule. */
+  limited?: boolean
 }
 
 export const SOLO: Person = { id: '', name: '', role: 'admin', businesses: null, owner: true, locale: '' }

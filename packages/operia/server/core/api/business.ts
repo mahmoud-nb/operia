@@ -10,6 +10,7 @@ import { emit } from '../bus'
 import { addSource, answerQuestion, extractKnowledge, importClaude, scanSource } from '../discovery'
 import { hasRealProvider } from '../gateway'
 import { MEASURE_KEYS, PERIODS, deleteValue, linkGoal, linkIndicator, recordValue, scoreboard, weeklyTrends } from '../indicators'
+import { licenseSummary } from '../license'
 import { completeness } from '../memory'
 import { activate, configureAgents, createBusiness, proposeActivation, setStatus, suggestedAgents, suggestTemplate, type IdentityInput } from '../onboarding'
 import { BRAND, businessDir, homeDir } from '../paths'
@@ -29,6 +30,7 @@ export function registerBusiness(r: Router): void {
     me: me(currentPerson()),
     team: { active: teamActive(), people: people() },
     simulation: !(await hasRealProvider()),
+    license: await licenseSummary(),
     locale: uiLocale(),
     // Première utilisation : la langue n'a encore jamais été choisie.
     localeChosen: Boolean(await getSetting('ui.locale', '')),

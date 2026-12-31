@@ -1,7 +1,7 @@
 // Lance les scénarios de bout en bout contre le serveur construit (pnpm build), dans un
 // workspace temporaire, en mode simulation. Utilisé par l'intégration continue et en local.
 //
-//   node tests/run.mjs                         access, team, two-factor, reviews, e2e, extras, feedback, simulation, adapters, updates sur SQLite
+//   node tests/run.mjs                         toutes les suites sauf « database », sur SQLite
 //   node tests/run.mjs e2e extras              suites choisies
 //   node tests/run.mjs --db postgresql://…     même chose sur PostgreSQL ou MySQL / MariaDB (base vide)
 //   node tests/run.mjs e2e database --target mysql://…
@@ -10,14 +10,17 @@
 // Les faux services suivent le port : des lancements espacés de 10 (--port 4840, 4850…) peuvent
 // tourner en même temps, chacun avec son workspace.
 // OPERIA_OUTPUT_DIR désigne un build ailleurs que dans .output.
+// Le faux fournisseur d'IA compte comme un vrai modèle : les suites tournent avec une licence de
+// test, signée par une clé créée à chaque lancement (voir license-key.mjs et license-hook.mjs).
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { licenseToken, testKey } from './license-key.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SUITES = ['access', 'team', 'two-factor', 'reviews', 'e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'migration', 'database']
+const SUITES = ['access', 'team', 'two-factor', 'reviews', 'e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'license', 'migration', 'database']
 
 const args = { suites: [], port: 4830, keep: false, db: '', target: '' }
 for (let i = 2; i < process.argv.length; i++) {
@@ -36,7 +39,7 @@ const shift = args.port - 4830
 const FAKE_REGISTRY_PORT = 4796 + shift
 const FAKE_MCP_PORT = 4797 + shift
 const FAKE_LLM_PORT = 4799 + shift
-if (!args.suites.length) args.suites = ['access', 'team', 'two-factor', 'reviews', 'e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'migration']
+if (!args.suites.length) args.suites = ['access', 'team', 'two-factor', 'reviews', 'e2e', 'extras', 'feedback', 'simulation', 'adapters', 'updates', 'clients', 'routines', 'license', 'migration']
 if (args.suites.includes('database') && (!args.target || args.db)) {
   console.error('La suite « database » demande --target <adresse d’une base vide> et un serveur sur SQLite (sans --db).')
   process.exit(2)
@@ -53,6 +56,9 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'operia-tests-'))
 const home = path.join(temp, 'workspace')
 const updatesWorkspace = path.join(temp, 'updates-workspace')
 const base = `http://127.0.0.1:${args.port}/api`
+const key = testKey()
+fs.mkdirSync(path.join(home, 'data'), { recursive: true })
+fs.writeFileSync(path.join(home, 'data', 'license.json'), JSON.stringify({ tokens: [licenseToken(key.secret)], businesses: [] }))
 const masked = url => url.replace(/:[^:@/]*@/, ':••••@')
 
 // Environnement du serveur : rien du poste de développement (clés de fournisseurs, base,
@@ -61,6 +67,7 @@ const clean = Object.fromEntries(Object.entries(process.env).filter(([key]) => !
 const serverEnv = {
   ...clean,
   OPERIA_HOME: home,
+  OPERIA_TEST_PUBLIC_KEY: key.publicKey,
   NITRO_HOST: '127.0.0.1',
   NITRO_PORT: String(args.port),
   HOST: '127.0.0.1',
@@ -79,9 +86,9 @@ const serverEnv = {
 }
 
 const children = []
-function start(name, script, env, logFile) {
+function start(name, script, env, logFile, options = []) {
   const log = fs.openSync(logFile, 'w')
-  const child = spawn(process.execPath, [script], { cwd: root, env, stdio: ['ignore', log, log] })
+  const child = spawn(process.execPath, [...options, script], { cwd: root, env, stdio: ['ignore', log, log] })
   child.name = name
   child.logFile = logFile
   children.push(child)
@@ -129,6 +136,7 @@ function runSuite(suite) {
     FAKE_MCP_PORT: String(FAKE_MCP_PORT),
     ...(suite === 'adapters' ? { FAKE_PRICES: '1' } : {}),
     ...(suite === 'updates' ? { WORKSPACE: updatesWorkspace, FAKE_REGISTRY_PORT: String(FAKE_REGISTRY_PORT) } : {}),
+    ...(suite === 'license' ? { LICENSE_TEST_SECRET: key.secret, SERVER_ENTRY: entry, SERVER_PORT: String(args.port + 5) } : {}),
     ...(suite === 'database' ? { TARGET_URL: args.target } : {}),
   }
   return new Promise((resolve) => {
@@ -146,7 +154,7 @@ try {
   console.log(`  workspace temporaire : ${temp}\n`)
 
   start('fake-llm', path.join('tests', 'fake-llm.mjs'), { ...clean, FAKE_LLM_PORT: String(FAKE_LLM_PORT) }, path.join(temp, 'fake-llm.log'))
-  const server = start('serveur', entry, serverEnv, path.join(temp, 'server.log'))
+  const server = start('serveur', entry, serverEnv, path.join(temp, 'server.log'), ['--import', pathToFileURL(path.join(root, 'tests', 'license-hook.mjs')).href])
   if (!(await waitReady(server))) throw new Error('le serveur ne répond pas')
 
   for (const suite of args.suites) {

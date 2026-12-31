@@ -6,6 +6,7 @@ import { ArrowLeft, Copy, ExternalLink, Link2, Mail, Plus, Send, Trash2 } from '
 const emit = defineEmits<{ changed: [] }>()
 const { api, currentId, toast } = useApp()
 const { confirm } = useConfirm()
+const { licensed } = useLicense()
 const { t } = useI18n()
 
 interface Item { approvalId: string, title: string, status: string, answer: Review['answer'], changed: boolean }
@@ -25,7 +26,7 @@ const choices = computed(() => {
   return contents.value.filter(item => !present.has(item.id))
 })
 const chosen = computed(() => choices.value.filter(item => form.value.approvals.includes(item.id)).map(item => item.id))
-const canSend = computed(() => chosen.value.length > 0 && (form.value.target || form.value.recipient.trim()))
+const canSend = computed(() => licensed('reviews') && chosen.value.length > 0 && (form.value.target || form.value.recipient.trim()))
 const url = computed(() => (invite.value ? `${invite.value.address || window.location.origin}/review#${invite.value.code}` : ''))
 const text = computed(() => invite.value?.text.replace('{url}', url.value) ?? '')
 const title = computed(() => (view.value === 'link' ? t('approvals.review.linkTitle', { name: invite.value?.recipient ?? '' }) : t(view.value === 'send' ? 'approvals.review.send' : 'approvals.review.title')))
@@ -143,6 +144,7 @@ useLive(['review.', 'approval.'], () => { if (view.value === 'list') load() })
 
     <!-- Contenus à envoyer, et à qui -->
     <form v-else-if="view === 'send'" id="review-form" class="space-y-4" @submit.prevent="send">
+      <LicenseNotice feature="reviews" />
       <p class="muted text-sm">{{ t('approvals.review.intro') }}</p>
       <div v-if="active.length">
         <label class="label" for="review-target">{{ t('approvals.review.target') }}</label>

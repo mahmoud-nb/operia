@@ -1,10 +1,11 @@
 import { z } from 'zod'
-import { budgetBlock } from './budget'
+import { agentsBlock } from './block'
 import { db, getSetting, setSetting } from './db'
 import { emit, onEvent } from './bus'
 import { hasRealProvider } from './gateway'
 import { tl } from './i18n'
 import { recordValue, scoreboard, type Indicator } from './indicators'
+import { hasFeature, requireFeature } from './license'
 import { connectorTools, type ConnectorTool } from './mcp/client'
 import { recordOutcome } from './outcomes'
 import { runAgent } from './runtime'
@@ -222,13 +223,14 @@ export async function collectResults(businessId: string, opts: { force?: boolean
   const sources = await collectSources()
   const names = sources.map(s => s.name)
   if (!sources.length) return { status: 'no-source', recorded: 0, missed: 0, sources: [] }
+  await requireFeature('results')
   if (running.has(businessId)) return { status: 'busy', recorded: 0, missed: 0, sources: names }
   running.add(businessId)
   try {
     const { items, outcomes, indicators } = await itemsToCollect(businessId, Boolean(opts.force))
     if (!items.length) return { status: 'nothing', recorded: 0, missed: 0, sources: names }
-    // Budget atteint : ce n'est pas une tentative, la lecture se fera plus tard.
-    const block = await budgetBlock(businessId)
+    // Agents à l'arrêt : ce n'est pas une tentative, la lecture se fera plus tard.
+    const block = await agentsBlock(businessId)
     if (block) return { status: 'failed', recorded: 0, missed: items.length, sources: names, error: block }
 
     const business = await db().business.findUniqueOrThrow({ where: { id: businessId }, select: { language: true } })
@@ -288,10 +290,11 @@ export async function collectResults(businessId: string, opts: { force?: boolean
 
 /** État affiché dans Validations › Résultats et sur les indicateurs. */
 export async function collectStatus(businessId: string) {
-  const [settings, sources, auto, last, exhausted, waiting] = await Promise.all([
+  const [settings, sources, auto, licensed, last, exhausted, waiting] = await Promise.all([
     collectSettings(),
     collectSources(),
     autoAllowed(),
+    hasFeature('results'),
     db().eventLog.findFirst({ where: { businessId, type: 'results.collected' }, orderBy: { createdAt: 'desc' } }),
     db().outcome.count({ where: { businessId, status: 'pending', collectAttempts: { gte: MAX_ATTEMPTS } } }),
     db().outcome.count({ where: { businessId, status: 'pending', dueAt: { lte: new Date() } } }),
@@ -299,7 +302,7 @@ export async function collectStatus(businessId: string) {
   return {
     enabled: settings.enabled,
     /** Lecture automatique effective : activée, avec un vrai modèle et au moins un connecteur. */
-    auto: settings.enabled && auto && sources.length > 0,
+    auto: settings.enabled && auto && licensed && sources.length > 0,
     simulation: !auto,
     sources,
     last: last ? { at: last.createdAt, ...(last.payload as Record<string, any>) } : null,
@@ -319,7 +322,7 @@ export function scheduleCollect(businessId: string, delay = 30_000): void {
     if (maintenance()) return scheduleCollect(businessId, 60_000)
     try {
       const settings = await collectSettings()
-      if (!settings.enabled || !(await autoAllowed()) || (await budgetBlock(businessId))) return
+      if (!settings.enabled || !(await autoAllowed()) || !(await hasFeature('results')) || (await agentsBlock(businessId))) return
       await collectResults(businessId, { trigger: 'auto' })
     }
     catch (error) {

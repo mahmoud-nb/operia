@@ -8,14 +8,15 @@ const props = defineProps<{ mission: any, agents?: { slug: string, name: string 
 const emit = defineEmits<{ changed: [] }>()
 const { api, toast } = useApp()
 const { t } = useI18n()
+const { uncovered } = useLicense()
 
 const busy = ref(false)
 const note = ref('')
 const open = ref<Record<string, boolean>>({})
 const agentName = (slug: string) => props.agents?.find(a => a.slug === slug)?.name ?? slug
 const editable = computed(() => props.mission.status === 'proposed')
-/** En pause sans étape à valider : le budget du mois est atteint. */
-const overBudget = computed(() => props.mission.status === 'waiting' && !props.mission.tasks?.some((task: any) => task.status === 'waiting'))
+/** En pause sans étape à valider : le budget du mois est atteint, ou la licence ne couvre pas ce business. */
+const onHold = computed(() => props.mission.status === 'waiting' && !props.mission.tasks?.some((task: any) => task.status === 'waiting'))
 
 /** Point de validation d'une étape (le plus récent) : état et consigne donnée. */
 const checkpoints = computed<any[]>(() => props.mission.checkpoints ?? (props.mission.approvals ?? []).filter((a: any) => a.type === 'checkpoint'))
@@ -83,14 +84,15 @@ function bulletClass(status: string): string {
       <button v-else-if="['running', 'approved'].includes(mission.status)" v-show="can('contributor')" class="btn shrink-0" :disabled="busy" @click="act('cancel')">{{ t('components.mission.interrupt') }}</button>
     </div>
 
-    <div v-if="overBudget" class="row-sep flex flex-wrap items-center gap-3 px-4 py-3" style="background: color-mix(in srgb, #f59e0b 6%, var(--surface))">
+    <div v-if="onHold" class="row-sep flex flex-wrap items-center gap-3 px-4 py-3" style="background: color-mix(in srgb, #f59e0b 6%, var(--surface))">
       <Wallet class="size-5 shrink-0 text-amber-600" />
       <div class="min-w-48 flex-1">
-        <p class="text-sm font-medium">{{ t('components.mission.budgetTitle') }}</p>
-        <p class="muted text-xs">{{ t('components.mission.budgetHint') }}</p>
+        <p class="text-sm font-medium">{{ t(uncovered ? 'license.missionTitle' : 'components.mission.budgetTitle') }}</p>
+        <p class="muted text-xs">{{ t(uncovered ? 'license.missionHint' : 'components.mission.budgetHint') }}</p>
       </div>
       <button v-if="can('contributor')" class="btn" :disabled="busy" @click="act('cancel')">{{ t('components.mission.stop') }}</button>
-      <NuxtLink to="/journal?tab=costs" class="btn">{{ t('components.mission.budgetOpen') }}</NuxtLink>
+      <NuxtLink v-if="!uncovered" to="/journal?tab=costs" class="btn">{{ t('components.mission.budgetOpen') }}</NuxtLink>
+      <NuxtLink v-else-if="can('admin')" to="/settings?tab=license" class="btn">{{ t('license.open') }}</NuxtLink>
       <button v-if="can('contributor')" class="btn btn-primary" :disabled="busy" @click="act('approve')"><Play class="size-4 rtl:rotate-180" /> {{ t('components.mission.resume') }}</button>
     </div>
 

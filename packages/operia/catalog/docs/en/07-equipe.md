@@ -4,6 +4,8 @@ order: 7
 ---
 # Working as a team
 
+*Requires an Agency licence: see “Licence and plans”.*
+
 On your own, you do not need any account: Operia opens without a password on your computer. Turn team mode on when other people need to use the same Operia: colleagues, or a client who follows their business. If a client only needs to review content, a link is enough: see *Having a client review content*.
 
 ## Turning team mode on

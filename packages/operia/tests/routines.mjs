@@ -44,7 +44,7 @@ const settled = (id, ...states) => until(`passage ${states.join(' ou ')}`, async
 const states = run => run.steps.map(s => s.state).join()
 
 // ── Rythme ──
-const { occurrences } = await createJiti(import.meta.url).import(new URL('../server/core/routines.ts', import.meta.url).href)
+const { occurrences } = await createJiti(import.meta.url).import(new URL('../server/core/rhythm.ts', import.meta.url).href)
 const local = date => date.toLocaleString('sv').slice(0, 16)
 for (const [every, day, hour, now, last, next] of [
   ['day', 1, 8, [2026, 0, 5, 7, 59], '2026-01-04 08:00', '2026-01-05 08:00'],

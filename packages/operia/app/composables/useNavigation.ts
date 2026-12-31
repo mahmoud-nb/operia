@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Bot, Brain, Coins, FileChartColumn, FileText, HelpCircle, KeyRound, Languages, LayoutDashboard, Lightbulb, ListChecks, MessageSquare, Network, Palette, Plug, ScrollText, Settings, ShieldCheck, Target, TrendingUp, Trophy, Users, Workflow, Zap } from 'lucide-vue-next'
+import { Activity, BadgeCheck, BookOpen, Bot, Brain, Coins, FileChartColumn, FileText, HelpCircle, KeyRound, Languages, LayoutDashboard, Lightbulb, ListChecks, MessageSquare, Network, Palette, Plug, ScrollText, Settings, ShieldCheck, Target, TrendingUp, Trophy, Users, Workflow, Zap } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import { can, type Role } from './usePerson'
 
@@ -56,6 +56,7 @@ export const SHORTCUTS: NavItem[] = [
   { id: 'models', to: '/settings?tab=models', icon: KeyRound, role: 'admin' },
   { id: 'reportBrand', to: '/reports?brand=1', icon: Palette, role: 'admin' },
   { id: 'team', to: '/settings?tab=team', icon: Users, role: 'admin' },
+  { id: 'license', to: '/settings?tab=license', icon: BadgeCheck, role: 'admin' },
   { id: 'language', to: '/settings?tab=preferences', icon: Languages },
 ]
 

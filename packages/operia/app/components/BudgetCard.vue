@@ -4,6 +4,7 @@ import { Pencil, Play, Plus, TriangleAlert, Wallet } from 'lucide-vue-next'
 // Budget du mois : dépense, plafond, prévision, missions en pause ; puis la vue de tous
 // les business (utile dès qu'on en suit plusieurs, un par client).
 const { api, currentId, select, toast } = useApp()
+const { licensed, uncovered } = useLicense()
 const { t } = useI18n()
 
 const budget = ref<any>(null)
@@ -68,7 +69,7 @@ useLive(['run.finished', 'budget.', 'mission.'], load, 1000)
           <h2 class="flex flex-wrap items-center gap-2 text-sm font-semibold"><Wallet class="size-4 text-brand-500" /> {{ t('budget.title') }} <StatusBadge :label="headline" :tone="tone.badge" /></h2>
           <p class="mt-2 text-2xl font-semibold" :class="tone.text">{{ formatCost(budget.spent) }} <span v-if="budget.limit !== null" class="muted text-base font-normal">{{ t('dashboard.budgetOf', { limit: formatCost(budget.limit) }) }}</span></p>
         </div>
-        <button v-if="can('manager')" class="btn" :class="budget.limit === null ? 'btn-primary' : ''" @click="edit"><component :is="budget.limit === null ? Plus : Pencil" class="size-4" /> {{ t(budget.limit === null ? 'budget.set' : 'budget.edit') }}</button>
+        <button v-if="can('manager') && (budget.limit !== null || licensed('budget'))" class="btn" :class="budget.limit === null ? 'btn-primary' : ''" @click="edit"><component :is="budget.limit === null ? Plus : Pencil" class="size-4" /> {{ t(budget.limit === null ? 'budget.set' : 'budget.edit') }}</button>
       </div>
 
       <template v-if="budget.limit !== null">
@@ -81,6 +82,7 @@ useLive(['run.finished', 'budget.', 'mission.'], load, 1000)
         </p>
       </template>
       <p v-else class="muted mt-1 max-w-2xl text-sm">{{ t('budget.none') }}</p>
+      <LicenseNotice feature="budget" class="mt-3" />
 
       <p v-if="budget.simulation" class="muted mt-2 text-xs">{{ t('budget.simulation') }}</p>
       <p v-else-if="budget.forecast && budget.state !== 'reached'" class="mt-2 text-xs" :class="budget.limit !== null && budget.forecast > budget.limit ? 'text-amber-600 dark:text-amber-400' : 'muted'">{{ t(budget.limit !== null && budget.forecast > budget.limit ? 'budget.forecastOver' : 'budget.forecast', { amount: formatCost(budget.forecast) }) }}</p>
@@ -94,7 +96,7 @@ useLive(['run.finished', 'budget.', 'mission.'], load, 1000)
         <p class="text-xs font-medium">{{ t('budget.paused', { n: budget.paused.length }, budget.paused.length) }}</p>
         <div v-for="mission in budget.paused" :key="mission.id" class="mt-2 flex flex-wrap items-center gap-2 rounded-lg p-2.5 text-sm" style="background: var(--surface-2)">
           <NuxtLink :to="mission.conversationId ? `/chat?c=${mission.conversationId}` : '/activity'" class="min-w-0 flex-1 truncate hover:underline"><bdi>{{ mission.title }}</bdi></NuxtLink>
-          <button v-if="can('contributor')" class="btn !py-1 text-xs" :disabled="busy || budget.blocked" :title="budget.blocked ? t('budget.raiseFirst') : ''" @click="resume(mission)"><Play class="size-3.5 rtl:rotate-180" /> {{ t('components.mission.resume') }}</button>
+          <button v-if="can('contributor')" class="btn !py-1 text-xs" :disabled="busy || budget.blocked || uncovered" :title="budget.blocked ? t('budget.raiseFirst') : ''" @click="resume(mission)"><Play class="size-3.5 rtl:rotate-180" /> {{ t('components.mission.resume') }}</button>
         </div>
       </div>
     </section>

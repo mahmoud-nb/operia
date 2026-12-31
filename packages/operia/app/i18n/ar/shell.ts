@@ -72,6 +72,7 @@ export default {
       models: { label: 'نماذج الذكاء الاصطناعي والمفاتيح', keywords: 'claude openai chatgpt gemini mistral ollama deepseek مزود مفتاح' },
       reportBrand: { label: 'شعار التقارير ولونها', keywords: 'علامة وكالة هوية بصرية تخصيص صورة ترويسة لوغو' },
       team: { label: 'الفريق والصلاحيات', keywords: 'عضو مستخدم حساب دور صلاحية دعوة زميل كلمة المرور مشاركة' },
+      license: { label: 'الترخيص والعروض', keywords: 'عرض تفعيل اشتراك شراء تجديد تجربة حد' },
       language: { label: 'لغة الواجهة', keywords: 'فرنسية إنجليزية عربية ترجمة' },
     },
     noBusiness: 'لا يوجد نشاط',

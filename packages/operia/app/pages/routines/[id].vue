@@ -5,6 +5,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Pause, Play, Save, Trash2 }
 // tourne, puis ses passages. Une nouvelle routine part d'une page blanche ou d'un modèle.
 const { api, currentId, business, state, toast } = useApp()
 const { t } = useI18n()
+const { licensed } = useLicense()
 const { confirm } = useConfirm()
 const { weekdays, time, rhythm } = useRoutines()
 const { confirmEnable } = useRoutineSwitch()
@@ -229,8 +230,9 @@ useLive(['routine.', 'approval.', 'mission.', 'task.'], follow, 600)
             <fieldset>
               <legend class="label">{{ t('routines.fields.scope') }}</legend>
               <label class="flex min-h-8 items-center gap-2 text-sm"><input v-model="draft.scope" type="radio" value="business"> <span class="truncate">{{ t('routines.scope.business', { name: (!isNew && routine.scope === 'business' ? routine.businesses[0]?.name : business?.name) ?? '' }) }}</span></label>
-              <label class="flex min-h-8 items-center gap-2 text-sm"><input v-model="draft.scope" type="radio" value="all"> {{ t('routines.scope.all') }}</label>
-              <label class="flex min-h-8 items-center gap-2 text-sm"><input v-model="draft.scope" type="radio" value="selection"> {{ t('routines.scope.selection') }}</label>
+              <label class="flex min-h-8 items-center gap-2 text-sm"><input v-model="draft.scope" type="radio" value="all" :disabled="!licensed('shared-routines')"> {{ t('routines.scope.all') }}</label>
+              <label class="flex min-h-8 items-center gap-2 text-sm"><input v-model="draft.scope" type="radio" value="selection" :disabled="!licensed('shared-routines')"> {{ t('routines.scope.selection') }}</label>
+              <LicenseNotice v-if="draft.scope !== 'business' || (state?.businesses.length ?? 0) > 1" feature="shared-routines" class="mt-2" />
               <div v-if="draft.scope === 'selection'" class="mt-1 max-h-52 overflow-y-auto ps-6">
                 <label v-for="item in state?.businesses" :key="item.id" class="flex min-h-8 items-center gap-2 text-sm"><input v-model="draft.targets" type="checkbox" :value="item.id"> <span class="truncate" dir="auto">{{ item.name }}</span></label>
               </div>

@@ -101,7 +101,7 @@ export default {
   settings: {
     subtitle: 'Choose the interface language, enable your model providers, manage API keys and decide which model serves each agent tier.',
     memberSubtitle: 'Choose the interface language and manage your account.',
-    tabs: { preferences: 'Preferences', models: 'Models & API keys', compare: 'Model comparison', business: 'Business', account: 'My account', team: 'Team', workspace: 'Workspace' },
+    tabs: { preferences: 'Preferences', models: 'Models & API keys', compare: 'Model comparison', business: 'Business', account: 'My account', team: 'Team', license: 'Licence', workspace: 'Workspace' },
     language: {
       title: 'Interface language',
       hint: 'The language of menus, screens and messages from the application.',
@@ -201,6 +201,7 @@ export default {
       folder: 'Workspace folder:',
       db: 'default SQLite database (businesses, agents, tasks, log).',
       dbConfig: 'address of the PostgreSQL or MySQL / MariaDB database if you use one, encrypted with the workspace key.',
+      license: 'your licence, if you have one, and the businesses it covers.',
       memory: 'the business memory, in Markdown: readable, editable, versionable with git.',
       outputs: 'the deliverables produced by the agents.',
       secret: 'encryption key of the API keys. Back it up with the database, never share it.',

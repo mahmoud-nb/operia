@@ -134,7 +134,7 @@ export default {
     mission_updated: 'عُدّلت الخطة',
     mission_waiting: 'مهمة بانتظار موافقتك',
     mission_resumed: 'استؤنفت المهمة',
-    mission_paused: 'مهمة متوقفة مؤقتًا: تم بلوغ الميزانية',
+    mission_paused: 'المهمة متوقفة مؤقتًا',
     budget_updated: 'تعديل الميزانية',
     report_created: 'تم إنشاء تقرير',
     report_deleted: 'تم حذف تقرير',
@@ -200,6 +200,9 @@ export default {
     provider_updated: 'عُدّل مزوّد',
     connector_updated: 'عُدّل موصّل',
     settings_updated: 'عُدّلت الإعدادات',
+    license_installed: 'تم تثبيت الترخيص',
+    license_removed: 'أُزيل الترخيص',
+    license_businesses: 'تم تغيير الأنشطة المشمولة',
   },
   departments: {
     orchestrator: { label: 'الإدارة', focus: 'الفهم · التخطيط · التفويض · المراقبة · التعلّم' },

@@ -72,6 +72,7 @@ export default {
       models: { label: "Modèles d'IA et clés", keywords: 'claude openai chatgpt gemini mistral ollama deepseek fournisseur api clé' },
       reportBrand: { label: 'Logo et couleur des rapports', keywords: 'marque agence charte graphique personnaliser identité visuelle image en-tête' },
       team: { label: 'Équipe et accès', keywords: 'membre utilisateur compte rôle droit permission inviter invitation collègue mot de passe partager' },
+      license: { label: 'Licence et offres', keywords: 'offre clé pro agence essai abonnement achat acheter renouveler renouvellement activer limite' },
       language: { label: "Langue de l'interface", keywords: 'français anglais arabe traduction' },
     },
     noBusiness: 'Aucun business',

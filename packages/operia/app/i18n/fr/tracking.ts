@@ -102,7 +102,7 @@ export default {
   settings: {
     subtitle: "Choisissez la langue de l'interface, activez vos fournisseurs de modèles, gérez les clés API et décidez quel modèle sert chaque niveau d'agent.",
     memberSubtitle: 'Choisissez la langue de l’interface et gérez votre compte.',
-    tabs: { preferences: 'Préférences', models: 'Modèles & clés API', compare: 'Comparatif des modèles', business: 'Business', account: 'Mon compte', team: 'Équipe', workspace: 'Espace de travail' },
+    tabs: { preferences: 'Préférences', models: 'Modèles & clés API', compare: 'Comparatif des modèles', business: 'Business', account: 'Mon compte', team: 'Équipe', license: 'Licence', workspace: 'Espace de travail' },
     language: {
       title: "Langue de l'interface",
       hint: "La langue des menus, des écrans et des messages de l'application.",
@@ -202,6 +202,7 @@ export default {
       folder: 'Dossier du workspace :',
       db: 'base SQLite par défaut (business, agents, tâches, journal).',
       dbConfig: 'adresse de la base PostgreSQL ou MySQL / MariaDB si vous en utilisez une, chiffrée avec la clé du workspace.',
+      license: 'votre licence, si vous en avez une, et les business qu’elle couvre.',
       memory: 'la mémoire métier, en Markdown : lisible, modifiable, versionnable avec git.',
       outputs: 'les livrables produits par les agents.',
       secret: 'clé de chiffrement des clés API. À sauvegarder avec la base, à ne jamais partager.',

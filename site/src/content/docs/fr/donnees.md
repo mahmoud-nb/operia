@@ -13,6 +13,7 @@ Tout est rangé dans votre espace de travail, sur votre machine. Vous pouvez le 
 | `data/database.json` | Adresse de votre base PostgreSQL, MySQL ou MariaDB, chiffrée. |
 | `data/.secret` | Clé qui chiffre vos clés API et la double authentification. |
 | `data/access.json` | Empreintes des navigateurs reconnus. |
+| `data/license.json` | Votre licence, si vous en avez une, et les business qu'elle couvre. |
 | `data/backups/` | Copies de la base SQLite faites avant une mise à jour de sa structure (les cinq dernières). |
 | `businesses/<code>/memory/*.md` | La mémoire de l'entreprise, en Markdown. |
 | `businesses/<code>/outputs/` | Les livrables des agents. |

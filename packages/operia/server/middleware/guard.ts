@@ -3,6 +3,7 @@ import { isLocalHost, mcpPerson, openCommand, personOf } from '../core/access'
 import { boot } from '../core/boot'
 import { DatabaseError } from '../core/database'
 import { t } from '../core/i18n'
+import { hasSeat } from '../core/license'
 import { atLeast, type Person } from '../core/person'
 import { isReviewHost } from '../core/review-address'
 import { isTeamHost, teamActive } from '../core/team'
@@ -103,4 +104,7 @@ export default defineEventHandler(async (event) => {
       data: { database: true, code: error.code, ...(person && atLeast(person, 'admin') ? { detail: error.detail } : {}) },
     })
   })
+
+  // Plus de comptes que n'en couvre la licence : les derniers arrivés gardent la lecture.
+  if (person && !person.owner && !(await hasSeat(person.id))) event.context.person = { ...person, role: 'viewer', limited: true } satisfies Person
 })

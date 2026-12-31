@@ -6,6 +6,7 @@ import { emit } from './bus'
 import { authorOf } from './person'
 import { LOCALES, fail, t, tl } from './i18n'
 import { MEASURE_KEYS, suggestLink, type MeasureKey } from './indicators'
+import { requireBusinessSlot } from './license'
 import { initMemory, saveEntity } from './memory'
 import { runAgent } from './runtime'
 import { seeksBusinesses, sellsToBusinesses } from './simulation/profile'
@@ -74,6 +75,7 @@ export async function installHooks(businessId: string): Promise<void> {
 export async function createBusiness(input: IdentityInput) {
   const name = input.name?.trim()
   if (!name) fail('onboarding.nameRequired')
+  await requireBusinessSlot()
   const language = input.language?.trim() || 'en'
   const { templates } = await catalog(language)
 

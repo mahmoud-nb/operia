@@ -17,7 +17,7 @@ export default {
     simulation: 'En simulation, rien n’est facturé : la dépense reste à zéro. Le budget s’appliquera dès qu’un vrai modèle d’IA sera connecté.',
     unpriced: 'Aucun tarif n’est renseigné pour {models} : ces dépenses comptent pour 0 et le budget ne peut pas vous protéger.',
     addPrices: 'Renseigner les tarifs',
-    paused: 'Une mission mise en pause par le budget | {n} missions mises en pause par le budget',
+    paused: 'Une mission en pause | {n} missions en pause',
     raiseFirst: 'Augmentez d’abord le budget',
     all: 'Tous vos business ce mois-ci',
     total: '{spent} au total',

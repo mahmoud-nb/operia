@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Download, LoaderCircle, Palette, Printer, RefreshCw }
 // droite. Chaque modification est enregistrée et l'aperçu se met à jour.
 const { api, toast } = useApp()
 const { t } = useI18n()
+const { licensed } = useLicense()
 const route = useRoute()
 const { making, download } = useReportPdf()
 
@@ -93,9 +94,10 @@ onBeforeUnmount(() => { void flush() })
     <template v-else>
       <PageHeader :title="report.title" :subtitle="t('reports.measured', { date: formatDate(report.measuredAt) })">
         <button v-if="can('contributor')" class="btn" :disabled="refreshing" @click="refresh"><RefreshCw class="size-4" :class="refreshing ? 'animate-spin' : ''" /> {{ t('reports.refresh') }}</button>
-        <button class="btn" :class="report.pdf ? '' : 'btn-primary'" @click="print"><Printer class="size-4" /> {{ t('reports.print') }}</button>
-        <button v-if="report.pdf" class="btn btn-primary" :disabled="Boolean(making)" @click="pdf"><component :is="making ? LoaderCircle : Download" class="size-4" :class="making ? 'animate-spin' : ''" /> {{ making ? t('reports.making') : t('reports.download') }}</button>
+        <button class="btn" :class="report.pdf && licensed('pdf') ? '' : 'btn-primary'" @click="print"><Printer class="size-4" /> {{ t('reports.print') }}</button>
+        <button v-if="report.pdf && licensed('pdf')" class="btn btn-primary" :disabled="Boolean(making)" @click="pdf"><component :is="making ? LoaderCircle : Download" class="size-4" :class="making ? 'animate-spin' : ''" /> {{ making ? t('reports.making') : t('reports.download') }}</button>
       </PageHeader>
+      <LicenseNotice feature="pdf" class="mb-5" />
 
       <div class="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <div class="space-y-5 lg:sticky lg:top-20">

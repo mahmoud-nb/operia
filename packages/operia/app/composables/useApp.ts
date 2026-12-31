@@ -1,5 +1,6 @@
 // État global de l'interface : business courant, appels API, langue, événements en direct.
 import { applyLocale, currentLocale, isLocale, tr, type LocaleCode } from '~/i18n'
+import type { LicenseSummary } from './useLicense'
 import { setPerson, type Me } from './usePerson'
 
 export interface BusinessRef {
@@ -22,6 +23,8 @@ interface AppState {
   /** La personne connectée ; en solo, elle peut tout et n'a pas de nom. */
   me: Me
   team: { active: boolean, people: { id: string, name: string, owner: boolean }[] }
+  /** Ce que la licence permet, et son échéance s'il faut la rappeler. */
+  license: LicenseSummary
   /** Nouvelle version disponible, ou mise à jour récente pas encore vue. */
   update?: { latest: string, updated: { from: string, to: string } | null }
 }

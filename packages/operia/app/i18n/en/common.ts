@@ -133,7 +133,7 @@ export default {
     mission_updated: 'Plan updated',
     mission_waiting: 'Mission waiting for your approval',
     mission_resumed: 'Mission resumed',
-    mission_paused: 'Mission paused: budget reached',
+    mission_paused: 'Mission paused',
     budget_updated: 'Budget updated',
     report_created: 'Report created',
     report_deleted: 'Report deleted',
@@ -199,6 +199,9 @@ export default {
     provider_updated: 'Provider updated',
     connector_updated: 'Connector updated',
     settings_updated: 'Settings updated',
+    license_installed: 'Licence installed',
+    license_removed: 'Licence removed',
+    license_businesses: 'Covered businesses changed',
   },
   departments: {
     orchestrator: { label: 'Management', focus: 'Understand · Plan · Delegate · Control · Learn' },

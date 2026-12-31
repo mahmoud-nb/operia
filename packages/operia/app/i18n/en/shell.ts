@@ -71,6 +71,7 @@ export default {
       models: { label: 'AI models and keys', keywords: 'claude openai chatgpt gemini mistral ollama deepseek provider api key' },
       reportBrand: { label: 'Report logo and colour', keywords: 'brand agency branding customise visual identity image header color' },
       team: { label: 'Team and access', keywords: 'member user account role right permission invite invitation colleague password share' },
+      license: { label: 'Licence and plans', keywords: 'license plan key pro agency trial subscription purchase buy renew renewal activate limit' },
       language: { label: 'Interface language', keywords: 'french english arabic translation' },
     },
     noBusiness: 'No business',

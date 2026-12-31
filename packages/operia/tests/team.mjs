@@ -141,6 +141,7 @@ check(rules.length > 150, 'table des droits illisible', rules.length)
 const LOCKED = {
   'POST /approvals/:id/decide': 'manager', 'POST /approvals/:id/release': 'manager', 'POST /missions/:id/continue': 'manager',  'PUT /budget': 'manager', 'POST /reviews': 'manager', 'POST /reviews/:id/items': 'manager', 'POST /reviews/:id/invite': 'manager', 'PUT /review-address': 'admin', 'PATCH /agents/:slug': 'manager', 'POST /hooks': 'manager',
   'POST /connectors': 'admin', 'PATCH /connectors/:slug': 'admin', 'PATCH /providers/:id': 'admin', 'POST /database/switch': 'admin', 'GET /database': 'admin', 'POST /updates/install': 'admin', 'POST /businesses': 'admin', 'DELETE /business': 'admin',
+  'GET /license': 'admin', 'PUT /license': 'admin', 'DELETE /license': 'admin', 'PUT /license/businesses': 'admin',
   'GET /team': 'admin', 'POST /team/members': 'admin', 'PATCH /team/members/:id': 'admin', 'PUT /team/address': 'admin', 'DELETE /team': 'admin', 'PUT /team/two-factor': 'admin', 'GET /report-brand': 'admin', 'PUT /report-brand': 'admin', 'POST /report-brand/preview': 'admin', 'DELETE /team/members/:id/two-factor': 'admin',
 }
 for (const [route, role] of Object.entries(LOCKED)) check(rules.find(rule => `${rule.method} ${rule.url}` === route)?.role === role, `droit modifié pour ${route}`)

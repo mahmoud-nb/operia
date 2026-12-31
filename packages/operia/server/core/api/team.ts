@@ -3,6 +3,7 @@ import { accessView, closeOtherSessions, closeSessionsOf, isLocalHost, isTrusted
 import { emit } from '../bus'
 import { db } from '../db'
 import { t } from '../i18n'
+import { requireFeature, requireSeat } from '../license'
 import { currentPerson } from '../person'
 import { activateTeam, addMember, changePassword, confirmSecond, deactivateTeam, disableSecond, findMember, inviteAgain, me, personOfMember, removeMember, renewRecovery, requireSecond, resetSecond, secondView, setTeamAddress, startSecond, teamActive, teamView, updateMember, updateSelf } from '../team'
 import { h, type Router } from './helpers'
@@ -21,6 +22,7 @@ export function registerTeam(r: Router): void {
 
   // Activation : crée le compte du propriétaire et déconnecte les autres navigateurs.
   r.post('/team', h(async ({ event, body }) => {
+    await requireFeature('team')
     const owner = await activateTeam(body)
     restartSessions(event, owner.id)
     await emit('team.activated', {}, { actor: `user:${owner.id}` })
@@ -55,6 +57,7 @@ export function registerTeam(r: Router): void {
 
   // Le code d'invitation n'est renvoyé qu'ici : il n'en reste ensuite qu'une empreinte.
   r.post('/team/members', h(async ({ body }) => {
+    await requireSeat()
     const result = addMember(body, await businessIds())
     await noted('team.member_added', { name: result.member.name, role: result.member.role })
     return result

@@ -4,6 +4,8 @@ order: 8
 ---
 # Faire relire par un client
 
+*Demande une licence Agence : voir « Licence et offres ».*
+
 Un client peut lire une publication ou un email avant qu'il ne parte, sans compte et sans voir le reste d'Operia. Vous lui envoyez un lien ; il accepte, ou demande une correction. **Sa réponse ne publie rien et ne valide rien** : vous gardez la décision.
 
 ## Envoyer des contenus

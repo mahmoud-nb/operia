@@ -38,6 +38,8 @@ A catalogue workflow you change becomes your own version, with the same identifi
 
 ## Routines
 
+*A routine shared by several businesses requires a Pro or Agency licence, and so does reading results through connectors: see “Licence and plans”.*
+
 A routine chains several steps at a set rhythm: on demand, every day, every week or every month. Start from a template (content of the week, prospecting, follow-ups, competitor watch, client report of the month), compose your own in *Automations › Routines*, or ask the orchestrator: “Every Monday, find a topical subject and write two posts”.
 
 | Step | What happens |
@@ -75,6 +77,8 @@ The *Advice* page flags what deserves your attention: missing information, oppor
 
 ## Budget per client
 
+*Requires a Pro or Agency licence: see “Licence and plans”.*
+
 Each business can have its own monthly budget, in *Activity log › Costs and budget*. It covers the estimated cost of AI models, in dollars as providers charge it, and starts again from zero on the first of the month.
 
 - A **warning** comes at 80% of the budget, or at the threshold you choose.
@@ -92,6 +96,8 @@ The same page, and *Settings › Models*, show what is left on your account with
 - A warning appears when the credit covers less than your last seven days.
 
 ## Reports for your clients
+
+*Exporting to PDF requires a Pro or Agency licence, and adding your branding an Agency licence: see “Licence and plans”.*
 
 *Reports* sums up a period in a document you can send: key figures compared with the previous period, work done, posts and their results, emails, prospects, goals, next steps. Everything comes from what is recorded in Operia: no AI model is called and no figure is made up.
 

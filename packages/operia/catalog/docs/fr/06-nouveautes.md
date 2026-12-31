@@ -8,6 +8,11 @@ Ce qui change d'une version à l'autre. Après une mise à jour, *Réglages › 
 
 ## 0.2.0
 
+**Une licence pour plusieurs clients ou à plusieurs.**
+- Pour une personne et un seul business, Operia reste gratuit, avec tous ses agents. La simulation reste complète.
+- Une clé de licence, installée dans *Réglages › Licence*, ajoute des business, des comptes et les fonctions Pro ou Agence : résultats relevés par les connecteurs, budget par client, rapports en PDF, routines communes, équipe, relecture par les clients et rapports à votre marque. Le guide *Licence et offres* en donne la liste.
+- Sans licence, vos données restent toutes accessibles : seuls les agents des business en trop s'arrêtent.
+
 **Suivre chaque client.**
 - *Budget par client* : un plafond mensuel par business, un avertissement avant de l'atteindre, puis l'arrêt des agents de ce business. Les missions en cours se mettent en pause et reprennent sans rien perdre.
 - *Crédit des fournisseurs* : le solde de votre compte DeepSeek ou OpenRouter, lu directement ; pour les autres, une estimation à partir du montant que vous saisissez.

@@ -45,4 +45,5 @@ Prints the command, with your token, that connects Claude Code or another MCP cl
 | Variable | Effect |
 |---|---|
 | `OPERIA_DATABASE_URL` | Sets the database and takes precedence over the workspace setting. |
+| `OPERIA_LICENSE` | The content of your licence; takes priority over the one installed in *Settings › Licence*. See [Licence and plans](../licence/). |
 | `OPERIA_UPDATE_CHECK=0` | Turns off the daily check for updates. |

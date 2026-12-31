@@ -16,9 +16,11 @@ export interface Me {
   owner: boolean
   /** A accès à tous les business. */
   all: boolean
+  /** Compte que la licence ne couvre pas : lecture seule. */
+  limited: boolean
 }
 
-const me = ref<Me>({ id: '', name: '', email: '', role: 'admin', owner: true, all: true })
+const me = ref<Me>({ id: '', name: '', email: '', role: 'admin', owner: true, all: true, limited: false })
 const people = ref<{ id: string, name: string, owner: boolean }[]>([])
 
 export function usePerson() {

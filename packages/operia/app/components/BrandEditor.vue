@@ -7,6 +7,7 @@ import { readLogo } from '~/utils/logo'
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ saved: [] }>()
 const { api, toast } = useApp()
+const { licensed } = useLicense()
 const { t } = useI18n()
 
 interface Brand { name: string, color: string, contact: string, logo: string }
@@ -24,6 +25,8 @@ const scale = ref(0.6)
 let timer: ReturnType<typeof setTimeout> | null = null
 let latest = 0
 
+/** Sans licence, il reste possible de tout effacer. */
+const locked = computed(() => !licensed('brand') && Object.values(brand.value ?? {}).some(Boolean))
 const validColor = computed(() => !brand.value?.color || /^#[0-9a-f]{6}$/i.test(brand.value.color.trim()))
 
 async function preview() {
@@ -86,6 +89,7 @@ async function save() {
     <div v-if="brand" class="grid gap-6 md:grid-cols-[19rem_minmax(0,1fr)]">
       <form id="brand-form" class="space-y-4" @submit.prevent="save">
         <p class="muted text-sm leading-relaxed">{{ t('reports.brand.text') }}</p>
+        <LicenseNotice feature="brand" />
         <div>
           <span id="brand-logo" class="label">{{ t('reports.brand.logo') }}</span>
           <div v-if="brand.logo" class="mb-2 flex h-20 items-center justify-center rounded-lg border bg-white p-3" style="border-color: var(--border)"><img :src="brand.logo" :alt="brand.name || t('reports.brand.logo')" class="max-h-full max-w-full object-contain"></div>
@@ -117,7 +121,7 @@ async function save() {
     </div>
     <template #footer>
       <button class="btn" @click="open = false">{{ t('actions.cancel') }}</button>
-      <button class="btn btn-primary" form="brand-form" :disabled="busy || !brand || !validColor">{{ t('actions.save') }}</button>
+      <button class="btn btn-primary" form="brand-form" :disabled="busy || !brand || !validColor || locked">{{ t('actions.save') }}</button>
     </template>
   </Modal>
 </template>

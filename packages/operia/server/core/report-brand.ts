@@ -1,5 +1,6 @@
 import { getSetting, setSetting } from './db'
 import { fail } from './i18n'
+import { hasFeature, requireFeature } from './license'
 
 // Marque affichée sur les rapports remis aux clients : logo, nom, couleur et coordonnées de
 // l'agence. Une seule pour tout l'espace de travail, donc réservée aux administrateurs. Elle
@@ -47,10 +48,16 @@ export function cleanBrand(input: Record<string, unknown>): ReportBrand {
   return { name: line(input.name, 80), color, contact: line(input.contact, 160), logo: cleanLogo(input.logo) }
 }
 
-export const reportBrand = async (): Promise<ReportBrand> => ({ ...EMPTY, ...await getSetting<Partial<ReportBrand>>(KEY, {}) })
+/** Marque enregistrée, telle qu'on la modifie. */
+export const savedBrand = async (): Promise<ReportBrand> => ({ ...EMPTY, ...await getSetting<Partial<ReportBrand>>(KEY, {}) })
+
+/** Marque appliquée aux rapports : sans licence, celle qui est enregistrée est gardée mais ne s'affiche plus. */
+export const reportBrand = async (): Promise<ReportBrand> => (await hasFeature('brand') ? savedBrand() : EMPTY)
 
 export async function saveReportBrand(input: Record<string, unknown>): Promise<ReportBrand> {
   const brand = cleanBrand(input)
+  // Tout effacer reste possible.
+  if (Object.values(brand).some(Boolean)) await requireFeature('brand')
   await setSetting(KEY, brand)
   return brand
 }

@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('mousedown', closeOnOutside)
   document.removeEventListener('keydown', onKey)
 })
-useLive(['provider.', 'business.', 'team.'], () => refresh())
+useLive(['provider.', 'business.', 'team.', 'license.'], () => refresh())
 
 const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
 </script>
@@ -295,6 +295,7 @@ const TOAST_ICONS = { success: CheckCircle2, error: AlertCircle, info: Info }
             <span>{{ t('nav.updated', { from: state.update.updated.from, to: state.update.updated.to }) }}</span>
             <NuxtLink :to="{ path: '/settings', query: { tab: 'workspace' } }" class="font-medium underline">{{ t('nav.updatedNotes') }}</NuxtLink>
           </div>
+          <LicenseBanner />
           <slot />
         </div>
       </main>

@@ -4,6 +4,7 @@ import { registerAssist } from '../core/api/assist'
 import { registerBusiness } from '../core/api/business'
 import { registerDatabase } from '../core/api/database'
 import { registerGovernance } from '../core/api/governance'
+import { registerLicense } from '../core/api/license'
 import { registerMemory } from '../core/api/memory'
 import { registerReports } from '../core/api/reports'
 import { registerReviews } from '../core/api/reviews'
@@ -33,6 +34,7 @@ registerSettings(router)
 registerDatabase(router)
 registerUpdates(router)
 registerTeam(router)
+registerLicense(router)
 check()
 base.use('/**', defineEventHandler(() => {
   throw createError({ statusCode: 404, statusMessage: 'Not Found', message: "Route d'API inconnue." })

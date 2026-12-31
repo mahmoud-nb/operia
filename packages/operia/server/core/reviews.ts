@@ -4,6 +4,7 @@ import { emit } from './bus'
 import { decrypt, encrypt } from './crypto'
 import { db, setSetting } from './db'
 import { contentLocale, fail, intlOf, LOCALES, tl, uiLocale, type Locale } from './i18n'
+import { requireFeature } from './license'
 import { authorOf } from './person'
 import { defaultAuthor } from './reports'
 import { reviewAddress, saveReviewAddress } from './review-address'
@@ -65,6 +66,7 @@ async function chosen(businessId: string, value: unknown): Promise<string[]> {
 }
 
 export async function createReviewLink(businessId: string, input: Record<string, any>) {
+  await requireFeature('reviews')
   const recipient = line(input.recipient, 80)
   if (!recipient) fail('reviews.recipientRequired')
   const ids = await chosen(businessId, input.approvals)
@@ -92,6 +94,7 @@ export async function createReviewLink(businessId: string, input: Record<string,
 
 /** Ajoute des contenus (ou une nouvelle version) à un lien que le client a déjà. */
 export async function addToReviewLink(id: string, input: Record<string, any>) {
+  await requireFeature('reviews')
   const link = await db().reviewLink.findUniqueOrThrow({ where: { id }, include: { items: { select: { approvalId: true } } } })
   if (stateOf(link) !== 'active') fail('reviews.linkClosed')
   const known = new Set(link.items.map(item => item.approvalId))

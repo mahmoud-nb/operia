@@ -10,6 +10,7 @@ import { setStage, stageOf } from '../pipeline'
 import { maintenance } from '../transfer'
 import { loadProfile } from './profile'
 import { draftProspects } from './prospects'
+import { worldKey } from './state'
 import { storyOf } from './stories'
 import { amountOf, between, clip, random } from './text'
 
@@ -37,8 +38,7 @@ export interface WorldEvent {
 export interface WorldReport { days: number, at: string, events: WorldEvent[] }
 interface WorldState { day: number, demo?: boolean, report?: WorldReport | null }
 
-const keyOf = (businessId: string) => `simulation.${businessId}`
-const readState = (businessId: string) => getSetting<WorldState>(keyOf(businessId), { day: 0 })
+const readState = (businessId: string) => getSetting<WorldState>(worldKey(businessId), { day: 0 })
 
 /** Données inventées encore présentes : à supprimer avant de travailler avec un vrai modèle. */
 async function simulatedCount(businessId: string): Promise<number> {
@@ -135,7 +135,7 @@ export async function advance(businessId: string, days: number, opts: { quiet?: 
     ]
     const state = await readState(businessId)
     const report: WorldReport = { days, at: new Date().toISOString(), events }
-    await setSetting(keyOf(businessId), { ...state, day: state.day + days, report })
+    await setSetting(worldKey(businessId), { ...state, day: state.day + days, report })
     if (!opts.quiet) await emit('simulation.advanced', { days, day: state.day + days, events: events.length }, { businessId, actor: 'user' })
     return report
   }
@@ -326,12 +326,12 @@ export async function clearSimulation(businessId: string): Promise<{ removed: nu
     await db().entity.deleteMany({ where: { id: { in: ids } } }),
   ].reduce((sum, result) => sum + result.count, 0)
   const state = await readState(businessId)
-  await setSetting(keyOf(businessId), { ...state, day: 0, report: null })
+  await setSetting(worldKey(businessId), { ...state, day: 0, report: null })
   await emit('simulation.cleared', { removed }, { businessId, actor: 'user' })
   return { removed }
 }
 
 export async function markDemo(businessId: string): Promise<void> {
-  await setSetting(keyOf(businessId), { ...(await readState(businessId)), demo: true })
+  await setSetting(worldKey(businessId), { ...(await readState(businessId)), demo: true })
 }
 

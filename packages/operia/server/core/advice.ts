@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { budgetBlock } from './budget'
+import { agentsBlock } from './block'
 import { db, getSetting, setSetting } from './db'
 import { emit, onEvent } from './bus'
 import { fail, t, tl } from './i18n'
@@ -242,7 +242,7 @@ export async function startAdvice(): Promise<void> {
     const subject: Subject | null = event.type === 'approval.requested' ? 'approval' : event.type === 'question.asked' ? 'question' : null
     // Point de validation d'une mission : rien ne sort du système, la décision revient à l'utilisateur.
     if (event.payload.type === 'checkpoint') return
-    if (!subject || !(await adviceAuto()) || (await budgetBlock(event.businessId))) return
+    if (!subject || !(await adviceAuto()) || (await agentsBlock(event.businessId))) return
     await requestAdvice(event.businessId, subject, String(event.payload.id ?? '')).catch(() => null)
   })
 }

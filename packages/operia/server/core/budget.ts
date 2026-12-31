@@ -3,6 +3,7 @@ import { emit } from './bus'
 import { canSee } from './person'
 import { hasRealProvider } from './gateway'
 import { fail, moneyLocale, t } from './i18n'
+import { requireFeature } from './license'
 
 // Budget mensuel d'un business : combien ses agents peuvent dépenser en modèles d'IA.
 //
@@ -142,6 +143,8 @@ export async function setBudget(businessId: string, input: Record<string, any>) 
     data.budgetAlert = alert
   }
   if (typeof input.stop === 'boolean') data.budgetStop = input.stop
+  // Retirer un plafond ne demande jamais de licence.
+  if (data.budget !== null) await requireFeature('budget')
   await db().business.update({ where: { id: businessId }, data })
   await emit('budget.updated', { limit: data.budget ?? null }, { businessId, actor: 'user' })
   await checkBudget(businessId)

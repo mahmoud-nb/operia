@@ -396,6 +396,9 @@ export async function activateTeam(input: Record<string, unknown>): Promise<Memb
 
 const tombstone = (member: Member): Member => ({ ...member, ...blank, owner: member.owner, email: '', businesses: [], mcp: '', removed: true })
 
+/** Comptes de l'équipe, dans l'ordre où une licence les couvre : le propriétaire, puis les plus anciens. */
+export const seats = (): string[] => (teamActive() ? present().sort((a, b) => Number(b.owner) - Number(a.owner) || a.createdAt - b.createdAt).map(member => member.id) : [])
+
 /** Retour au mode sans compte : seuls les noms restent, pour le journal. */
 export function deactivateTeam(): void {
   update(team => ({ active: false, address: '', required: false, members: team.members.map(tombstone) }))
@@ -467,6 +470,6 @@ export const renewMemberToken = (id: string): Member => change(id, { mcp: newSal
 
 /** Ce que l'interface doit savoir de la personne connectée. */
 export function me(person: Person | null) {
-  const { id, name, role, owner, businesses } = person ?? SOLO
-  return { id, name, role, owner, all: businesses === null, email: id ? findMember(id)?.email ?? '' : '' }
+  const { id, name, role, owner, businesses, limited } = person ?? SOLO
+  return { id, name, role, owner, all: businesses === null, email: id ? findMember(id)?.email ?? '' : '', limited: Boolean(limited) }
 }

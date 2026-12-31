@@ -4,6 +4,8 @@ order: 8
 ---
 # Having a client review content
 
+*Requires an Agency licence: see “Licence and plans”.*
+
 A client can read a post or an email before it goes out, without an account and without seeing the rest of Operia. You send them a link; they accept, or ask for a change. **Their answer publishes nothing and approves nothing**: the decision stays yours.
 
 ## Sending content

@@ -13,6 +13,7 @@ Everything is kept in your workspace, on your machine. You can copy it, back it 
 | `data/database.json` | Address of your PostgreSQL, MySQL or MariaDB database, encrypted. |
 | `data/.secret` | Key that encrypts your API keys and two-factor authentication. |
 | `data/access.json` | Fingerprints of the recognised browsers. |
+| `data/license.json` | Your licence, if you have one, and the businesses it covers. |
 | `data/backups/` | Copies of the SQLite database made before an update changes its structure (the last five). |
 | `businesses/<code>/memory/*.md` | The company’s memory, in Markdown. |
 | `businesses/<code>/outputs/` | What the agents deliver. |

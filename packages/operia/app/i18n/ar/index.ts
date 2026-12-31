@@ -8,6 +8,7 @@ import common from './common'
 import dashboard from './dashboard'
 import guide from './guide'
 import integrations from './integrations'
+import license from './license'
 import onboarding from './onboarding'
 import pilot from './pilot'
 import shell from './shell'
@@ -28,6 +29,7 @@ export default {
   ...business,
   ...agents,
   ...integrations,
+  ...license,
   ...tracking,
   ...onboarding,
 }

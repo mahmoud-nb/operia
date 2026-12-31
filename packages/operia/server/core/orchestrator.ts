@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { z } from 'zod'
 import { getWorkflow, listWorkflows, normalize, paramConditionMet, validate, type WorkflowView } from './workflows'
-import { budgetBlock } from './budget'
+import { agentsBlock } from './block'
 import { db } from './db'
 import { emit } from './bus'
 import type { ChatMessage } from './gateway/types'
@@ -10,6 +10,7 @@ import { escalationTarget, getPolicy, type Tier } from './gateway'
 import { createApproval, decideApproval, decider, isRevisable, onDecision } from './governance'
 import { fail, t, tl } from './i18n'
 import { completeness, saveEntity } from './memory'
+import { licenseBlock } from './license'
 import { outcomeFeedback } from './outcomes'
 import { STAGES, findProspect, setStage } from './pipeline'
 import { findIndicator, recordValue } from './indicators'
@@ -204,11 +205,11 @@ function enqueue(businessId: string, job: () => Promise<void>): void {
 
 export async function approveMission(missionId: string) {
   const mission = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
-  // En pause à cause du budget : reprise là où elle s'était arrêtée.
+  // En pause à cause du budget ou de la licence : reprise là où elle s'était arrêtée.
   const paused = mission.status === 'waiting' && !(await pendingCheckpoint(missionId))
   if (!paused && !['proposed', 'failed'].includes(mission.status)) fail('orchestrator.cannotStart')
   if (paused) {
-    const block = await budgetBlock(mission.businessId)
+    const block = await agentsBlock(mission.businessId)
     if (block) throw new Error(block)
   }
   await db().mission.update({ where: { id: missionId }, data: { status: 'approved' } })
@@ -484,10 +485,11 @@ async function escalateWeakSteps(business: { id: string, code: string, language:
 type BusinessRow = { id: string, code: string, language: string }
 
 /** Budget du mois atteint : la mission attend, avec tout ce qui est déjà fait. */
-async function pauseForBudget(business: BusinessRow, mission: MissionRow, task: TaskRow, reason: string): Promise<void> {
+async function pauseMission(business: BusinessRow, mission: MissionRow, task: TaskRow, reason: string): Promise<void> {
   await db().task.update({ where: { id: task.id }, data: { status: 'todo' } })
   await db().mission.update({ where: { id: mission.id }, data: { status: 'waiting' } })
-  await announce(business.id, mission.conversationId, 'notice', tl(business.language, 'orchestrator.budgetPaused', { mission: mission.title, step: task.title }), { missionId: mission.id })
+  const cause = await licenseBlock(business.id) ? 'license' : 'budget'
+  await announce(business.id, mission.conversationId, 'notice', tl(business.language, `orchestrator.${cause}Paused`, { mission: mission.title, step: task.title }), { missionId: mission.id })
   await emit('mission.paused', { id: mission.id, title: mission.title, step: task.title, reason }, { businessId: business.id, actor: 'orchestrator' })
 }
 
@@ -585,8 +587,8 @@ async function executeMission(missionId: string): Promise<void> {
     const current = await db().mission.findUniqueOrThrow({ where: { id: missionId } })
     if (current.status === 'cancelled') return
 
-    const block = await budgetBlock(business.id)
-    if (block) return pauseForBudget(business, mission, task, block)
+    const block = await agentsBlock(business.id)
+    if (block) return pauseMission(business, mission, task, block)
 
     // Pause avant l'étape : la mission attend la validation de l'utilisateur.
     if (task.gate && index > 0 && !(await passGate(business, mission, task, index, outputs))) return
@@ -610,7 +612,7 @@ async function executeMission(missionId: string): Promise<void> {
     const result = await runAgent(stepOptions(business.id, mission, task, outputs, await checkpointNotes(missionId), background))
       .catch((error: any) => ({ status: 'failed' as const, output: '', error: error?.message ?? String(error), effects: [], toolsCalled: [], runId: '', cost: 0 }))
 
-    if ('overBudget' in result && result.overBudget) return pauseForBudget(business, mission, task, result.error ?? '')
+    if ('blocked' in result && result.blocked) return pauseMission(business, mission, task, result.error ?? '')
 
     if (result.status === 'failed') {
       await db().task.update({ where: { id: task.id }, data: { status: 'failed', output: tl(lang, 'orchestrator.stepFailed', { error: result.error ?? '' }) } })

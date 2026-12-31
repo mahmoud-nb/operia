@@ -180,7 +180,7 @@ Le code source d'Operia est public, sous [Business Source License 1.1](LICENSE) 
 
 - lire, modifier, redistribuer et essayer Operia est libre, simulation comprise ;
 - l'utiliser pour de vrai est **gratuit pour une personne qui gère une seule entreprise, la sienne** ;
-- il faut une licence commerciale pour gérer des clients ou plusieurs entreprises, travailler à plusieurs, proposer Operia comme service hébergé, ou utiliser une fonction que la documentation réserve à une clé de licence (aucune aujourd'hui) ;
+- il faut une licence commerciale pour gérer des clients ou plusieurs entreprises, travailler à plusieurs, proposer Operia comme service hébergé, ou utiliser une fonction que la documentation réserve à une clé de licence : la liste est dans le guide [Licence et offres](packages/operia/catalog/docs/fr/09-licence.md) ;
 - chaque version passe sous licence Apache 2.0 trois ans après sa publication.
 
 Ce résumé n'a pas de valeur juridique : seul le fichier [LICENSE](LICENSE) fait foi. Licences commerciales : licensing@surgeup.org.

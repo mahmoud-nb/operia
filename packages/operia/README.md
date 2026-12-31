@@ -93,7 +93,7 @@ Operia's source code is public, under the [Business Source License 1.1](LICENSE)
 
 - you are free to read, modify, redistribute and try out Operia, including the simulation;
 - using it for real is **free for one person managing a single business, their own**;
-- you need a commercial licence to manage clients or several businesses, work with other people, offer Operia as a hosted service, or use a feature that the documentation reserves for a licence key (none today);
+- you need a commercial licence to manage clients or several businesses, work with other people, offer Operia as a hosted service, or use a feature that the documentation reserves for a licence key: they are listed in the [Licence and plans](https://github.com/mahmoud-nb/operia/blob/main/packages/operia/catalog/docs/en/09-licence.md) guide;
 - each version moves to the Apache 2.0 licence three years after its publication.
 
 This summary has no legal value: only the [LICENSE](LICENSE) file is authoritative. Commercial licences: licensing@surgeup.org.

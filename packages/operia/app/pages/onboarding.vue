@@ -6,6 +6,7 @@ import { DEFAULT_LOCALE, LOCALES, applyLocale, currentLocale, type LocaleCode } 
 // validation → configuration des agents → activation.
 const { api, state, business, refresh, select, toast, setLocale } = useApp()
 const { t, locale } = useI18n()
+const { full } = useLicense()
 const route = useRoute()
 
 const STEPS = computed(() => ['identity', 'discovery', 'questions', 'validation', 'agents', 'activation'].map(id => t(`onboarding.steps.${id}`)))
@@ -320,6 +321,11 @@ watch(() => route.query.new, init)
       </div>
       <button class="btn min-h-10" :disabled="busy" @click="createDemo">{{ t('onboarding.demo.start') }}</button>
     </section>
+
+    <!-- Plus aucun business couvert par la licence -->
+    <p v-if="step === 0 && full" class="mb-4 flex flex-wrap items-center gap-2 rounded-lg bg-amber-500/10 px-4 py-2.5 text-sm" role="status">
+      {{ t('license.full') }} <NuxtLink v-if="can('admin')" to="/settings?tab=license" class="font-medium underline">{{ t('license.open') }}</NuxtLink>
+    </p>
 
     <!-- 1 — Identité -->
     <section v-if="step === 0" class="card space-y-4 p-6">

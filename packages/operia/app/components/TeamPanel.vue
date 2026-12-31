@@ -5,10 +5,11 @@ import { Check, Copy, Globe, KeyRound, Pencil, ShieldCheck, ShieldOff, Trash2, U
 // des business à chacun. Operia n'envoie aucun email : le lien d'invitation est à transmettre.
 const { api, toast, refresh, state } = useApp()
 const { me } = usePerson()
+const { license, licensed } = useLicense()
 const { confirm } = useConfirm()
 const { t } = useI18n()
 
-interface Member { id: string, name: string, email: string, role: Role, businesses: string[] | null, owner: boolean, state: 'active' | 'invited' | 'expired', twoFactor: boolean, seenAt: number }
+interface Member { id: string, name: string, email: string, role: Role, businesses: string[] | null, owner: boolean, state: 'active' | 'invited' | 'expired', twoFactor: boolean, createdAt: number, seenAt: number }
 const team = ref<{ active: boolean, address: string, required: boolean, members: Member[], events: any[] } | null>(null)
 const owner = ref({ name: '', email: '', password: '' })
 const address = ref('')
@@ -17,6 +18,8 @@ const editing = ref<any>(null)
 const link = ref<{ name: string, url: string } | null>(null)
 const busy = ref(false)
 
+/** Comptes au-delà de la licence : le propriétaire et les plus anciens passent d'abord, comme sur le serveur. */
+const limited = computed(() => new Set((team.value?.members ?? []).toSorted((a, b) => Number(b.owner) - Number(a.owner) || a.createdAt - b.createdAt).slice(license.value?.users ?? Infinity).map(member => member.id)))
 const businesses = computed(() => state.value?.businesses ?? [])
 const nameOf = (id: string) => businesses.value.find(b => b.id === id)?.name ?? id
 const scopeOf = (member: Member) => (member.businesses === null ? t('team.allBusinesses') : member.businesses.map(nameOf).join(', '))
@@ -148,7 +151,8 @@ useLive(['team.'], load)
       <ul class="mt-3 list-disc space-y-1 ps-5 text-sm">
         <li v-for="point in ['accounts', 'access', 'journal']" :key="point">{{ t(`team.start.${point}`) }}</li>
       </ul>
-      <form class="mt-4 border-t pt-4" style="border-color: var(--border)" @submit.prevent="activate">
+      <LicenseNotice feature="team" class="mt-4" />
+      <form v-if="licensed('team')" class="mt-4 border-t pt-4" style="border-color: var(--border)" @submit.prevent="activate">
         <p class="text-sm font-medium">{{ t('team.start.owner') }}</p>
         <p class="muted mb-3 text-xs">{{ t('team.start.ownerHint') }}</p>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -161,10 +165,11 @@ useLive(['team.'], load)
     </section>
 
     <template v-else>
+      <LicenseNotice feature="team" />
       <section class="card">
         <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <h2 class="flex items-center gap-2 text-sm font-semibold"><Users class="size-4 text-brand-500" /> {{ t('team.members', { n: team.members.length }, team.members.length) }}</h2>
-          <button class="btn btn-primary" @click="open()"><UserPlus class="size-4" /> {{ t('team.invite') }}</button>
+          <button class="btn btn-primary" :disabled="!licensed('team')" @click="open()"><UserPlus class="size-4" /> {{ t('team.invite') }}</button>
         </div>
         <ul>
           <li v-for="member in team.members" :key="member.id" class="row-sep flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
@@ -174,6 +179,7 @@ useLive(['team.'], load)
               <p class="muted truncate text-xs"><bdi dir="ltr">{{ member.email }}</bdi> · <bdi>{{ scopeOf(member) }}</bdi></p>
             </div>
             <ShieldCheck v-if="member.twoFactor" class="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" role="img" :aria-label="t('team.second.memberOn')" :title="t('team.second.memberOn')" />
+            <StatusBadge v-if="limited.has(member.id)" :label="t('license.memberLimited')" tone="amber" />
             <span class="badge">{{ member.owner ? t('team.owner') : t(`team.roles.${member.role}.name`) }}</span>
             <StatusBadge v-if="member.state !== 'active'" :label="t(`team.states.${member.state}`)" :tone="STATE_TONES[member.state]" />
             <span v-else class="muted text-xs">{{ t('team.seen', { when: timeAgo(new Date(member.seenAt).toISOString()) }) }}</span>

@@ -1,13 +1,15 @@
 import { z } from 'zod'
-import { budgetBlock } from './budget'
+import { agentsBlock } from './block'
 import { db } from './db'
 import { emit, onEvent } from './bus'
 import { catalog } from './catalog'
 import { collectResults } from './collect'
 import { contentLocale, fail, t, uiLocale } from './i18n'
+import { hasFeature, licenseBlock, requireFeature } from './license'
 import { approveMission, cancelMission, createMission, fillTemplate, missionContexts, tool, turnTools, workflowPlan, type StepInput } from './orchestrator'
 import { seesAll } from './person'
 import { REPORT_PERIODS, createReport, type ReportPeriod } from './reports'
+import { LAST_DAY, occurrences } from './rhythm'
 import { maintenance } from './transfer'
 
 // Routines : un travail qui revient, décrit une fois.
@@ -45,7 +47,6 @@ type RoutineRow = Awaited<ReturnType<ReturnType<typeof db>['routine']['findUniqu
 type RunRow = Awaited<ReturnType<ReturnType<typeof db>['routineRun']['findUniqueOrThrow']>>
 
 const MAX_STEPS = 12
-const LAST_DAY = 31
 /** Business servis en même temps par les routines : au-delà, les passages attendent leur tour. */
 const MAX_PARALLEL = 2
 const ACTIVE = ['queued', 'running', 'waiting']
@@ -63,34 +64,6 @@ const isWork = (step: RoutineStep) => step.type === 'agent' || step.type === 'wo
 const stepsOf = (row: { steps: unknown }) => row.steps as RoutineStep[]
 const runSteps = (row: { steps: unknown }) => row.steps as RunStep[]
 const targetsOf = (row: { targets: unknown }) => (Array.isArray(row.targets) ? row.targets as string[] : [])
-
-// ───────────── Rythme ─────────────
-
-/** Jour d'un mois donné : 31 désigne le dernier jour. */
-const monthDay = (year: number, month: number, day: number, hour: number) => {
-  const last = new Date(year, month + 1, 0).getDate()
-  return new Date(year, month, day >= LAST_DAY ? last : Math.min(day, last), hour)
-}
-
-/** Occurrences qui encadrent un instant : la dernière passée et la prochaine (heure de la machine). */
-export function occurrences(routine: { every: string, day: number, hour: number }, now = new Date()): { last: Date, next: Date } | null {
-  const { every, day, hour } = routine
-  const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()]
-  if (every === 'day') {
-    const today = new Date(y, m, d, hour)
-    return today <= now ? { last: today, next: new Date(y, m, d + 1, hour) } : { last: new Date(y, m, d - 1, hour), next: today }
-  }
-  if (every === 'week') {
-    const shift = day - (now.getDay() || 7)
-    const here = new Date(y, m, d + shift, hour)
-    return here <= now ? { last: here, next: new Date(y, m, d + shift + 7, hour) } : { last: new Date(y, m, d + shift - 7, hour), next: here }
-  }
-  if (every === 'month') {
-    const here = monthDay(y, m, day, hour)
-    return here <= now ? { last: here, next: monthDay(y, m + 1, day, hour) } : { last: monthDay(y, m - 1, day, hour), next: here }
-  }
-  return null
-}
 
 // ───────────── Définition ─────────────
 
@@ -146,6 +119,7 @@ async function clean(input: Record<string, any>, businessId: string) {
     // Un business ; tous les business actifs ; ou une sélection. Au-delà d'un business, il faut
     // avoir accès à tous : la routine sert aussi à ceux que cette personne ne voit pas.
     if (input.scope !== 'business' && !seesAll()) fail('routines.allRequired')
+    if (input.scope !== 'business') await requireFeature('shared-routines')
     if (input.scope === 'business') Object.assign(data, { businessId, targets: [] })
     else if (input.scope === 'all') Object.assign(data, { businessId: null, targets: [] })
     else {
@@ -208,6 +182,7 @@ async function enqueueRun(routine: RoutineRow, businessId: string, trigger: 'man
 /** « Lancer maintenant » : pour tous les business de la routine. */
 export async function runRoutine(id: string): Promise<{ started: number, busy: number }> {
   const routine = await db().routine.findUniqueOrThrow({ where: { id } })
+  if (!routine.businessId) await requireFeature('shared-routines')
   const businesses = await targetBusinesses(routine)
   if (!businesses.length) fail('routines.noTarget')
   let started = 0
@@ -220,15 +195,17 @@ export async function runRoutine(id: string): Promise<{ started: number, busy: n
 /** Lance les routines dont une occurrence est passée depuis leur dernier passage. */
 export async function checkRoutines(now = new Date()): Promise<number> {
   if (maintenance()) return 0
+  const shared = await hasFeature('shared-routines')
   let started = 0
   for (const routine of await db().routine.findMany({ where: { enabled: true, every: { not: 'manual' } } })) {
     const due = occurrences(routine, now)?.last
-    if (!due) continue
+    // Sans la licence nécessaire, la routine reste réglée comme elle est et attend.
+    if (!due || (!routine.businessId && !shared)) continue
     for (const business of await targetBusinesses(routine)) {
       if (business.status !== 'active') continue
       const last = await db().routineRun.findFirst({ where: { routineId: routine.id, businessId: business.id }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } })
       const reference = Math.max(routine.enabledAt?.getTime() ?? routine.createdAt.getTime(), last?.createdAt.getTime() ?? 0)
-      if (due.getTime() > reference && await enqueueRun(routine, business.id, 'schedule')) started++
+      if (due.getTime() > reference && !(await licenseBlock(business.id)) && await enqueueRun(routine, business.id, 'schedule')) started++
     }
   }
   await pump()
@@ -334,7 +311,7 @@ async function launchWork(run: RunRow & { routine: RoutineRow, business: { id: s
     return false
   }
   if (steps.slice(0, index).some(step => isWork(step) && step.state === 'failed')) return skipAll(t('routines.notes.afterFailure'))
-  const block = await budgetBlock(run.businessId)
+  const block = await agentsBlock(run.businessId)
   if (block) return skipAll(block)
 
   const intl = ({ fr: 'fr-FR', ar: 'ar-u-nu-latn' } as Record<string, string>)[contentLocale(run.business.language)] ?? 'en-US'

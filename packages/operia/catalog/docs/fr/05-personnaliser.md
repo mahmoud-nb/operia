@@ -38,6 +38,8 @@ Un modèle de mission du catalogue que vous modifiez devient votre version, avec
 
 ## Routines
 
+*Une routine commune à plusieurs business demande une licence Pro ou Agence, comme la lecture des résultats par les connecteurs : voir « Licence et offres ».*
+
 Une routine enchaîne plusieurs étapes à un rythme donné : à la demande, chaque jour, chaque semaine ou chaque mois. Partez d'un modèle (contenus de la semaine, prospection, relances, veille concurrentielle, rapport client du mois), composez la vôtre dans *Automatisations › Routines*, ou demandez-la à l'orchestrateur : « Chaque lundi, trouve un sujet d'actualité et écris deux publications ».
 
 | Étape | Ce qui se passe |
@@ -75,6 +77,8 @@ La page *Conseils* signale ce qui mérite votre attention : information manquant
 
 ## Budget par client
 
+*Demande une licence Pro ou Agence : voir « Licence et offres ».*
+
 Chaque business peut avoir son budget mensuel, dans *Journal d'activités › Coûts et budget*. Il porte sur le coût estimé des modèles d'IA, en dollars comme chez les fournisseurs, et repart à zéro le premier du mois.
 
 - Un **avertissement** arrive à 80 % du budget, ou au seuil que vous choisissez.
@@ -92,6 +96,8 @@ La même page, et *Réglages › Modèles*, affichent ce qu'il reste sur votre c
 - Un avertissement apparaît quand le crédit couvre moins que vos sept derniers jours.
 
 ## Rapports pour vos clients
+
+*Exporter en PDF demande une licence Pro ou Agence, et ajouter votre marque une licence Agence : voir « Licence et offres ».*
 
 *Rapports* résume une période en un document que vous pouvez envoyer : chiffres clés comparés à la période précédente, travail réalisé, publications et leurs résultats, emails, prospects, objectifs, prochaines étapes. Tout vient de ce qui est enregistré dans Operia : aucun modèle d'IA n'est appelé et aucun chiffre n'est inventé.
 
