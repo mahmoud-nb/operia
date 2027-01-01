@@ -11,17 +11,24 @@ What changes from one version to the next. After an update, *Settings › Worksp
 **A licence for several clients or a team.**
 - For one person and a single business, Operia is still free, with all its agents. Simulation is still complete.
 - A licence key, installed in *Settings › Licence*, adds businesses, accounts and the Pro or Agency features: results read by connectors, budget per client, PDF reports, shared routines, team, client review and reports with your own branding. The *Licence and plans* guide lists them.
-- Without a licence, all your data stays available: only the agents of the extra businesses stop.
+- **If you are coming from version 0.1.0**: these features were open to everyone there, and now require a licence. What you had set up is kept: a budget you set still applies, and a link already sent to a client stays open.
+- Without a licence, all your data stays available. If you have several businesses, you choose the one your agents work for; if you have several accounts, the owner's keeps its rights and the others become read only.
+
+**The command line in English.** `operia` and `create-operia` now show their messages in English. The interface keeps its three languages.
+
+## 0.1.0
+
+First version: orchestrator, agents and skills, memory, governance and approvals, multi-provider gateway, MCP connectors, Business Advisor, onboarding.
 
 **Following each client.**
 - *Budget per client*: a monthly limit for each business, a warning before it is reached, then the agents of that business stop. Missions in progress pause and resume without losing anything.
 - *Provider credit*: the balance of your DeepSeek or OpenRouter account, read directly; for the others, an estimate based on the amount you enter.
 - *Reports*: the activity of a period in a document to review, adapt and export to PDF. With your agency's logo, name and colour if you wish.
 - *Routines*: steps that follow one another every day, week or month (research, emails, posts, reading the results, report), for one business, a selection or all of them. Five templates ready to use.
-- A database update can no longer erase the data linked to a table it changes.
+- A database update cannot erase the data linked to a table it changes.
 
 **Working as a team, if you need to.**
-- On your own, nothing changes: no account, no password. Team mode is turned on in *Settings › Team*.
+- On your own, you need no account and no password. Team mode is turned on in *Settings › Team*.
 - Four roles (viewer, contributor, manager, administrator) and access business by business: a member only sees the ones you give them.
 - Every approval, rejection and action carries the person's name.
 - Each person has their own token to connect their assistant.
@@ -35,12 +42,12 @@ What changes from one version to the next. After an update, *Settings › Worksp
 - An edited text can be saved without being approved right away.
 
 **Protected access, without a password.**
-- Operia now only answers browsers opened from your computer. `operia start` opens yours already recognised; `operia open` adds another one.
-- Assistants connected through MCP need a token: copy the command from the *Connectors* page again. They prepare, only you approve.
+- Operia only answers browsers opened from your computer. `operia start` opens yours already recognised; `operia open` adds another one.
+- Assistants connected through MCP need a token: copy the command from the *Connectors* page. They prepare, only you approve.
 
-**A simpler menu.**
+**A simple menu.**
 - Two groups: *Steering* for everyday use, *Business* for the company, its agents and its tools. *Settings* is at the bottom of the menu, next to the version, and an icon next to the search opens the documentation.
-- The *Activity centre* follows missions, runs, errors and events; the *Activity log* keeps costs and decisions. The organisation chart joins *Agent team*.
+- The *Activity centre* follows missions, runs, errors and events; the *Activity log* keeps costs and decisions. The organisation chart is in *Agent team*.
 - The menu collapses to its icons to leave more room for the page, and each connector has its own icon.
 - The numbers in the menu match the *To do* button: blue for what is waiting for your answer, grey for what you can look at whenever you like.
 - Search understands everyday words: “price”, “publish”, “results”, “budget”…
@@ -73,7 +80,3 @@ What changes from one version to the next. After an update, *Settings › Worksp
 **Installation.**
 - Choice of database: built-in SQLite, PostgreSQL or MySQL / MariaDB, with data copy from the Settings.
 - Updates handled by the application: latest version check, one-click install in a workspace, restart, database copy before migration and return to the previous version.
-
-## 0.1.0
-
-First version: orchestrator, agents and skills, memory, governance and approvals, multi-provider gateway, MCP connectors, Business Advisor, onboarding.
