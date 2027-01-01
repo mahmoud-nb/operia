@@ -11,6 +11,7 @@ import { z } from 'zod'
 
 const PUBLIC_KEYS = [
   { kid: 'surge-up-2026-1', x: 'q5lYJqUDyi2pYWDsL3mEm790DC5vgFYLAjrwsqEYigI' },
+  { kid: 'surge-up-2027-1', x: 'yEFSIgZVK2ZB9xgi5a_RyVn3lPTZkZO740HT-CEIaGQ' },
 ]
 const TYPE = 'operia-license'
 const DAY = 86_400_000

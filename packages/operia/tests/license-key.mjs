@@ -2,7 +2,7 @@
 // une licence signée ici ne vaut rien ailleurs, et aucune licence réelle ne sert aux tests.
 import { createPrivateKey, generateKeyPairSync, sign } from 'node:crypto'
 
-/** Seule clé publique d'Operia (server/core/license-token.ts), remplacée dans le serveur de test par license-hook.mjs. */
+/** Clé publique d'Operia (server/core/license-token.ts) que license-hook.mjs remplace, dans le serveur de test, par celle du lancement. */
 export const OFFICIAL_KEY = 'q5lYJqUDyi2pYWDsL3mEm790DC5vgFYLAjrwsqEYigI'
 const DAY = 86_400
 export const FEATURES = ['results', 'budget', 'pdf', 'shared-routines', 'team', 'reviews', 'brand']
