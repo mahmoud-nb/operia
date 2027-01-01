@@ -1,6 +1,6 @@
 {
   "name": "create-operia",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Creates an Operia workspace — the operating system for your business.",
   "type": "module",
   "license": "BUSL-1.1",
